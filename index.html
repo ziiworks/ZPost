@@ -822,6 +822,20 @@ html[data-ui="liquid"] .v-mute{background:rgba(var(--glass),.42);border:1px soli
 .pv-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 10px 6px;font-size:15px;font-weight:700;}
 .pv-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:40px;}
 body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
+/* ===== v0.11: akun ===== */
+.auth{position:fixed;inset:0;z-index:330;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:24px 26px calc(24px + var(--safe-b));max-width:480px;margin:0 auto;overflow-y:auto;}
+.auth h1{font:700 38px/1.1 Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.02em;}
+.auth p.sub{margin:0 0 22px;color:var(--text-2);font-size:14px;font-weight:500;}
+.auth-tabs{display:flex;gap:2px;padding:3px;background:var(--surface-2);border-radius:12px;margin-bottom:14px;}
+.auth-tabs button{flex:1;height:36px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--text-2);transition:background .3s var(--ease),color .3s;}
+.auth-tabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.auth form{display:flex;flex-direction:column;gap:10px;}
+.auth input{height:46px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:0 14px;font:inherit;font-size:15px;outline:none;}
+.auth input:focus{border-color:var(--text-3);}
+.auth .err{min-height:18px;font-size:12.5px;font-weight:600;color:#E5484D;}
+.auth .ok{color:var(--text);}
+.auth .skip{margin-top:14px;align-self:center;font-size:13px;font-weight:700;color:var(--text-2);padding:8px 12px;}
+.auth .hint{font-size:11.5px;color:var(--text-3);margin:-4px 2px 0;}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1023,6 +1037,13 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           </div>
         </div>
       </div>
+      <div class="section-label">Akun</div>
+      <div class="settings-group">
+        <div class="settings-row" id="accRow">
+          <div class="row-main"><div class="row-title">Belum masuk</div><div class="row-sub"></div></div>
+          <button class="btn btn-ghost btn-sm" data-act="signIn">Masuk</button>
+        </div>
+      </div>
       <div class="section-label">Aplikasi</div>
       <div class="settings-group">
         <div class="settings-row" id="installRow" hidden>
@@ -1057,7 +1078,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
         </div>
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.10 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.11 — tahap uji</div></div>
         </div>
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6"/><path d="M21 3v6h-6"/></svg></div>
@@ -2311,6 +2332,7 @@ function renderSettings(){
   $('#settingsCodeSub').textContent = state.user.defaultCode ? 'Kode: '+state.user.defaultCode : 'Belum diatur';
   applyTheme(state.settings.theme);
   applyUI(state.settings.ui);
+  renderAccount();
   $('#wmSetting').textContent=state.settings.watermark!==false?'Aktif':'Mati';
 }
 
@@ -2329,7 +2351,7 @@ function openEditProfile(){
     body.querySelector('#epSave').onclick = ()=>{
       state.user.name = body.querySelector('#epName').value.trim() || 'Akun Tamu';
       state.user.bio = body.querySelector('#epBio').value.trim();
-      save(); renderProfile(); closeSheet(); toast('Profil diperbarui');
+      save(); saveProfileCloud(); renderProfile(); closeSheet(); toast('Profil diperbarui');
     };
   });
 }
@@ -2340,7 +2362,7 @@ function handleUpload(file, forcedType){
   if(!file) return;
   const ctx = window.__composeUploadTarget;
   if(ctx==='avatar'||ctx==='banner'){
-    readImage(file, ctx==='avatar'?500:1200, src=>{ state.user[ctx]=src; save(); renderProfile(); renderFeed(); });
+    readImage(file, ctx==='avatar'?500:1200, src=>setProfileImage(ctx,src));
     window.__composeUploadTarget = null;
     return;
   }
@@ -2414,6 +2436,8 @@ document.addEventListener('click', (e)=>{
   const act = t.dataset.act;
   if(act==='create'){ openCreate(); return; }
   if(act==='install'){ installEv?.prompt(); return; }
+  if(act==='signIn'){ openAuth(); return; }
+  if(act==='signOut'){ signOut(); return; }
   if(act==='newSeries'){ openSeriesEditor(); return; }
   if(act==='exhibitAll'){ const items=exhibitItems(myArt()); if(items.length) openExhibit(items); else toast('Belum ada foto karya'); return; }
   if(act==='skDraw'){ drawSketch(); return; }
@@ -2443,6 +2467,7 @@ document.addEventListener('click', (e)=>{
     seed(); save(); applyTheme(state.settings.theme); applyUI(state.settings.ui);
     $$('.home-seg-btn').forEach(b=>b.classList.toggle('is-active', b.dataset.homeTab==='art'));
     renderFeed(); renderProfile(); renderDMList(); renderNotes(); renderSettings(); renderCalendar();
+    if(session) loadCloudProfile().then(p=>{ if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); } });
     toast('Data direset'); return;
   }
 });
@@ -4903,6 +4928,152 @@ function seekVideo(e){
   if(d){ v.currentTime=Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width))*d; vTimes.set(box.dataset.vpost,v.currentTime); paintVideo(v); }
 }
 document.addEventListener('pointerdown',seekVideo); document.addEventListener('pointermove',seekVideo);
+/* ===== v0.11: akun (Supabase, tanpa pustaka tambahan) ===== */
+const SB_URL='https://jwuuaxblxxsrizlfeymu.supabase.co', SB_KEY='sb_publishable_Zlv9mW0_xOgSVjdTGMdNyQ_bE2LgGxe';
+const SES_KEY='karya_session', GUEST_KEY='karya_guest';
+let session=null; try{ session=JSON.parse(localStorage.getItem(SES_KEY)||'null'); }catch{}
+function setSession(s){ session=s; try{ s?localStorage.setItem(SES_KEY,JSON.stringify(s)):localStorage.removeItem(SES_KEY); }catch{} }
+const toSession=(j,old)=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000-30000,uid:j.user?.id||old?.uid,email:j.user?.email||old?.email});
+const AUTH_ERR=[[/invalid login/i,'Email atau kata sandi salah.'],[/already registered|already been registered/i,'Email ini sudah terdaftar. Coba masuk.'],[/password.*(least|short|weak)/i,'Kata sandi minimal 8 karakter.'],[/rate limit|too many/i,'Terlalu sering mencoba. Tunggu sebentar.'],[/not confirmed/i,'Email belum dikonfirmasi. Cek kotak masukmu.'],[/valid email|invalid.*email/i,'Format email tidak valid.']];
+async function sbAuth(path,body){
+  let r; try{ r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+  catch{ throw new Error('Tidak ada koneksi internet.'); }
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){ const m=j.msg||j.error_description||j.message||j.error||''; throw new Error((AUTH_ERR.find(e=>e[0].test(m))||[0,m||'Gagal ('+r.status+')'])[1]); }
+  return j;
+}
+async function freshToken(){
+  if(!session) return null;
+  if(Date.now()>session.expires_at){
+    try{ setSession(toSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}),session)); }
+    catch(e){ if(!navigator.onLine||/koneksi/.test(e.message)) return session.access_token; setSession(null); renderAccount(); return null; }
+  }
+  return session.access_token;
+}
+async function sbFetch(url,opt={}){
+  const t=await freshToken(), h={apikey:SB_KEY,...(opt.headers||{})}; if(t) h.Authorization='Bearer '+t;
+  const r=await fetch(SB_URL+url,{...opt,headers:h});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r;
+}
+const sbRest=(path,opt={})=>sbFetch('/rest/v1/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}}).then(r=>r.status===204?null:r.json());
+async function uploadMedia(blob,name){
+  const path=`${session.uid}/${Date.now()}-${name}`;
+  await sbFetch('/storage/v1/object/media/'+path,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream','x-upsert':'true'},body:blob});
+  return SB_URL+'/storage/v1/object/public/media/'+path;
+}
+
+/* ganti handle lama dengan yang baru di semua data lokal */
+function remapHandle(from,to){
+  if(from===to) return;
+  (function walk(o){ for(const k in o){ const v=o[k]; if(v===from) o[k]=to; else if(v&&typeof v==='object') walk(v); } })(state);
+}
+function applyProfile(p){
+  const old=state.user.handle, next='@'+p.handle;
+  remapHandle(old,next);
+  Object.assign(state.user,{name:p.name,handle:next,bio:p.bio||'',avatar:p.avatar_url||null,banner:p.banner_url||null});
+  state.cloudUid=session.uid; save();
+}
+async function loadCloudProfile(){
+  for(let i=0;i<4;i++){
+    try{ const rows=await sbRest(`profiles?id=eq.${session.uid}&select=*`); if(rows?.[0]) return rows[0]; }catch{}
+    await new Promise(r=>setTimeout(r,500));
+  }
+  return null;
+}
+async function afterLogin(){
+  if(state.cloudUid && state.cloudUid!==session.uid){   // akun lain di HP yang sama: jangan campur data
+    state=structuredClone(defaultState); Object.keys(stackIndex).forEach(k=>delete stackIndex[k]);
+  }
+  const p=await loadCloudProfile();
+  if(!p){ toast('Profil belum bisa dimuat. Coba lagi.'); return false; }
+  applyProfile(p); try{ localStorage.removeItem(GUEST_KEY); }catch{}
+  renderFeed(); renderProfile(); renderSettings(); renderStories?.(); return true;
+}
+async function signOut(){
+  if(!confirm('Keluar dari akun? Data di HP ini tetap ada.')) return;
+  try{ await sbFetch('/auth/v1/logout',{method:'POST'}); }catch{}
+  remapHandle(state.user.handle,defaultState.user.handle);
+  Object.assign(state.user,{name:defaultState.user.name,handle:defaultState.user.handle,bio:defaultState.user.bio,avatar:null,banner:null});
+  delete state.cloudUid; setSession(null); save();
+  renderFeed(); renderProfile(); renderSettings(); toast('Sudah keluar');
+}
+
+/* layar masuk / daftar */
+function openAuth(){
+  $('.auth')?.remove();
+  const el=document.createElement('div'); el.className='auth';
+  let mode='in';
+  const paint=()=>{
+    el.innerHTML=`<h1>Karya</h1><p class="sub">Ruang untuk karya dan ceritamu.</p>
+      <div class="auth-tabs"><button class="${mode==='in'?'on':''}" data-m="in">Masuk</button><button class="${mode==='up'?'on':''}" data-m="up">Daftar</button></div>
+      <form>
+        ${mode==='up'?'<input name="name" placeholder="Nama" maxlength="60" autocomplete="name"><input name="handle" placeholder="Nama pengguna, mis. rani_art" maxlength="24" autocapitalize="none" autocomplete="username"><div class="hint">Huruf kecil, angka, dan _ (3–24 karakter)</div>':''}
+        <input name="email" type="email" placeholder="Email" autocapitalize="none" autocomplete="email" required>
+        <input name="pw" type="password" placeholder="Kata sandi (min. 8 karakter)" minlength="8" autocomplete="${mode==='in'?'current-password':'new-password'}" required>
+        <div class="err" role="alert"></div>
+        <button class="btn btn-primary btn-block" type="submit">${mode==='in'?'Masuk':'Buat akun'}</button>
+      </form>
+      <button class="skip" data-skip>Lanjut tanpa akun</button>`;
+  };
+  paint();
+  el.onclick=e=>{
+    const m=e.target.closest('[data-m]'); if(m){ mode=m.dataset.m; paint(); return; }
+    if(e.target.closest('[data-skip]')){ try{ localStorage.setItem(GUEST_KEY,'1'); }catch{} el.remove(); }
+  };
+  el.onsubmit=async e=>{
+    e.preventDefault();
+    const f=new FormData(e.target), err=el.querySelector('.err'), btn=el.querySelector('[type=submit]');
+    const say=(t,ok)=>{ err.textContent=t; err.classList.toggle('ok',!!ok); };
+    const email=f.get('email').trim(), pw=f.get('pw');
+    if(pw.length<8) return say('Kata sandi minimal 8 karakter.');
+    let handle='';
+    if(mode==='up'){
+      handle=(f.get('handle')||'').trim().toLowerCase().replace(/^@/,'');
+      if(!/^[a-z0-9_]{3,24}$/.test(handle)) return say('Nama pengguna: 3–24 karakter, hanya huruf kecil, angka, dan _.');
+    }
+    btn.disabled=true; say('Memproses...',true);
+    try{
+      let j;
+      if(mode==='up'){
+        j=await sbAuth('signup',{email,password:pw,data:{name:(f.get('name')||'').trim()||'Akun Baru',handle}});
+        if(!j.access_token){ say('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.',true); mode='in'; setTimeout(paint,50); btn.disabled=false; return; }
+      } else j=await sbAuth('token?grant_type=password',{email,password:pw});
+      setSession(toSession(j));
+      if(await afterLogin()){ el.remove(); toast('Selamat datang'); } else { say('Profil belum bisa dimuat. Coba lagi.'); btn.disabled=false; }
+    }catch(ex){ say(ex.message); btn.disabled=false; }
+  };
+  document.body.appendChild(el);
+}
+function renderAccount(){
+  const row=$('#accRow'); if(!row) return;
+  row.querySelector('.row-title').textContent=session?state.user.handle:'Belum masuk';
+  row.querySelector('.row-sub').textContent=session?(session.email||'Akunmu tersambung'):'Masuk agar karyamu tersimpan di akun';
+  const b=row.querySelector('button'); b.textContent=session?'Keluar':'Masuk'; b.dataset.act=session?'signOut':'signIn';
+}
+async function initAuth(){
+  renderAccount();
+  if(session){
+    const p=await loadCloudProfile().catch(()=>null);
+    if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); }
+  } else if(!localStorage.getItem(GUEST_KEY)) openAuth();
+}
+/* foto profil: unggah ke penyimpanan kalau sudah masuk */
+async function setProfileImage(ctx,src){
+  if(!session){ state.user[ctx]=src; save(); renderProfile(); renderFeed(); return; }
+  try{
+    const blob=await (await fetch(src)).blob();
+    const url=await uploadMedia(blob,ctx+'.jpg');
+    await sbRest(`profiles?id=eq.${session.uid}`,{method:'PATCH',body:JSON.stringify({[ctx+'_url']:url})});
+    state.user[ctx]=url; save(); renderProfile(); renderFeed(); toast('Foto diperbarui');
+  }catch{ toast('Gagal mengunggah. Periksa koneksi.'); }
+}
+async function saveProfileCloud(){
+  if(!session) return;
+  try{ await sbRest(`profiles?id=eq.${session.uid}`,{method:'PATCH',body:JSON.stringify({name:state.user.name,bio:state.user.bio})}); }
+  catch{ toast('Profil tersimpan di HP, belum ke akun. Periksa koneksi.'); }
+}
+
 /* PWA: pasang ke layar utama + jalan tanpa internet */
 let installEv=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; const b=$('#installRow'); if(b) b.hidden=false; });
@@ -4911,7 +5082,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 navigator.storage?.persist?.();   // minta browser tidak menghapus data karya
 
 seed();
-hydrateVideos(); fixPosters();
+hydrateVideos(); fixPosters(); initAuth();
 
 applyTheme(state.settings.theme || 'light');
 applyUI(state.settings.ui || 'flat');
