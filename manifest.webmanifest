@@ -1,7 +1,7 @@
 {
- "name": "Karya",
- "short_name": "Karya",
- "description": "Ruang untuk karya dan cerita",
+ "name": "ZPost",
+ "short_name": "ZPost",
+ "description": "Bagikan karya dan ceritamu",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
