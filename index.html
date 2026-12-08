@@ -1051,6 +1051,16 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           <button class="btn btn-ghost btn-sm" data-act="signIn">Masuk</button>
         </div>
       </div>
+      <div class="settings-group" style="margin-top:10px;">
+        <div class="settings-row" id="syncRow" hidden>
+          <div class="row-main"><div class="row-title">Sinkronisasi</div><div class="row-sub"></div></div>
+          <button class="btn btn-ghost btn-sm" data-act="syncNow">Sinkronkan</button>
+        </div>
+        <div class="settings-row" id="migrateRow" hidden>
+          <div class="row-main"><div class="row-title">Karya di HP ini</div><div class="row-sub"></div></div>
+          <button class="btn btn-ghost btn-sm" data-act="migrate">Unggah</button>
+        </div>
+      </div>
       <div class="section-label">Aplikasi</div>
       <div class="settings-group">
         <div class="settings-row" id="installRow" hidden>
@@ -1085,7 +1095,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
         </div>
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.11.2 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.12 — tahap uji</div></div>
         </div>
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6"/><path d="M21 3v6h-6"/></svg></div>
@@ -1220,6 +1230,7 @@ if(state.settings.theme==='liquid'){ state.settings.theme='light'; state.setting
 state.highlights ||= [];
 const videoIds=new Map();   // blob URL -> id di IndexedDB
 function save(){
+  if(typeof scheduleSync==='function') scheduleSync();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state,(k,v)=>typeof v==='string'&&videoIds.has(v)?'idb:'+videoIds.get(v):v)); }
   catch{ toast('Penyimpanan penuh, data ini tidak tersimpan'); }
 }
@@ -1979,7 +1990,7 @@ async function publishPost(){
     toast('Story diposting');
   } else {
     const post = {
-      id: uid('p'),
+      id: newId('p'),
       author: state.user.name, handle: state.user.handle, authorAvatar: state.user.avatar,
       type: composeState.type,
       text,
@@ -2458,6 +2469,8 @@ document.addEventListener('click', (e)=>{
   if(act==='create'){ openCreate(); return; }
   if(act==='install'){ installEv?.prompt(); return; }
   if(act==='signIn'){ openAuth(); return; }
+  if(act==='syncNow'){ toast('Menyinkronkan...'); pullFeed(true); return; }
+  if(act==='migrate'){ migrateLocal(); return; }
   if(act==='signOut'){ signOut(); return; }
   if(act==='newSeries'){ openSeriesEditor(); return; }
   if(act==='exhibitAll'){ const items=exhibitItems(myArt()); if(items.length) openExhibit(items); else toast('Belum ada foto karya'); return; }
@@ -4521,7 +4534,7 @@ function openDetailForm(target, done){
     body.querySelector('#dfSave').onclick=()=>{
       target.detail={title:v('#dfTitle'),medium:v('#dfMedium'),size:v('#dfSize'),year:v('#dfYear'),tools:v('#dfTools')};
       let sid=v('#dfSeries'); const name=v('#dfNew');
-      if(name){ const found=state.series.find(x=>x.title.toLowerCase()===name.toLowerCase()); sid=found?found.id:uid('sr'); if(!found) state.series.push({id:sid,title:name}); }
+      if(name){ const found=state.series.find(x=>x.title.toLowerCase()===name.toLowerCase()); sid=found?found.id:newId('sr'); if(!found) state.series.push({id:sid,title:name}); }
       target.seriesId=sid||null;
       save(); closeSheet(); done?.();
     };
@@ -4585,7 +4598,7 @@ function openSeriesEditor(s){
     body.querySelector('.pick-grid').onclick=e=>{ const t=e.target.closest('[data-pick]'); if(!t) return; const id=t.dataset.pick; sel.has(id)?sel.delete(id):sel.add(id); t.classList.toggle('on',sel.has(id)); };
     body.querySelector('#seSave').onclick=()=>{
       const title=body.querySelector('#seTitle').value.trim(); if(!title) return toast('Isi nama koleksi');
-      const it=s||{id:uid('sr'),title}; it.title=title; if(!s) state.series.push(it);
+      const it=s||{id:newId('sr'),title}; it.title=title; if(!s) state.series.push(it);
       art.forEach(p=>{ if(sel.has(p.id)) p.seriesId=it.id; else if(p.seriesId===it.id) p.seriesId=null; });
       save(); closeSheet(); renderSeries();
     };
@@ -4649,8 +4662,9 @@ const SAMPLES=[
 const ratioCache=new Map();
 function exploreItems(){
   const mine=state.posts.filter(p=>!p.explore&&p.type==='art'&&p.privacy==='public'&&live(p)&&artImage(p)).sort((a,b)=>b.createdAt-a.createdAt)
-    .map(p=>({key:p.id,id:p.id,title:p.detail?.title||'',author:authorName(p),detail:p.detail||{},src:artImage(p).src,palette:p.palette}));
-  return [...mine,...SAMPLES];
+    .map(p=>({key:p.id,id:p.id,handle:p.handle,title:p.detail?.title||'',author:authorName(p),detail:p.detail||{},src:artImage(p).src,palette:p.palette}));
+  const others=mine.some(i=>i.handle!==state.user.handle);
+  return (session&&others)?mine:[...mine,...SAMPLES];
 }
 let exToken=0;
 async function renderExplore(){
@@ -4977,9 +4991,9 @@ async function sbFetch(url,opt={}){
   if(!r.ok) throw new Error('HTTP '+r.status);
   return r;
 }
-const sbRest=(path,opt={})=>sbFetch('/rest/v1/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}}).then(r=>r.status===204?null:r.json());
+const sbRest=(path,opt={})=>sbFetch('/rest/v1/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}}).then(r=>r.text()).then(t=>t?JSON.parse(t):null);
 async function uploadMedia(blob,name){
-  const path=`${session.uid}/${Date.now()}-${name}`;
+  const path=`${session.uid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${name}`;
   await sbFetch('/storage/v1/object/media/'+path,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});
   return SB_URL+'/storage/v1/object/public/media/'+path;
 }
@@ -5016,12 +5030,14 @@ async function afterLogin(){
   }
   const p=await loadCloudProfile();
   if(!p){ toast('Profil belum bisa dimuat. Coba lagi.'); return false; }
-  applyProfile(p); loadFollowers(); try{ localStorage.removeItem(GUEST_KEY); }catch{}
+  resetSyncState(); applyProfile(p); loadFollowers(); pullFeed(true); try{ localStorage.removeItem(GUEST_KEY); }catch{}
   renderFeed(); renderProfile(); renderSettings(); renderStories?.(); return true;
 }
 async function signOut(){
   if(!confirm('Keluar dari akun? Data di HP ini tetap ada.')) return;
   try{ await sbFetch('/auth/v1/logout',{method:'POST'}); }catch{}
+  state.posts=state.posts.filter(p=>!p.cloud); state.reposts=state.reposts.filter(r=>!r.cloud&&state.posts.some(p=>p.id===r.postId));
+  state.series=state.series.filter(x=>!known.series.has(x.id)); resetSyncState();
   remapHandle(state.user.handle,defaultState.user.handle);
   Object.assign(state.user,{name:defaultState.user.name,handle:defaultState.user.handle,bio:defaultState.user.bio,avatar:null,banner:null,followers:0});
   delete state.cloudUid; setSession(null); save();
@@ -5110,6 +5126,7 @@ async function handleAuthRedirect(){
   return true;
 }
 function renderAccount(){
+  if(typeof renderSync==='function') renderSync();
   const row=$('#accRow'); if(!row) return;
   row.querySelector('.row-title').textContent=session?state.user.handle:'Belum masuk';
   row.querySelector('.row-sub').textContent=session?(session.email||'Akunmu tersambung'):'Masuk agar karyamu tersimpan di akun';
@@ -5120,7 +5137,7 @@ async function initAuth(){
   if(await handleAuthRedirect()) return;
   if(session){
     const p=await loadCloudProfile().catch(()=>null);
-    if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); loadFollowers(); }
+    if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); loadFollowers(); pullFeed(true); }
   } else if(!localStorage.getItem(GUEST_KEY)) openAuth();
 }
 /* foto profil: unggah ke penyimpanan kalau sudah masuk */
@@ -5138,6 +5155,162 @@ async function saveProfileCloud(){
   try{ await sbRest(`profiles?id=eq.${session.uid}`,{method:'PATCH',body:JSON.stringify({name:state.user.name,bio:state.user.bio})}); }
   catch(e){ toast(navigator.onLine?'Profil belum tersimpan ke akun ('+(e.message||'error')+').':'Tidak ada koneksi internet. Profil tersimpan di HP.'); }
 }
+
+/* ===== v0.12: sinkronisasi karya ke server ===== */
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid=id=>UUID_RE.test(id||'');
+const newId=prefix=>session?crypto.randomUUID():uid(prefix);
+const SEED_IDS=new Set(['p1','p2','p3']);
+const known={posts:new Map(),mine:new Set(),likes:new Set(),reposts:new Set(),series:new Map()};
+let syncBusy=false, syncTimer=0, syncErr='', lastPull=0, pulling=false, syncOkAt=0;
+const sigPost=p=>JSON.stringify([p.text,p.detail,p.seriesId,p.privacy,p.privacy==='private'?p.code:'',p.price,p.buyNote,p.buyLink,!!p.forSale,p.palette,p.critiqueOn,p.expiresAt,p.ratio]);
+const iso=t=>new Date(t).toISOString();
+function postRow(p,media){
+  return {id:p.id,author_id:session.uid,type:p.type,body:p.text||'',media,ratio:p.ratio||'4/5',privacy:p.privacy,for_sale:!!p.forSale,price:p.price||null,
+    buy_note:p.buyNote||null,buy_link:p.buyLink||null,detail:p.detail||null,series_id:isUuid(p.seriesId)?p.seriesId:null,palette:p.palette||null,
+    critique_on:p.critiqueOn!==false,expires_at:p.expiresAt?iso(p.expiresAt):null,created_at:iso(p.createdAt)};
+}
+async function uploadMediaList(list){
+  const out=[];
+  for(const m of list){
+    if(/^(data|blob):/.test(m.src||'')){
+      const blob=await (await fetch(m.src)).blob();
+      if(blob.size>50*1024*1024) throw new Error('Video melebihi batas 50 MB');
+      const ext=m.type==='video'?((blob.type.split('/')[1]||'mp4').replace(/[^a-z0-9]/gi,'')||'mp4'):'jpg';
+      out.push({...m,src:await uploadMedia(blob,'post.'+ext)});
+    } else out.push({...m});
+  }
+  return out;
+}
+const upsertSecret=p=>sbRest('post_secrets?on_conflict=post_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({post_id:p.id,code:p.code})});
+async function createPost(p){
+  const media=await uploadMediaList(p.media||[]);
+  await sbRest('posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(postRow(p,media))});
+  if(p.privacy==='private'&&p.code) await upsertSecret(p);
+  p.media=media; p.cloud=true; known.posts.set(p.id,sigPost(p)); known.mine.add(p.id);
+}
+async function updatePost(p){
+  const row=postRow(p,p.media), {id,author_id,created_at,media,...patch}=row;
+  await sbRest(`posts?id=eq.${p.id}`,{method:'PATCH',body:JSON.stringify(patch)});
+  if(p.privacy==='private'&&p.code) await upsertSecret(p);
+  known.posts.set(p.id,sigPost(p));
+}
+function remapId(from,to){ if(from===to) return; remapHandle(from,to); if(from in stackIndex){ stackIndex[to]=stackIndex[from]; delete stackIndex[from]; } }
+function legacyPosts(){ return state.posts.filter(p=>!p.explore&&!p.cloud&&p.handle===state.user.handle&&!SEED_IDS.has(p.id)&&!isUuid(p.id)); }
+function migrateLocal(){
+  const list=legacyPosts(); if(!list.length) return toast('Tidak ada karya lokal untuk diunggah');
+  if(!confirm(`Unggah ${list.length} karya dari HP ini ke akunmu?`)) return;
+  list.forEach(p=>remapId(p.id,crypto.randomUUID())); save(); toast('Mengunggah karya...'); renderSync();
+}
+async function reconcile(){
+  if(!session||syncBusy||!navigator.onLine) return;
+  syncBusy=true; let err='';
+  try{
+    state.series.forEach(s=>{ if(!isUuid(s.id)){ const n=crypto.randomUUID(); const o=s.id; remapHandle(o,n); } });
+    for(const s of state.series){ try{
+      const k=known.series.get(s.id);
+      if(k===undefined){ await sbRest('series',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:s.id,owner_id:session.uid,title:s.title})}); known.series.set(s.id,s.title); }
+      else if(k!==s.title){ await sbRest(`series?id=eq.${s.id}`,{method:'PATCH',body:JSON.stringify({title:s.title})}); known.series.set(s.id,s.title); }
+    }catch(e){ err=e.message; } }
+    for(const id of [...known.series.keys()]) if(!state.series.some(s=>s.id===id)){
+      try{ await sbRest(`series?id=eq.${id}`,{method:'DELETE'}); known.series.delete(id); }catch(e){ err=e.message; } }
+    const me=state.user.handle, ids=new Set(state.posts.map(p=>p.id));
+    for(const p of state.posts){
+      if(p.explore||p.handle!==me||!isUuid(p.id)) continue;
+      try{
+        if(!known.mine.has(p.id)) await createPost(p);
+        else if(known.posts.get(p.id)!==sigPost(p)) await updatePost(p);
+      }catch(e){ err=e.message; }
+    }
+    for(const id of [...known.mine]) if(!ids.has(id)){
+      try{ await sbRest(`posts?id=eq.${id}`,{method:'DELETE'}); known.mine.delete(id); known.posts.delete(id); }catch(e){ err=e.message; } }
+    for(const p of state.posts){
+      if(!p.cloud||!isUuid(p.id)) continue;
+      const has=known.likes.has(p.id);
+      if(!!p.liked!==has){ try{
+        if(p.liked) await sbRest('likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:p.id,user_id:session.uid})});
+        else await sbRest(`likes?post_id=eq.${p.id}&user_id=eq.${session.uid}`,{method:'DELETE'});
+        p.liked?known.likes.add(p.id):known.likes.delete(p.id);
+      }catch(e){ err=e.message; } }
+    }
+    const want=new Set(state.reposts.filter(r=>r.byHandle===me&&isUuid(r.postId)&&state.posts.some(p=>p.id===r.postId&&p.cloud)).map(r=>r.postId));
+    for(const id of want) if(!known.reposts.has(id)){ try{ await sbRest('reposts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:id,user_id:session.uid})}); known.reposts.add(id); }catch(e){ err=e.message; } }
+    for(const id of [...known.reposts]) if(!want.has(id)){ try{ await sbRest(`reposts?post_id=eq.${id}&user_id=eq.${session.uid}`,{method:'DELETE'}); known.reposts.delete(id); }catch(e){ err=e.message; } }
+  }catch(e){ err=e.message; }
+  syncBusy=false; syncErr=err; if(!err) syncOkAt=Date.now();
+  persistLocal(); renderSync();
+}
+const persistLocal=()=>{ try{ localStorage.setItem(LS_KEY, JSON.stringify(state,(k,v)=>typeof v==='string'&&videoIds.has(v)?'idb:'+videoIds.get(v):v)); }catch{} };
+function scheduleSync(){ if(!session) return; clearTimeout(syncTimer); syncTimer=setTimeout(reconcile,700); }
+function fromRow(r,old,liked){
+  const pr=r.profiles||{};
+  return {...(old||{}),id:r.id,cloud:true,author:pr.name||'—',handle:'@'+pr.handle,authorAvatar:pr.avatar_url||null,type:r.type,text:r.body||'',media:r.media||[],
+    ratio:r.ratio,privacy:r.privacy,code:old?.code||'',forSale:r.for_sale,price:r.price||'',buyNote:r.buy_note||'',buyLink:r.buy_link||'',detail:r.detail||null,
+    seriesId:r.series_id||null,palette:r.palette||undefined,critiqueOn:r.critique_on,createdAt:+new Date(r.created_at),
+    expiresAt:r.expires_at?+new Date(r.expires_at):undefined,likes:r.likes?.[0]?.count||0,liked,comments:old?.comments||[],likedBy:old?.likedBy||[]};
+}
+async function pullFeed(force){
+  if(!session||pulling) return;
+  if(!force&&Date.now()-lastPull<20000) return;
+  pulling=true;
+  try{
+    await reconcile();
+    const me=state.user.handle, uidv=session.uid, sel='*,profiles(handle,name,avatar_url),likes(count)';
+    const [recent,own,liked,secrets,ser]=await Promise.all([
+      sbRest(`posts?select=${sel}&order=created_at.desc&limit=80`),
+      sbRest(`posts?select=${sel}&author_id=eq.${uidv}&order=created_at.desc&limit=200`),
+      sbRest(`likes?user_id=eq.${uidv}&select=post_id&limit=2000`),
+      sbRest('post_secrets?select=post_id,code'),
+      sbRest(`series?owner_id=eq.${uidv}&select=id,title`)]);
+    const rows=[...new Map([...recent,...own].map(r=>[r.id,r])).values()];
+    const ids=rows.map(r=>r.id);
+    const reps=ids.length?await sbRest(`reposts?select=post_id,created_at,profiles(handle)&post_id=in.(${ids.join(',')})`):[];
+    const likedNow=new Set(liked.map(x=>x.post_id)), codes=new Map(secrets.map(x=>[x.post_id,x.code]));
+    const pendingLike=new Set(state.posts.filter(p=>p.cloud&&!!p.liked!==known.likes.has(p.id)).map(p=>p.id));
+    known.likes=likedNow;
+    const byId=new Map(state.posts.map(p=>[p.id,p])), seen=new Set();
+    for(const r of rows){
+      seen.add(r.id); const old=byId.get(r.id), isMine=r.author_id===uidv;
+      if(old&&isMine&&known.posts.has(r.id)&&known.posts.get(r.id)!==sigPost(old)){ old.likes=r.likes?.[0]?.count||0; continue; }
+      const likedFlag=pendingLike.has(r.id)&&old?old.liked:likedNow.has(r.id);
+      const np=fromRow(r,old,likedFlag); if(isMine&&codes.has(r.id)) np.code=codes.get(r.id);
+      if(old) Object.assign(old,np); else state.posts.push(np);
+      known.posts.set(r.id,sigPost(old||np)); if(isMine) known.mine.add(r.id);
+    }
+    state.posts=state.posts.filter(p=>{
+      if(!p.cloud||seen.has(p.id)) return true;
+      if(known.mine.has(p.id)){ known.mine.delete(p.id); known.posts.delete(p.id); }
+      return false;
+    });
+    state.posts.sort((a,b)=>b.createdAt-a.createdAt);
+    ser.forEach(s=>{ known.series.set(s.id,s.title); const l=state.series.find(x=>x.id===s.id); if(l) l.title=s.title; else state.series.push({id:s.id,title:s.title}); });
+    const mineRep=new Set(reps.filter(x=>'@'+x.profiles?.handle===me).map(x=>x.post_id));
+    known.reposts=mineRep;
+    state.reposts=state.reposts.filter(r=>!r.cloud&&!(r.byHandle===me&&isUuid(r.postId)&&!mineRep.has(r.postId)&&known.posts.has(r.postId)&&false));
+    mineRep.forEach(pid=>{ if(!state.reposts.some(r=>r.postId===pid&&r.byHandle===me)) state.reposts.push({id:uid('r'),postId:pid,byHandle:me,createdAt:Date.now()}); });
+    reps.forEach(x=>{ const h='@'+x.profiles?.handle; if(h!==me) state.reposts.push({id:'rp_'+x.post_id+h,postId:x.post_id,byHandle:h,createdAt:+new Date(x.created_at),cloud:true}); });
+    lastPull=Date.now(); persistLocal();
+    if(!$('.peek,.crit,.exhibit')) { renderFeed(); renderProfile(); if(currentView==='explore') renderExplore(); }
+    loadFollowers();
+  }catch(e){ syncErr=e.message; }
+  pulling=false; renderSync();
+}
+function resetSyncState(){ known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
+function renderSync(){
+  const row=$('#syncRow'); if(!row) return;
+  row.hidden=!session; if(!session) return;
+  const waiting=state.posts.filter(p=>p.handle===state.user.handle&&isUuid(p.id)&&!p.explore&&(!known.mine.has(p.id)||known.posts.get(p.id)!==sigPost(p))).length;
+  const legacy=legacyPosts().length;
+  row.querySelector('.row-sub').textContent=
+    syncErr?'Belum tersinkron: '+syncErr:
+    !navigator.onLine?'Offline. Perubahan dikirim saat online.':
+    waiting?`${waiting} perubahan menunggu dikirim`:
+    syncOkAt?'Tersinkron '+timeAgo(syncOkAt):'Siap';
+  const m=$('#migrateRow'); if(m){ m.hidden=!legacy; m.querySelector('.row-sub').textContent=legacy+' karya dari HP ini belum ada di akunmu'; }
+}
+addEventListener('online',()=>{ reconcile().then(()=>pullFeed(true)); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pullFeed(); });
+setInterval(()=>{ if(!document.hidden&&session) pullFeed(); },45000);
 
 /* PWA: pasang ke layar utama + jalan tanpa internet */
 let installEv=null;
