@@ -824,12 +824,19 @@ html[data-ui="liquid"] .v-mute{background:rgba(var(--glass),.42);border:1px soli
 body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
 /* ===== v0.11: akun ===== */
 .auth{position:fixed;inset:0;z-index:330;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:24px 26px calc(24px + var(--safe-b));max-width:480px;margin:0 auto;overflow-y:auto;}
-.auth h1{font:700 38px/1.1 Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.02em;}
-.auth p.sub{margin:0 0 22px;color:var(--text-2);font-size:14px;font-weight:500;}
+.auth-brand{text-align:center;font:700 34px/1 Georgia,"Times New Roman",serif;letter-spacing:.01em;margin-bottom:26px;}
+.auth h1{font:700 22px/1.25 inherit;font-family:inherit;margin:0 0 4px;text-align:center;letter-spacing:-.01em;}
+.auth p.sub{margin:0 0 20px;color:var(--text-2);font-size:13.5px;font-weight:500;text-align:center;}
+.fld{display:flex;flex-direction:column;gap:6px;}
+.fld>span{font-size:12.5px;font-weight:700;color:var(--text-2);}
+.pw{position:relative;display:flex;}
+.pw input{flex:1;padding-right:92px;}
+.pw button{position:absolute;right:6px;top:6px;height:34px;padding:0 10px;border-radius:9px;font-size:12px;font-weight:700;color:var(--text-2);}
+.auth .link{align-self:center;font-size:13px;font-weight:700;color:var(--text-2);padding:6px 10px;}
 .auth-tabs{display:flex;gap:2px;padding:3px;background:var(--surface-2);border-radius:12px;margin-bottom:14px;}
 .auth-tabs button{flex:1;height:36px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--text-2);transition:background .3s var(--ease),color .3s;}
 .auth-tabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06);}
-.auth form{display:flex;flex-direction:column;gap:10px;}
+.auth form{display:flex;flex-direction:column;gap:12px;}
 .auth input{height:46px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:0 14px;font:inherit;font-size:15px;outline:none;}
 .auth input:focus{border-color:var(--text-3);}
 .auth .err{min-height:18px;font-size:12.5px;font-weight:600;color:#E5484D;}
@@ -5000,50 +5007,85 @@ async function signOut(){
 }
 
 /* layar masuk / daftar */
-function openAuth(){
+const BACK_URL = () => location.origin+location.pathname;
+function openAuth(startMode='in',notice=''){
   $('.auth')?.remove();
   const el=document.createElement('div'); el.className='auth';
-  let mode='in';
+  let mode=startMode, msg=notice, showPw=false;
+  const titles={in:['Selamat datang kembali','Masuk untuk melanjutkan ke akunmu.'],up:['Buat akun baru','Bergabung dan mulai bagikan karyamu.'],forgot:['Atur ulang kata sandi','Kami akan mengirim tautan pemulihan ke emailmu.'],reset:['Kata sandi baru','Buat kata sandi baru untuk akunmu.']};
+  const field=(name,label,type,ph,extra='')=>`<label class="fld"><span>${label}</span><input name="${name}" type="${type}" placeholder="${ph}" ${extra}></label>`;
   const paint=()=>{
-    el.innerHTML=`<h1>Karya</h1><p class="sub">Ruang untuk karya dan ceritamu.</p>
-      <div class="auth-tabs"><button class="${mode==='in'?'on':''}" data-m="in">Masuk</button><button class="${mode==='up'?'on':''}" data-m="up">Daftar</button></div>
-      <form>
-        ${mode==='up'?'<input name="name" placeholder="Nama" maxlength="60" autocomplete="name"><input name="handle" placeholder="Nama pengguna, mis. rani_art" maxlength="24" autocapitalize="none" autocomplete="username"><div class="hint">Huruf kecil, angka, dan _ (3–24 karakter)</div>':''}
-        <input name="email" type="email" placeholder="Email" autocapitalize="none" autocomplete="email" required>
-        <input name="pw" type="password" placeholder="Kata sandi (min. 8 karakter)" minlength="8" autocomplete="${mode==='in'?'current-password':'new-password'}" required>
-        <div class="err" role="alert"></div>
-        <button class="btn btn-primary btn-block" type="submit">${mode==='in'?'Masuk':'Buat akun'}</button>
+    const t=titles[mode], pwType=showPw?'text':'password';
+    el.innerHTML=`<div class="auth-brand">ZPost</div>
+      <h1>${t[0]}</h1><p class="sub">${t[1]}</p>
+      ${mode==='in'||mode==='up'?`<div class="auth-tabs"><button type="button" class="${mode==='in'?'on':''}" data-m="in">Masuk</button><button type="button" class="${mode==='up'?'on':''}" data-m="up">Daftar</button></div>`:''}
+      <form novalidate>
+        ${mode==='up'?field('name','Nama lengkap','text','Nama kamu','maxlength="60" autocomplete="name"')+field('handle','Nama pengguna','text','mis. rani_art','maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username"')+'<div class="hint">3–24 karakter: huruf kecil, angka, dan garis bawah (_)</div>':''}
+        ${mode!=='reset'?field('email','Alamat email','email','nama@contoh.com','autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" inputmode="email"'):''}
+        ${mode!=='forgot'?`<label class="fld"><span>${mode==='reset'?'Kata sandi baru':'Kata sandi'}</span><div class="pw"><input name="pw" type="${pwType}" placeholder="${mode==='in'?'Masukkan kata sandi':'Minimal 8 karakter'}" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="${mode==='in'?'current-password':'new-password'}"><button type="button" data-showpw>${showPw?'Sembunyikan':'Tampilkan'}</button></div></label>`:''}
+        <div class="err ${msg.startsWith('+')?'ok':''}" role="alert">${esc(msg.replace(/^\+/,''))}</div>
+        <button class="btn btn-primary btn-block" type="submit">${{in:'Masuk',up:'Buat akun',forgot:'Kirim tautan pemulihan',reset:'Simpan kata sandi'}[mode]}</button>
+        ${mode==='in'?'<button type="button" class="link" data-m="forgot">Lupa kata sandi?</button>':''}
+        ${mode==='forgot'?'<button type="button" class="link" data-m="in">Kembali ke halaman masuk</button>':''}
       </form>
-      <button class="skip" data-skip>Lanjut tanpa akun</button>`;
+      ${mode!=='reset'?'<button class="skip" data-skip>Lanjutkan tanpa akun</button>':''}`;
   };
+  const keep=()=>{ const v={}; el.querySelectorAll('input').forEach(i=>v[i.name]=i.value); return v; };
+  const restore=v=>el.querySelectorAll('input').forEach(i=>{ if(v[i.name]!==undefined) i.value=v[i.name]; });
   paint();
   el.onclick=e=>{
-    const m=e.target.closest('[data-m]'); if(m){ mode=m.dataset.m; paint(); return; }
+    const m=e.target.closest('[data-m]'); if(m){ const v=keep(); mode=m.dataset.m; msg=''; paint(); restore({email:v.email}); return; }
+    if(e.target.closest('[data-showpw]')){ const v=keep(); showPw=!showPw; paint(); restore(v); return; }
     if(e.target.closest('[data-skip]')){ try{ localStorage.setItem(GUEST_KEY,'1'); }catch{} el.remove(); }
   };
   el.onsubmit=async e=>{
     e.preventDefault();
     const f=new FormData(e.target), err=el.querySelector('.err'), btn=el.querySelector('[type=submit]');
     const say=(t,ok)=>{ err.textContent=t; err.classList.toggle('ok',!!ok); };
-    const email=f.get('email').trim(), pw=f.get('pw');
-    if(pw.length<8) return say('Kata sandi minimal 8 karakter.');
+    const email=(f.get('email')||'').trim(), pw=f.get('pw')||'';
+    if(mode!=='reset' && !/^\S+@\S+\.\S+$/.test(email)) return say('Masukkan alamat email yang valid.');
+    if(mode!=='forgot' && (mode==='in'?!pw:pw.length<8)) return say(mode==='in'?'Masukkan kata sandi.':'Kata sandi minimal 8 karakter.');
     let handle='';
     if(mode==='up'){
       handle=(f.get('handle')||'').trim().toLowerCase().replace(/^@/,'');
-      if(!/^[a-z0-9_]{3,24}$/.test(handle)) return say('Nama pengguna: 3–24 karakter, hanya huruf kecil, angka, dan _.');
+      if(!/^[a-z0-9_]{3,24}$/.test(handle)) return say('Nama pengguna harus 3–24 karakter: huruf kecil, angka, atau garis bawah.');
     }
     btn.disabled=true; say('Memproses...',true);
     try{
+      if(mode==='forgot'){
+        await sbAuth('recover?redirect_to='+encodeURIComponent(BACK_URL()),{email});
+        msg='+Jika email terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.'; mode='in'; paint(); return;
+      }
+      if(mode==='reset'){
+        const r=await fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+        if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error((AUTH_ERR.find(x=>x[0].test(j.msg||j.message||''))||[0,'Kata sandi belum bisa diubah. Coba lagi.'])[1]); }
+        if(await afterLogin()){ el.remove(); toast('Kata sandi diperbarui'); } return;
+      }
       let j;
       if(mode==='up'){
-        j=await sbAuth('signup',{email,password:pw,data:{name:(f.get('name')||'').trim()||'Akun Baru',handle}});
-        if(!j.access_token){ say('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.',true); mode='in'; setTimeout(paint,50); btn.disabled=false; return; }
+        j=await sbAuth('signup?redirect_to='+encodeURIComponent(BACK_URL()),{email,password:pw,data:{name:(f.get('name')||'').trim()||'Akun Baru',handle}});
+        if(!j.access_token){ msg='+Akun berhasil dibuat. Kami mengirim tautan konfirmasi ke '+email+'. Buka tautan itu, lalu masuk.'; mode='in'; paint(); restore({email}); return; }
       } else j=await sbAuth('token?grant_type=password',{email,password:pw});
       setSession(toSession(j));
-      if(await afterLogin()){ el.remove(); toast('Selamat datang'); } else { say('Profil belum bisa dimuat. Coba lagi.'); btn.disabled=false; }
+      if(await afterLogin()){ el.remove(); toast('Berhasil masuk'); } else { say('Profil belum bisa dimuat. Coba lagi.'); btn.disabled=false; }
     }catch(ex){ say(ex.message); btn.disabled=false; }
   };
   document.body.appendChild(el);
+}
+/* kembali dari tautan email (konfirmasi / pemulihan) */
+async function handleAuthRedirect(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,''));
+  if(!h.has('access_token') && !h.has('error_description')) return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(h.has('error_description')){ openAuth('in','Tautan sudah tidak berlaku. Masuk, atau minta tautan baru.'); return true; }
+  const j={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};
+  try{
+    const u=await (await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+j.access_token}})).json();
+    setSession(toSession({...j,user:u}));
+  }catch{ openAuth('in'); return true; }
+  if(h.get('type')==='recovery'){ openAuth('reset'); return true; }
+  if(await afterLogin()) toast('Email terkonfirmasi. Selamat datang!');
+  return true;
 }
 function renderAccount(){
   const row=$('#accRow'); if(!row) return;
@@ -5053,6 +5095,7 @@ function renderAccount(){
 }
 async function initAuth(){
   renderAccount();
+  if(await handleAuthRedirect()) return;
   if(session){
     const p=await loadCloudProfile().catch(()=>null);
     if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); }
