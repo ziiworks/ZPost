@@ -843,6 +843,18 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
 .auth .ok{color:var(--text);}
 .auth .skip{margin-top:14px;align-self:center;font-size:13px;font-weight:700;color:var(--text-2);padding:8px 12px;}
 .auth .hint{font-size:11.5px;color:var(--text-3);margin:-4px 2px 0;}
+.pv.up{z-index:74;}
+.pv:not(.up){z-index:76;}
+.up-banner{height:110px;background:var(--surface-2) center/cover;}
+.up-head{display:flex;align-items:center;gap:16px;padding:0 16px;margin-top:-30px;}
+.up-head .avatar{width:76px;height:76px;font-size:26px;border:3px solid var(--bg);flex:none;}
+.up-stats{flex:1;display:flex;justify-content:space-around;margin-top:30px;text-align:center;}
+.up-stats b{display:block;font-size:16px;} .up-stats span{font-size:11px;color:var(--text-2);font-weight:600;}
+.up-info{padding:10px 16px 12px;display:flex;flex-direction:column;gap:3px;}
+.up-name{font-weight:800;font-size:16px;} .up-handle{font-size:12.5px;color:var(--text-2);font-weight:600;}
+.up-bio{font-size:13.5px;margin:4px 0 8px;white-space:pre-wrap;word-break:break-word;}
+.up-info .btn{margin-top:6px;}
+.up-grid{padding:0 2px 90px;}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1089,13 +1101,8 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       <div class="section-label">Tentang</div>
       <div class="settings-group">
         <div class="settings-row">
-          <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8v6M14 11h6"/></svg></div>
-          <div class="row-main"><div class="row-title">Simulasi teman (uji)</div><div class="row-sub">Rani like, repost, balas story, dan kirim pesan</div></div>
-          <button class="btn btn-ghost btn-sm" data-act="simulate">Jalankan</button>
-        </div>
-        <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.12 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">Karya v0.13 — tahap uji</div></div>
         </div>
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6"/><path d="M21 3v6h-6"/></svg></div>
@@ -1173,43 +1180,12 @@ const art = (bg,a,b)=>({type:'image', src:'data:image/svg+xml;utf8,'+encodeURICo
 
 const defaultState = {
   highlights:[],
-  user:{ name:'Akun Tamu', handle:'@guest', bio:'Menulis hal-hal kecil yang berarti.', avatar:null, banner:null, defaultCode:'' },
-  posts:[
-    {
-      id:'p1', author:'Akun Tamu', handle:'@guest',
-      type:'diary', text:'Hari ini hujan turun pelan. Kopi sudah dingin, tapi <b>pikiran tetap hangat</b>.',
-      media:[], privacy:'public', code:'',
-      createdAt: Date.now()-1000*60*40, likes:12, liked:false,
-      comments:[{ id:'c1', name:'Rani', text:'Suka vibe-nya ✨', createdAt: Date.now()-1000*60*20 }],
-    },
-    {
-      id:'p2', author:'Akun Tamu', handle:'@guest',
-      type:'art', text:'Studi warna untuk seri baru. Belum final, tapi cukup puas.',
-      media:[art('#E8DCCB','#C4603E','#2F4858'), art('#2F4858','#E3B23C','#E8DCCB'), art('#D8E2DC','#6B705C','#CB997E')], privacy:'public', code:'',
-      forSale:true, price:'350rb', buyNote:'DM untuk info pembelian',
-      createdAt: Date.now()-1000*60*60*3, likes:24, liked:false, comments:[],
-    },
-    {
-      id:'p3', author:'Rani', handle:'@rani',
-      type:'art', text:'Senja di pelataran kota.', media:[],
-      privacy:'public', code:'',
-      createdAt: Date.now()-1000*60*60*22, likes:41, liked:false, comments:[],
-    },
-  ],
+  user:{ name:'Akun Tamu', handle:'@guest', bio:'', avatar:null, banner:null, defaultCode:'' },
+  posts:[],
   stories:[],
   reposts:[],
-  notes:[
-    { id:'n1', name:'Rani', handle:'@rani', avatar:null, text:'Besok ngopi?', createdAt: Date.now()-1000*60*30 },
-  ],
-  dms:[
-    { id:'dm1', name:'Rani', handle:'@rani', avatar:null, messages:[
-      { id:'m1', from:'them', text:'Hai! Karya barunya bagus', t: Date.now()-1000*60*30 },
-      { id:'m2', from:'me', text:'Makasih 🙌', t: Date.now()-1000*60*28 },
-    ], unread:1 },
-    { id:'dm2', name:'Bima', handle:'@bima', avatar:null, messages:[
-      { id:'m3', from:'them', text:'Nanti ngobrol lagi ya', t: Date.now()-1000*60*60*6 },
-    ], unread:0 },
-  ],
+  notes:[],
+  dms:[],
   settings:{ theme:'light', ui:'flat' },
 };
 
@@ -1225,6 +1201,16 @@ function loadState(){
   }catch{ return structuredClone(defaultState); }
 }
 let state = loadState();
+if(!state.demoPurged){
+  state.posts=state.posts.filter(p=>!['p1','p2','p3'].includes(p.id));
+  state.reposts=(state.reposts||[]).filter(r=>!['p1','p2','p3'].includes(r.postId));
+  state.dms=(state.dms||[]).filter(d=>!['dm1','dm2'].includes(d.id));
+  state.notes=(state.notes||[]).filter(n=>n.id!=='n1');
+  state.stories=(state.stories||[]).filter(st=>!['@rani','@bima'].includes(st.handle));
+  state.demoPurged=true;
+  if(state.user.bio==='Menulis hal-hal kecil yang berarti.') state.user.bio='';
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch{}
+}
 // data lama: "liquid" dulu dianggap tema warna
 if(state.settings.theme==='liquid'){ state.settings.theme='light'; state.settings.ui='liquid'; }
 state.highlights ||= [];
@@ -1334,6 +1320,7 @@ function moveLens(){
 }
 function go(name,opts={}){
   if(typeof pv!=='undefined'&&pv) closeExplorePost(true);
+  if(typeof upv!=='undefined'&&upv) closeUserProfile(true);
   const t=views[name]; if(!t)return; const prev=views[currentView]; if(prev===t)return;
   const mode = opts.mode || (['chat','calendar','compose','sketch'].includes(name)?'push':'fade');
   if(opts.push!==false) viewStack.push(currentView);
@@ -1568,7 +1555,7 @@ function postHTML(p){
   const reposted = state.reposts.some(r=>r.postId===p.id && r.byHandle===state.user.handle);
 
   return `<article class="post ${expiring?'expiring':''}" data-post-id="${p.id}">
-    <div class="post-head">
+    <div class="post-head" ${isMine?'':`data-user="${esc(p.handle)}"`}>
       ${avatarHTML(authorName(p), avatar)}
       <div class="post-head-main">
         <div class="post-name">
@@ -1623,6 +1610,7 @@ function lockedHTML(p){
 }
 
 function toggleRepost(id){
+  { const q0=state.posts.find(x=>x.id===id); if(q0&&q0.cloud&&!session){ toast('Masuk untuk repost'); openAuth(); return; } }
   const p = state.posts.find(x=>x.id===id); if(!p) return;
   const existingIdx = state.reposts.findIndex(r=>r.postId===id && r.byHandle===state.user.handle);
   if(existingIdx>=0){ state.reposts.splice(existingIdx,1); toast('Repost dibatalkan'); }
@@ -2338,7 +2326,7 @@ function renderSharedStory(s){
 }
 function openPost(id){
   const p=state.posts.find(x=>x.id===id); if(!p) return;
-  searchQuery=''; $('#searchInput').value='';
+  searchQuery=''; people=[]; $('#searchInput').value='';
   homeTab = p.type==='art'?'art':'diary';
   $$('.home-seg-btn').forEach(b=>b.classList.toggle('is-active', b.dataset.homeTab===homeTab));
   if(currentView==='home') renderFeed(); else go('home');
@@ -2403,7 +2391,7 @@ function handleUpload(file, forcedType){
 }
 
 document.addEventListener('click', (e)=>{
-  const t = e.target.closest('[data-go],[data-back],[data-act],[data-like],[data-comment],[data-share],[data-open-dm],[data-post-more],[data-code-submit],[data-open-post],[data-grid-tab],[data-theme-opt],[data-ui-opt],[data-zoom],[data-edit-buy],[data-fmt],[data-toggle-privacy],[data-delete-post],[data-copy-link],[data-cal-prev],[data-cal-next],[data-cal-day],[data-add-note],[data-note-id],[data-set-type],[data-set-ratio],[data-story-id],[data-add-story],[data-buy],[data-repost],[data-remove-media],[data-home-tab],[data-hl],[data-detail],[data-pal],[data-swatch],[data-crit],[data-series],[data-medium],[data-color],[data-tile-key],[data-sketch],[data-edit-detail]');
+  const t = e.target.closest('[data-user],[data-go],[data-back],[data-act],[data-like],[data-comment],[data-share],[data-open-dm],[data-post-more],[data-code-submit],[data-open-post],[data-grid-tab],[data-theme-opt],[data-ui-opt],[data-zoom],[data-edit-buy],[data-fmt],[data-toggle-privacy],[data-delete-post],[data-copy-link],[data-cal-prev],[data-cal-next],[data-cal-day],[data-add-note],[data-note-id],[data-set-type],[data-set-ratio],[data-story-id],[data-add-story],[data-buy],[data-repost],[data-remove-media],[data-home-tab],[data-hl],[data-detail],[data-pal],[data-swatch],[data-crit],[data-series],[data-medium],[data-color],[data-tile-key],[data-sketch],[data-edit-detail]');
   if(!t) return;
 
   if(t.dataset.go){ go(t.dataset.go); return; }
@@ -2420,6 +2408,7 @@ document.addEventListener('click', (e)=>{
   if(t.hasAttribute('data-cal-next')){ calendarMonth.setMonth(calendarMonth.getMonth()+1); renderCalendar(); return; }
   if(t.dataset.calDay){ openDay(parseInt(t.dataset.calDay,10)); return; }
   if(t.dataset.gridTab){ setGridTab(t); return; }
+  if(t.dataset.user){ openUserProfile(t.dataset.user); return; }
   if(t.dataset.hl){ openHighlight(t.dataset.hl); return; }
   if(t.dataset.swatch){ openSwatch(t.dataset.swatch); return; }
   if(t.dataset.detail){ openDetail({id:t.dataset.detail}); return; }
@@ -2481,7 +2470,6 @@ document.addEventListener('click', (e)=>{
   if(act==='archive'){ openArchive(); return; }
   if(act==='newHighlight'){ openHighlightEditor(); return; }
   if(act==='shareProfile'){ openShareProfile(); return; }
-  if(act==='simulate'){ simulateFriend(); return; }
   if(act==='dmPhoto'){ $('#dmPicker').click(); return; }
   if(act==='dmDoodle'){ openDoodle(null); return; }
   if(act==='editProfile'){ openEditProfile(); return; }
@@ -3935,8 +3923,8 @@ function renderFeed(){
     .filter(p=>q ? (p.author+' '+p.handle+' '+(isLocked(p)?'':stripHtml(p.text||''))).toLowerCase().includes(q)
                  : (homeTab==='art' ? p.type==='art' : p.type!=='art'))
     .sort((a,b)=>b.createdAt-a.createdAt);
-  const people=q ? state.dms.filter(d=>(d.name+' '+d.handle).toLowerCase().includes(q)) : [];
-  let html=people.map(d=>`<div class="dm-item" data-open-dm="${d.id}">${avatarHTML(d.name,d.avatar,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(d.name)}</div><div class="dm-preview">${esc(d.handle)}</div></div></div>`).join('');
+  const localPeople=q ? state.dms.filter(d=>(d.name+' '+d.handle).toLowerCase().includes(q)) : [];
+  let html=(q&&people.length?peopleHTML():'')+localPeople.map(d=>`<div class="dm-item" data-open-dm="${d.id}">${avatarHTML(d.name,d.avatar,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(d.name)}</div><div class="dm-preview">${esc(d.handle)}</div></div></div>`).join('');
   html+=posts.map(postHTML).join('');
   if(!html){
     const msg=q?'Coba kata atau nama lain.':homeTab==='art'?'Belum ada karya. Unggah lukisan, foto, atau desainmu.':'Belum ada diary. Tulis hal kecil yang terjadi hari ini.';
@@ -4296,44 +4284,14 @@ function updateSocial(p){
 }
 function toggleLike(id){
   const p=state.posts.find(x=>x.id===id); if(!p) return;
+  if(p.cloud&&!session){ toast('Masuk untuk menyukai karya'); openAuth(); return; }
   p.liked=!p.liked; p.likes+=p.liked?1:-1; save();
   const btn=$(`.post[data-post-id="${id}"] [data-like]`);
   if(btn){ btn.classList.toggle('is-liked',p.liked); btn.querySelector('span').textContent=p.likes; }
   updateSocial(p);
 }
 
-// tanpa server, aksi teman hanya bisa disimulasikan
-function simulateFriend(){
-  const friend={name:'Rani',handle:'@rani'}; dmWith(friend.name,friend.handle);
-  const post=state.posts.filter(p=>p.handle===ME()&&p.privacy==='public').sort((a,b)=>b.createdAt-a.createdAt)[0];
-  if(post){
-    post.likedBy ||= [];
-    if(!post.likedBy.includes(friend.handle)){ post.likedBy.push(friend.handle); post.likes++; }
-    if(!state.reposts.some(r=>r.postId===post.id&&r.byHandle===friend.handle)) state.reposts.push({id:uid('r'),postId:post.id,byHandle:friend.handle,createdAt:Date.now()});
-    if(post.type==='art' && artImage(post) && post.critiqueOn!==false) (post.critiques ||= []).push({id:uid('k'),i:post.media.findIndex(m=>m.type==='image'),x:38,y:34,name:friend.name,handle:friend.handle,text:'Warna di bagian ini enak, mungkin bayangannya bisa lebih tegas.',createdAt:Date.now()});
-    post.comments.push({id:uid('c'),name:friend.name,handle:friend.handle,text:'Suka banget sama karya ini!',createdAt:Date.now(),likes:0,liked:false});
-  }
-  const dm=dmWith(friend.name,friend.handle);
-  const story=activeStories().filter(s=>s.handle===ME()).pop();
-  if(story){
-    story.likers ||= []; story.comments ||= [];
-    if(!story.likers.includes(friend.name)) story.likers.push(friend.name);
-    if(story.commentsOn!==false) story.comments.push({id:uid('c'),name:friend.name,handle:friend.handle,text:'Cakep!',createdAt:Date.now()});
-    dm.messages.push({id:uid('m'),from:'them',text:'Ini bagus banget 😍',storyId:story.id,t:Date.now()});
-  } else dm.messages.push({id:uid('m'),from:'them',text:'Lihat deh sketsaku',t:Date.now()});
-  dm.messages.push({id:uid('m'),from:'them',img:art('#D8E2DC','#C4603E','#2F4858').src,t:Date.now()});
-  dm.unread=(dm.unread||0)+1;
-  save(); renderFeed(); renderProfile(); renderDMList();
-  toast(post?'Rani menyukai, repost, dan berkomentar':'Rani mengirim pesan');
-}
-function seed(){
-  state.highlights ||= [];
-  if(state.seeded07) return;
-  const p=state.posts.find(x=>x.id==='p2');
-  if(p){ p.likedBy=['@rani']; if(!state.reposts.some(r=>r.postId==='p2'&&r.byHandle==='@bima')) state.reposts.push({id:uid('r'),postId:'p2',byHandle:'@bima',createdAt:Date.now()}); }
-  state.stories.push({id:uid('s'),name:'Rani',handle:'@rani',avatar:null,media:[art('#2F4858','#E3B23C','#E8DCCB')],caption:'Sketsa pagi ini',createdAt:Date.now(),expiresAt:Date.now()+864e5,commentsOn:true,comments:[],likers:[]});
-  state.seeded07=true; save();
-}
+function seed(){ state.highlights ||= []; }
 
 /* ===== pesan: perbesar, reaksi, balas, stiker ===== */
 let chatReply=null;
@@ -4441,8 +4399,8 @@ function shade(hex,v){
 function applyPen(){ if(!ed) return; ed.color=shade(ed.hue,Number($('#edShade').value)); $('#edPreview').style.background=ed.color; }
 
 
-$('#searchInput').addEventListener('input',e=>{ searchQuery=e.target.value; renderFeed(); });
-$('#searchClear').onclick=e=>{ e.preventDefault(); searchQuery=''; $('#searchInput').value=''; renderFeed(); };
+$('#searchInput').addEventListener('input',e=>{ searchQuery=e.target.value; searchPeople(searchQuery); renderFeed(); });
+$('#searchClear').onclick=e=>{ e.preventDefault(); searchQuery=''; people=[]; $('#searchInput').value=''; renderFeed(); };
 $('#replyStripClose').onclick=()=>setChatReply(null);
 $('#svMore').onclick=openStoryMore;
 $('#svFoot').onclick=e=>{
@@ -4641,30 +4599,11 @@ function closeExhibit(){ if(!exhibit) return; clearTimeout(exhibit.timer); exhib
 
 /* --- jelajah --- */
 let exMedium='', exColor='';
-// contoh bidang polos supaya halaman terisi sebelum ada server
-function sampleArt(w,h,bg,a,b,v){
-  const shapes=[`<circle cx="${w*.62}" cy="${h*.36}" r="${w*.26}" fill="${a}"/><rect y="${h*.68}" width="${w}" height="${h*.32}" fill="${b}"/>`,
-    `<path d="M0 ${h*.75}L${w*.4} ${h*.3}L${w} ${h*.8}V${h}H0Z" fill="${a}"/><circle cx="${w*.75}" cy="${h*.22}" r="${w*.09}" fill="${b}"/>`,
-    `<rect x="${w*.14}" y="${h*.16}" width="${w*.34}" height="${h*.66}" fill="${a}"/><rect x="${w*.52}" y="${h*.34}" width="${w*.34}" height="${h*.48}" rx="${w*.17}" fill="${b}"/>`][v];
-  return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${bg}"/>${shapes}</svg>`);
-}
-const SAMPLES=[
-  ['Bukit Pagi','Rani','Cat air',800,1000,'#E9E1D0','#6B705C','#D98E73',1],
-  ['Jendela Biru','Bima','Akrilik',1000,800,'#1F4E79','#9CC3D5','#F2E8CF',2],
-  ['Matahari Rendah','Rani','Digital',800,800,'#F4A259','#BC4B51','#5B2A38',0],
-  ['Dua Pintu','Bima','Desain',700,1000,'#EDE6DA','#2F4858','#C4603E',2],
-  ['Pesisir','Rani','Foto',1200,800,'#BFD7EA','#087E8B','#E3B23C',0],
-  ['Gunung Ungu','Bima','Ilustrasi',900,1100,'#D8CCE8','#5E4B8B','#F6C453',1],
-  ['Tanah Liat','Rani','Kriya',800,900,'#C97B5A','#F1DEC9','#6E3B2A',2],
-  ['Hutan Sunyi','Bima','Cat minyak',1000,1000,'#14342B','#3C7A57','#CFE3B4',1],
-  ['Garis Siang','Rani','Sketsa',800,1000,'#F5F5F2','#2B2B2E','#9A9AA0',0],
-].map(([title,author,medium,w,h,bg,a,b,v],i)=>({key:'x'+i,title,author,detail:{title,medium},src:sampleArt(w,h,bg,a,b,v),ratio:w/h,palette:[bg,a,b].map(c=>c.toUpperCase()),sample:true}));
 const ratioCache=new Map();
 function exploreItems(){
   const mine=state.posts.filter(p=>!p.explore&&p.type==='art'&&p.privacy==='public'&&live(p)&&artImage(p)).sort((a,b)=>b.createdAt-a.createdAt)
     .map(p=>({key:p.id,id:p.id,handle:p.handle,title:p.detail?.title||'',author:authorName(p),detail:p.detail||{},src:artImage(p).src,palette:p.palette}));
-  const others=mine.some(i=>i.handle!==state.user.handle);
-  return (session&&others)?mine:[...mine,...SAMPLES];
+  return mine;
 }
 let exToken=0;
 async function renderExplore(){
@@ -4734,6 +4673,7 @@ function observeTiles(){
 let pv=null;
 function explorePostFor(it){
   if(it.id) return getPost(it.id);
+  return null;
   const id='ex_'+it.key; let p=getPost(id);
   if(!p){
     const handle='@'+it.author.toLowerCase();
@@ -5138,7 +5078,7 @@ async function initAuth(){
   if(session){
     const p=await loadCloudProfile().catch(()=>null);
     if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); loadFollowers(); pullFeed(true); }
-  } else if(!localStorage.getItem(GUEST_KEY)) openAuth();
+  } else { pullFeed(true); if(!localStorage.getItem(GUEST_KEY)) openAuth(); }
 }
 /* foto profil: unggah ke penyimpanan kalau sudah masuk */
 async function setProfileImage(ctx,src){
@@ -5250,10 +5190,11 @@ function fromRow(r,old,liked){
     expiresAt:r.expires_at?+new Date(r.expires_at):undefined,likes:r.likes?.[0]?.count||0,liked,comments:old?.comments||[],likedBy:old?.likedBy||[]};
 }
 async function pullFeed(force){
-  if(!session||pulling) return;
+  if(pulling) return;
   if(!force&&Date.now()-lastPull<20000) return;
   pulling=true;
   try{
+    if(!session){ await pullPublic(); pulling=false; renderSync(); return; }
     await reconcile();
     const me=state.user.handle, uidv=session.uid, sel='*,profiles(handle,name,avatar_url),likes(count)';
     const [recent,own,liked,secrets,ser]=await Promise.all([
@@ -5295,6 +5236,15 @@ async function pullFeed(force){
   }catch(e){ syncErr=e.message; }
   pulling=false; renderSync();
 }
+async function pullPublic(){
+  const rows=await sbRest('posts?select=*,profiles(handle,name,avatar_url),likes(count)&order=created_at.desc&limit=80');
+  const byId=new Map(state.posts.map(p=>[p.id,p])), seen=new Set();
+  rows.forEach(r=>{ seen.add(r.id); const old=byId.get(r.id), np=fromRow(r,old,false); if(old) Object.assign(old,np); else state.posts.push(np); });
+  state.posts=state.posts.filter(p=>!p.cloud||seen.has(p.id));
+  state.posts.sort((a,b)=>b.createdAt-a.createdAt);
+  lastPull=Date.now(); persistLocal();
+  if(!$('.peek,.crit,.exhibit,.pv')){ renderFeed(); if(currentView==='explore') renderExplore(); }
+}
 function resetSyncState(){ known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
 function renderSync(){
   const row=$('#syncRow'); if(!row) return;
@@ -5310,7 +5260,77 @@ function renderSync(){
 }
 addEventListener('online',()=>{ reconcile().then(()=>pullFeed(true)); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pullFeed(); });
-setInterval(()=>{ if(!document.hidden&&session) pullFeed(); },45000);
+setInterval(()=>{ if(!document.hidden) pullFeed(); },45000);
+
+/* ===== v0.13: akun orang lain, pencarian akun, ikuti ===== */
+const cleanQ=q=>q.replace(/[^\p{L}\p{N}_ .-]/gu,'').trim().slice(0,30);
+let peopleQ='', people=[], peopleTimer=0;
+function searchPeople(q){
+  clearTimeout(peopleTimer); const c=cleanQ(q);
+  if(c.length<2){ if(people.length){ people=[]; peopleQ=''; } return; }
+  peopleTimer=setTimeout(async()=>{
+    try{
+      const rows=await sbRest(`profiles?select=id,handle,name,avatar_url,bio&or=(handle.ilike.*${encodeURIComponent(c)}*,name.ilike.*${encodeURIComponent(c)}*)&limit=8`);
+      if(cleanQ(searchQuery)!==c) return;
+      people=rows.filter(r=>'@'+r.handle!==state.user.handle); peopleQ=c; renderFeed();
+    }catch{}
+  },300);
+}
+function peopleHTML(){
+  return people.map(r=>`<div class="dm-item" data-user="@${esc(r.handle)}">${avatarHTML(r.name,r.avatar_url,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(r.name)}</div><div class="dm-preview">@${esc(r.handle)}${r.bio?' · '+esc(r.bio.slice(0,50)):''}</div></div></div>`).join('');
+}
+const countOf=async(path)=>{ const r=await sbFetch('/rest/v1/'+path,{method:'HEAD',headers:{Prefer:'count=exact'}}); return +(r.headers.get('content-range')||'').split('/')[1]||0; };
+let upv=null;
+function closeUserProfile(now){
+  if(!upv) return; const el=upv.el; upv=null; if(!pv) document.body.classList.remove('pv-open');
+  if(now) return el.remove();
+  el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],{duration:240,easing:'ease-in'}).onfinish=()=>el.remove();
+}
+async function openUserProfile(handle){
+  const h=handle.replace(/^@/,''); closeUserProfile(true);
+  const el=document.createElement('div'); el.className='pv up';
+  el.innerHTML='<div class="pv-top"><button class="back-btn" data-upback>‹ Kembali</button></div><div class="pv-scroll"><div class="empty"><p>Memuat...</p></div></div>';
+  document.body.appendChild(el); document.body.classList.add('pv-open'); upv={el,h};
+  el.animate([{opacity:0,transform:'translateX(40px)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.32,1.1,.4,1)'});
+  const sc=el.querySelector('.pv-scroll');
+  try{
+    const prof=(await sbRest(`profiles?handle=eq.${encodeURIComponent(h)}&select=*`))?.[0];
+    if(!prof){ sc.innerHTML='<div class="empty"><h4>Akun tidak ditemukan</h4></div>'; return; }
+    const sel='*,profiles(handle,name,avatar_url),likes(count)';
+    const [rows,followers,following,amF]=await Promise.all([
+      sbRest(`posts?select=${sel}&author_id=eq.${prof.id}&order=created_at.desc&limit=60`),
+      countOf(`follows?followee_id=eq.${prof.id}&select=follower_id`),
+      countOf(`follows?follower_id=eq.${prof.id}&select=followee_id`),
+      session?sbRest(`follows?follower_id=eq.${session.uid}&followee_id=eq.${prof.id}&select=followee_id`).then(r=>!!r?.length):false]);
+    const byId=new Map(state.posts.map(p=>[p.id,p]));
+    rows.forEach(r=>{ const old=byId.get(r.id), np=fromRow(r,old,old?.liked||false); if(old) Object.assign(old,np); else state.posts.push(np); });
+    persistLocal();
+    const posts=rows.map(r=>byId.get(r.id)||state.posts.find(p=>p.id===r.id)).filter(Boolean);
+    const likes=rows.reduce((s,r)=>s+(r.likes?.[0]?.count||0),0);
+    let me=prof.id===session?.uid, fol=amF, nFol=followers;
+    const paint=()=>{
+      sc.innerHTML=`<div class="up-banner" style="${prof.banner_url?`background-image:url('${prof.banner_url}')`:''}"></div>
+        <div class="up-head">${avatarHTML(prof.name,prof.avatar_url,'avatar-lg')}
+          <div class="up-stats"><div><b>${posts.length}</b><span>Postingan</span></div><div><b>${nFol}</b><span>Pengikut</span></div><div><b>${following}</b><span>Mengikuti</span></div><div><b>${likes}</b><span>Suka</span></div></div></div>
+        <div class="up-info"><div class="up-name">${esc(prof.name)}</div><div class="up-handle">@${esc(prof.handle)}</div>${prof.bio?`<div class="up-bio">${esc(prof.bio)}</div>`:''}
+          ${me?'':`<button class="btn ${fol?'btn-ghost':'btn-primary'} btn-block" data-follow>${fol?'Mengikuti':'Ikuti'}</button>`}</div>
+        <div class="grid-feed up-grid">${posts.length?posts.map(gridTileHTML).join(''):'<div class="empty" style="grid-column:1/-1"><p>Belum ada postingan.</p></div>'}</div>`;
+    };
+    paint();
+    el.onclick=async e=>{
+      if(e.target.closest('[data-upback]')){ e.stopPropagation(); return closeUserProfile(); }
+      const tile=e.target.closest('[data-open-post]'); if(tile){ e.stopPropagation(); openExplorePost({id:tile.dataset.openPost}); return; }
+      if(e.target.closest('[data-follow]')){
+        if(!session){ toast('Masuk untuk mengikuti akun'); openAuth(); return; }
+        const was=fol; fol=!fol; nFol+=fol?1:-1; paint();
+        try{
+          if(fol) await sbRest('follows',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({follower_id:session.uid,followee_id:prof.id})});
+          else await sbRest(`follows?follower_id=eq.${session.uid}&followee_id=eq.${prof.id}`,{method:'DELETE'});
+        }catch{ fol=was; nFol+=fol?1:-1; paint(); toast('Gagal. Periksa koneksi.'); }
+      }
+    };
+  }catch(e){ sc.innerHTML=`<div class="empty"><h4>Gagal memuat</h4><p>${navigator.onLine?'Coba lagi sebentar.':'Tidak ada koneksi internet.'}</p></div>`; }
+}
 
 /* PWA: pasang ke layar utama + jalan tanpa internet */
 let installEv=null;
