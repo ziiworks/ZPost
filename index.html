@@ -538,6 +538,12 @@ html:not([data-theme="light"]) .badge.live{background:#F0F0F2;color:#0E0E10;}
 .share-card .sc-text{padding:0 3.5cqw 4cqw;font-size:3.8cqw;line-height:1.4;max-height:30cqw;overflow:hidden;}
 .share-card img+.sc-text,.share-card video+.sc-text{padding-top:3cqw;max-height:14cqw;}
 .story-viewer .share-card{cursor:pointer;z-index:6;}
+.share-card.l1{background:#161618;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 12px 40px rgba(0,0,0,.35);}
+.share-card.l1 .sc-av{background:#3a3a3e;}
+.share-card.l2{background:transparent;color:#fff;box-shadow:none;border-radius:0;}
+.share-card.l2 .sc-media{border-radius:5cqw;box-shadow:0 12px 40px rgba(0,0,0,.35);}
+.share-card.l2 .sc-head,.share-card.l2 .sc-text{text-shadow:0 1px 6px rgba(0,0,0,.55);}
+.share-card.l2 .sc-av{background:rgba(255,255,255,.25);}
 .editor{position:fixed;inset:0;background:#0B0B0D;color:#fff;z-index:250;display:flex;flex-direction:column;visibility:hidden;transform:translateY(100%);transition:transform .5s var(--ios), visibility 0s .5s;max-width:640px;margin:0 auto;}
 .editor.show{visibility:visible;transform:none;transition:transform .5s var(--ios);}
 .ed-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + var(--safe-t)) 14px 10px;}
@@ -1031,6 +1037,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           <button class="chip" id="detailChip" hidden><span id="detailLabel">Detail</span></button>
         <button class="chip" id="wmChip" hidden><span id="wmLabel">Watermark ✓</span></button>
         <button class="chip" id="commentChip" hidden><span id="commentChipLabel">Komentar: Aktif</span></button>
+        <button class="chip" id="audChip" hidden><span id="audChipLabel">Untuk: Semua</span></button>
         </div>
       </div>
     </section>
@@ -1140,7 +1147,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.17 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.18 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -1196,6 +1203,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
   <div class="ed-bottom">
     <div class="ed-colors" id="edBg"></div>
     <button class="ed-btn" id="edComments" style="align-self:center;">Komentar: Aktif</button>
+    <button class="ed-btn" id="edAudience" style="align-self:center;">Untuk: Semua</button>
     <div id="edPen"><div class="ed-colors" id="edColors"></div><div class="ed-shade"><span>Gelap</span><input id="edShade" type="range" min="-75" max="75" value="0" aria-label="Gelap terang warna"><span>Terang</span><i id="edPreview"></i></div><input class="ed-size" id="edSize" type="range" min="3" max="28" value="8" aria-label="Ukuran kuas"></div>
   </div>
 </div>
@@ -1873,7 +1881,7 @@ function updateComposeUI(){
   ['#privacyChip','#typeChip','#expireChip'].forEach(q=>$(q).hidden=story);
   $('#buyChip').hidden = story || composeState.type!=='art';
   if(story) $('#codeChip').style.display='none';
-  $('#commentChip').hidden=!story;
+  $('#commentChip').hidden=!story; $('#audChip').hidden=!story; $('#audChipLabel').textContent='Untuk: '+AUDL[composeState.audience||'public'];
   const isArt=!story && composeState.type==='art';
   const isVid=composeState.kind==='video';
   $('#detailChip').hidden=!isArt; $('#wmChip').hidden=!isArt||isVid;
@@ -2003,15 +2011,17 @@ async function publishPost(){
   const isStory = composeState.isStory;
 
   if(isStory){
-    state.stories.unshift({
-      id: uid('s'),
+    const ns={
+      id: newId('s'),
       name: state.user.name, handle: state.user.handle, avatar: state.user.avatar,
       media: composeState.media.slice(0,1).map(m=>({...m})),
       caption: plain.slice(0,140),
       commentsOn: composeState.commentsOn!==false, comments:[], likers:[],
+      audience: composeState.audience||'public',
       createdAt: now,
       expiresAt: now + 24*60*60*1000,
-    });
+    };
+    state.stories.unshift(ns); setTimeout(()=>pushStory(ns),50);
     toast('Story diposting');
   } else {
     const post = {
@@ -2280,7 +2290,7 @@ function openEditor(mode){
   ed={mode,strokes:[],color:mode==='story'?'#FFFFFF':'#FF3B5C',drawing:false,canvas:null};
   ed.hue=ed.color; $('#edShade').value=0;
   swatches($('#edColors'),PEN_COLORS,ed.hue,c=>{ ed.hue=c; applyPen(); }); applyPen();
-  ed.commentsOn=true; $('#edComments').textContent='Komentar: Aktif';
+  ed.commentsOn=true; $('#edComments').textContent='Komentar: Aktif'; ed.audience='public'; ed.layout=0; $('#edAudience').textContent='Untuk: Semua';
   $('#edDone').textContent = mode==='story'?'Bagikan':'Kirim';
   $('#editor').classList.add('show');
 }
@@ -2301,9 +2311,10 @@ function openDoodle(src){
 function openStoryEditor(p){
   openEditor('story'); ed.postId=p.id; ed.bg=STORY_BG[0]; ed.t={x:0,y:0,s:1};
   const stage=fitStage(9/16); stage.style.background=ed.bg;
-  const card=document.createElement('div'); card.className='share-card'; card.innerHTML=shareCardHTML(p);
+  const card=document.createElement('div'); card.className='share-card l0'; card.innerHTML=shareCardHTML(p);
   stage.appendChild(card); placeCard(card,stage,ed.t);
   addCanvas(stage,720,1280);
+  toast('Ketuk kartu untuk ganti gaya');
   swatches($('#edBg'),STORY_BG,ed.bg,c=>{ ed.bg=c; stage.style.background=c; });
   // geser dengan satu jari, cubit dengan dua jari
   const pts=new Map();
@@ -2317,7 +2328,9 @@ function openStoryEditor(p){
       if(a>0) ed.t.s=Math.max(.5,Math.min(1.5,ed.t.s*b/a)); }
     pts.set(e.pointerId,now); placeCard(card,stage,ed.t);
   });
-  const up=e=>pts.delete(e.pointerId); card.addEventListener('pointerup',up); card.addEventListener('pointercancel',up);
+  let down=null; card.addEventListener('pointerdown',e=>{ if(pts.size===0) down={x:e.clientX,y:e.clientY,t:Date.now()}; else down=null; },true);
+  const up=e=>{ pts.delete(e.pointerId); if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&Date.now()-down.t<400){ ed.layout=((ed.layout||0)+1)%3; card.className='share-card l'+ed.layout; toast(['Gaya: Kartu','Gaya: Gelap','Gaya: Polos'][ed.layout]); } down=null; };
+  card.addEventListener('pointerup',up); card.addEventListener('pointercancel',up);
   setDrawing(false);
 }
 function finishEditor(){
@@ -2333,10 +2346,11 @@ function finishEditor(){
     if(ed.mode==='sketch') saveSketch(out); else { currentDmId=ed.dmId; pushMessage({img:out}); }
   } else {
     const now=Date.now();
-    state.stories.unshift({ id:uid('s'), name:state.user.name, handle:state.user.handle, avatar:state.user.avatar, media:[],
-      sharedPostId:ed.postId, bg:ed.bg, t:{...ed.t}, drawing:ed.strokes.length?ed.canvas.toDataURL('image/png'):null,
-      createdAt:now, expiresAt:now+864e5, commentsOn:ed.commentsOn, comments:[], likers:[] });
-    save(); renderStories(); toast('Dibagikan ke Story');
+    const ns={ id:newId('s'), name:state.user.name, handle:state.user.handle, avatar:state.user.avatar, media:[],
+      sharedPostId:ed.postId, bg:ed.bg, t:{...ed.t}, layout:ed.layout||0, drawing:ed.strokes.length?ed.canvas.toDataURL('image/png'):null,
+      createdAt:now, expiresAt:now+864e5, commentsOn:ed.commentsOn, comments:[], likers:[], audience:ed.audience||'public' };
+    state.stories.unshift(ns);
+    save(); renderStories(); toast('Dibagikan ke Story'); setTimeout(()=>pushStory(ns),50);
   }
   closeEditor();
 }
@@ -2348,7 +2362,7 @@ function renderSharedStory(s){
   box.appendChild(stage);
   const p=state.posts.find(x=>x.id===s.sharedPostId);
   const ok=p && p.privacy==='public' && (!p.expiresAt||p.expiresAt>Date.now());
-  const card=document.createElement('div'); card.className='share-card';
+  const card=document.createElement('div'); card.className='share-card l'+(s.layout||0);
   card.innerHTML= ok?shareCardHTML(p):'<div class="sc-head">Postingan tidak tersedia</div>';
   stage.appendChild(card); placeCard(card,stage,s.t);
   if(ok) card.onclick=()=>{
@@ -2543,6 +2557,8 @@ $('#codeChip').onclick = ()=> openSetCode({ current: composeState.code, onSave:(
 $('#typeChip').onclick = openTypePicker;
 $('#buyChip').onclick = ()=>{ if(composeState.forSale){ composeState.forSale=false; updateComposeUI(); } else openBuyForm(); };
 $('#expireChip').onclick = ()=>{ composeState.expires24=!composeState.expires24; updateComposeUI(); };
+$('#audChip').onclick = ()=>{ composeState.audience=AUD[(AUD.indexOf(composeState.audience||'public')+1)%3]; updateComposeUI(); };
+$('#edAudience').onclick=()=>{ ed.audience=AUD[(AUD.indexOf(ed.audience||'public')+1)%3]; $('#edAudience').textContent='Untuk: '+AUDL[ed.audience]; };
 $('#commentChip').onclick = ()=>{ composeState.commentsOn=composeState.commentsOn===false; updateComposeUI(); };
 
 $('#composeArea').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.execCommand('insertLineBreak'); } });
@@ -4178,7 +4194,7 @@ function showStory(){
   const m=s.media&&s.media[0];
   $('#svMedia').innerHTML=(m?(m.type==='video'?`<video src="${m.src}" autoplay muted playsinline loop></video>`:`<img src="${m.src}" alt="">`):'')+(s.caption?`<div class="sv-caption">${esc(s.caption)}</div>`:'');
   if(s.sharedPostId) renderSharedStory(s);
-  renderStoryFoot();
+  renderStoryFoot(); markViewed(s); if(s.handle===ME()) loadViewCount(s);
   storyView.anim=$$('.sv-bar-fill')[storyView.idx].animate([{width:'0%'},{width:'100%'}],{duration:5000,fill:'forwards'});
   storyView.anim.onfinish=nextStory;
 }
@@ -4187,7 +4203,8 @@ function renderStoryFoot(){
   s.comments ||= []; s.likers ||= [];
   const bubble=SVG('<path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/>');
   if(own){
-    foot.innerHTML=`<button class="sv-act" data-sv="likers">${ICON.heart}<span>${s.likers.length}${s.likers.length?' · '+esc(s.likers[0]):''}</span></button>
+    foot.innerHTML=`<button class="sv-act" data-sv="views">${SVG('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}<span>${s.viewCount??''}</span></button>
+      <button class="sv-act" data-sv="likers">${ICON.heart}<span>${s.likers.length}${s.likers.length?' · '+esc(s.likers[0]):''}</span></button>
       <span style="flex:1"></span>
       ${s.commentsOn!==false?`<button class="sv-act" data-sv="comments">${bubble}<span>${s.comments.length}</span></button>`:''}
       <button class="sv-act pill" data-sv="toggle">Komentar: ${s.commentsOn!==false?'Aktif':'Mati'}</button>`;
@@ -4225,6 +4242,7 @@ function openStoryComments(){
   }, {tall:true});
 }
 function deleteStory(id){
+  { const d=state.stories.find(s=>s.id===id); if(d&&d.cloud&&session) sbRest('stories?id=eq.'+id,{method:'DELETE'}).catch(()=>{}); }
   state.stories=state.stories.filter(s=>s.id!==id);
   state.highlights.forEach(h=>h.ids=h.ids.filter(x=>x!==id));
   state.highlights=state.highlights.filter(h=>h.ids.length);
@@ -4454,7 +4472,8 @@ $('#svFoot').onclick=e=>{
   if(k==='like'){ s.liked=!s.liked; save(); renderStoryFoot(); }
   if(k==='send') sendStoryReply();
   if(k==='comments') openStoryComments();
-  if(k==='toggle'){ s.commentsOn=s.commentsOn===false; save(); renderStoryFoot(); }
+  if(k==='views') openStoryViews();
+  if(k==='toggle'){ s.commentsOn=s.commentsOn===false; save(); renderStoryFoot(); if(s.cloud&&session) sbRest('stories?id=eq.'+s.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({comments_on:s.commentsOn!==false})}).catch(()=>{}); }
   if(k==='likers'){ pauseStory(); openSheet('Disukai', s.likers?.length?s.likers.map(n=>`<div class="dm-item">${avatarHTML(n,null,'avatar-sm')}<div class="dm-name">${esc(n)}</div></div>`).join(''):'<div class="empty"><h4>Belum ada suka</h4></div>'); }
 };
 $('#edShade').addEventListener('input',applyPen);
@@ -5242,8 +5261,9 @@ async function pullFeed(force){
   if(!force&&Date.now()-lastPull<20000) return;
   pulling=true;
   try{
-    if(!session){ await pullPublic(); pulling=false; renderSync(); return; }
+    if(!session){ await pullPublic(); await pullStories().catch(()=>{}); pulling=false; renderSync(); return; }
     await reconcile();
+    pullStories().catch(()=>{});
     const me=state.user.handle, uidv=session.uid;
     const [recent,own,liked,secrets,ser]=await Promise.all([
       postsQ('order=created_at.desc&limit=80'),
@@ -5414,6 +5434,59 @@ async function openUserProfile(handle){
       }
     };
   }catch(e){ sc.innerHTML=`<div class="empty"><h4>Gagal memuat</h4><p>${navigator.onLine?'Coba lagi sebentar. ('+esc(e.message||'')+')':'Tidak ada koneksi internet.'}</p></div>`; }
+}
+
+/* ===== story di server ===== */
+const AUD=['public','followers','friends'], AUDL={public:'Semua',followers:'Pengikut',friends:'Teman'};
+const isUUID=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x||'');
+const pushing=new Set();
+async function pushStory(s){
+  if(!session||s.cloud||pushing.has(s)||s.handle!==ME()) return;
+  if(s.sharedPostId&&!isUUID(s.sharedPostId)) return;
+  pushing.add(s);
+  try{
+    if(!isUUID(s.id)){ const old=s.id, nid=crypto.randomUUID(); s.id=nid; state.highlights.forEach(h=>h.ids=h.ids.map(x=>x===old?nid:x)); }
+    const media=s.media?.length?await uploadMediaList(s.media):[];
+    let drawing=s.drawing||null; if(drawing&&/^data:/.test(drawing)) drawing=(await uploadMediaList([{type:'image',src:drawing}]))[0].src;
+    await sbRest('stories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:s.id,author_id:session.uid,media,caption:s.caption||'',shared_post_id:s.sharedPostId||null,comments_on:s.commentsOn!==false,expires_at:new Date(s.expiresAt).toISOString(),audience:s.audience||'public',meta:{bg:s.bg||null,t:s.t||null,layout:s.layout||0,drawing}})});
+    s.media=media; s.drawing=drawing; s.cloud=true; save(); renderStories();
+  }catch(e){ toast('Story tersimpan di HP, belum terkirim ke server'); }
+  pushing.delete(s);
+}
+async function pullStories(){
+  const rows=await sbRest('stories?select=*&archived=eq.false&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&order=created_at.desc&limit=100');
+  const aids=[...new Set(rows.map(r=>r.author_id))];
+  const profs=aids.length?await sbRest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids.join(',')})`):[];
+  const pm=new Map(profs.map(p=>[p.id,p]));
+  const need=[...new Set(rows.map(r=>r.shared_post_id).filter(id=>id&&!state.posts.some(p=>p.id===id)))];
+  if(need.length){ try{ (await postsQ(`id=in.(${need.join(',')})`)).forEach(r=>state.posts.push(fromRow(r,null,false))); }catch{} }
+  const old=new Map(state.stories.map(x=>[x.id,x]));
+  const mapped=rows.map(r=>{ const p=pm.get(r.author_id)||{}, o=old.get(r.id), m=r.meta||{};
+    return {...(o||{}),id:r.id,name:p.name||'Akun',handle:'@'+(p.handle||''),avatar:p.avatar_url||null,media:r.media||[],caption:r.caption||'',sharedPostId:r.shared_post_id||undefined,bg:m.bg||undefined,t:m.t||{x:0,y:0,s:1},layout:m.layout||0,drawing:m.drawing||null,commentsOn:r.comments_on,audience:r.audience,comments:o?.comments||[],likers:o?.likers||[],liked:o?.liked||false,createdAt:Date.parse(r.created_at),expiresAt:Date.parse(r.expires_at),cloud:true}; });
+  const ids=new Set(mapped.map(x=>x.id));
+  state.stories=[...mapped,...state.stories.filter(x=>!ids.has(x.id)&&(!x.cloud||x.handle===ME()))];
+  persistLocal(); renderStories();
+  if(session) state.stories.filter(x=>!x.cloud&&x.handle===ME()&&x.expiresAt>Date.now()).forEach(pushStory);
+}
+async function markViewed(s){
+  if(!session||!s.cloud||s.viewSent||s.handle===ME()||!isUUID(s.id)) return;
+  s.viewSent=true;
+  try{ await sbRest('story_views?on_conflict=story_id,viewer_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({story_id:s.id,viewer_id:session.uid})}); }catch{ s.viewSent=false; }
+}
+async function loadViewCount(s){
+  if(!session||!s.cloud) return;
+  try{ const r=await sbFetch(`/rest/v1/story_views?story_id=eq.${s.id}&select=viewer_id`,{method:'HEAD',headers:{Prefer:'count=exact'}}); s.viewCount=+(r.headers.get('content-range')||'').split('/')[1]||0; if(curStory()===s) renderStoryFoot(); }catch{}
+}
+function openStoryViews(){
+  const s=curStory(); pauseStory();
+  openSheet('Dilihat oleh','<div class="empty"><p>Memuat...</p></div>',async body=>{
+    try{
+      const v=s.cloud?await sbRest(`story_views?story_id=eq.${s.id}&select=viewer_id,created_at&order=created_at.desc&limit=200`):[];
+      const ps=v.length?await sbRest(`profiles?select=id,handle,name,avatar_url&id=in.(${v.map(x=>x.viewer_id).join(',')})`):[];
+      const pm=new Map(ps.map(p=>[p.id,p]));
+      body.innerHTML=v.length?v.map(x=>{ const p=pm.get(x.viewer_id)||{}; return `<div class="dm-item">${avatarHTML(p.name||'?',p.avatar_url,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(p.name||'Akun')}</div><div class="dm-preview">@${esc(p.handle||'')} · ${timeAgo(Date.parse(x.created_at))}</div></div></div>`; }).join(''):`<div class="empty"><p>${s.cloud?'Belum ada yang melihat.':'Story ini belum terkirim ke server.'}</p></div>`;
+    }catch{ body.innerHTML='<div class="empty"><p>Gagal memuat. Periksa koneksi.</p></div>'; }
+  });
 }
 
 /* ===== privasi akun ===== */
