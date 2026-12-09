@@ -964,6 +964,30 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 .wm-sheet label{display:block;font-size:12px;color:var(--text-2);font-weight:600;margin-top:8px;}
 .wm-prev{position:relative;height:150px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#b64a2a,#2b2b30);margin-bottom:6px;}
 .wm-prev span{position:absolute;color:#fff;font-weight:600;text-shadow:0 0 6px rgba(0,0,0,.55);white-space:nowrap;}
+
+/* ===== v0.20.1: tampilan buat berbeda per jenis ===== */
+.c-kindhead{display:none;padding:2px 2px 10px;}
+.c-drop{width:100%;border:2px dashed var(--border);border-radius:22px;background:var(--surface-2);color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:13.5px;margin:4px 0 12px;transition:transform .35s var(--bouncy),background .25s;}
+.c-drop:active{transform:scale(.97);}
+.c-drop[hidden]{display:none;}
+.c-drop svg{width:34px;height:34px;opacity:.75;}
+.c-drop small{font-size:11.5px;font-weight:500;color:var(--text-3);}
+#view-compose[data-kind="art"] .c-drop{aspect-ratio:4/5;max-height:46vh;}
+#view-compose[data-kind="video"] .c-drop{aspect-ratio:16/10;}
+#view-compose[data-kind="art"] .compose-area,#view-compose[data-kind="video"] .compose-area{min-height:64px;font-size:14.5px;}
+#view-compose[data-kind="art"] [data-fmt],#view-compose[data-kind="video"] [data-fmt],#view-compose[data-kind="story"] [data-fmt],#view-compose[data-kind="art"] .compose-toolbar>span,#view-compose[data-kind="video"] .compose-toolbar>span,#view-compose[data-kind="story"] .compose-toolbar>span{display:none;}
+/* Story: kanvas gelap 9:16 */
+#view-compose[data-kind="story"] .compose-card{background:linear-gradient(170deg,#1d1d24,#0b0b0e);color:#fff;border-color:rgba(255,255,255,.12);}
+#view-compose[data-kind="story"] .compose-card .compose-area{color:#fff;text-align:center;font-size:18px;font-weight:700;min-height:70px;}
+#view-compose[data-kind="story"] .c-drop{aspect-ratio:9/16;max-height:52vh;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;border-radius:26px;}
+#view-compose[data-kind="story"] .compose-head{display:none;}
+#view-compose[data-kind="story"] .c-kindhead{display:block;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.7;}
+/* Diary / 24 jam: kertas bergaris */
+#view-compose[data-kind="diary"] .c-kindhead,#view-compose[data-kind="day"] .c-kindhead{display:block;}
+.c-date b{display:block;font-size:34px;line-height:1;font-weight:800;}
+.c-date span{font-size:12.5px;color:var(--text-2);font-weight:600;}
+#view-compose[data-kind="diary"] .compose-area,#view-compose[data-kind="day"] .compose-area{min-height:240px;line-height:32px;background-image:repeating-linear-gradient(transparent 0 31px,var(--border) 31px 32px);background-attachment:local;font-size:15.5px;}
+#view-compose[data-kind="day"] .c-kindhead .c-date b{color:var(--accent);}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1115,6 +1139,8 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
               <div style="font-size:11.5px;color:var(--text-2);font-weight:500;" id="composeMode">Publik</div>
             </div>
           </div>
+          <div id="cKindHead" class="c-kindhead"></div>
+          <button class="c-drop" id="cDrop" hidden></button>
           <div class="compose-area" id="composeArea" contenteditable="true" data-placeholder="Ceritakan karyamu atau hari ini..."></div>
           <div id="composeMediaPreview"></div>
           <div class="compose-toolbar">
@@ -1258,7 +1284,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.20 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.20.1 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -2012,12 +2038,23 @@ function updateComposeUI(){
   const isVid=composeState.kind==='video';
   $('#detailChip').hidden=!isArt; $('#wmChip').hidden=!isArt||isVid;
   if(isVid){ $('#typeChip').hidden=true; $('#composeMode').textContent='Video · '+(isPriv?'Private':'Publik'); }
-  $('[data-act="pickMedia"]').hidden=isVid;
-  $('[data-act="pickVideo"]').hidden=!isVid&&!story;
+  $('.compose-toolbar [data-act="pickMedia"]').hidden=isVid;
+  $('.compose-toolbar [data-act="pickVideo"]').hidden=!isVid&&!story;
   $('#detailChip').classList.toggle('is-on',!!composeState.detail); $('#detailLabel').textContent=composeState.detail?.title||'Detail';
   $('#wmChip').classList.toggle('is-on',composeState.wm); $('#wmLabel').textContent=composeState.wm?'Watermark ✓':'Tanpa watermark';
   if(story) $('#composeMode').textContent='Story · 24 jam';
   $('#commentChipLabel').textContent='Komentar: '+(composeState.commentsOn!==false?'Aktif':'Mati');
+  { const kind=story?'story':(composeState.kind==='video'?'video':composeState.kind==='day'?'day':composeState.type==='art'?'art':'diary');
+    const v=$('#view-compose'); v.dataset.kind=kind;
+    const ph={art:'Ceritakan karyamu...',video:'Tulis keterangan video...',story:'Tambahkan teks...',day:'Apa yang terjadi hari ini? (hilang dalam 24 jam)',diary:'Tulis ceritamu hari ini...'}[kind];
+    $('#composeArea').dataset.placeholder=ph;
+    const now=new Date(), DN=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    $('#cKindHead').innerHTML = kind==='story' ? 'Story · 24 jam' : (kind==='diary'||kind==='day') ? `<div class="c-date"><b>${now.getDate()} ${MONTHS[now.getMonth()]}</b><span>${DN[now.getDay()]}, ${now.getFullYear()}${kind==='day'?' · hilang dalam 24 jam':''}</span></div>` : '';
+    const drop=$('#cDrop'), needs=(kind==='art'||kind==='video'||kind==='story')&&!composeState.media.length;
+    drop.hidden=!needs;
+    if(needs){ const vid=kind==='video'; drop.dataset.act=vid?'pickVideo':'pickMedia'; if(kind==='story') drop.dataset.act='pickMedia';
+      drop.innerHTML=(vid?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M22 8l-6 4 6 4V8z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>')+(vid?'Pilih video':kind==='story'?'Pilih foto story':'Pilih foto karya')+'<small>Ketuk untuk memilih</small>'; }
+  }
   renderComposeMedia();
 }
 
