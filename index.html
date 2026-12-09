@@ -891,7 +891,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       </div>
       <div class="home-seg-wrap">
         <div class="home-seg">
-          <button class="home-seg-btn is-active" data-home-tab="art">Karya</button>
+          <button class="home-seg-btn is-active" data-home-tab="art">Foto</button>
           <button class="home-seg-btn" data-home-tab="diary">Diary</button>
         </div>
       </div>
@@ -954,7 +954,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       <div class="feed-tabs" id="profileTabs">
         <span class="seg-lens"></span>
         <button class="feed-tab is-active" data-grid-tab="all">Semua</button>
-        <button class="feed-tab" data-grid-tab="art">Karya</button>
+        <button class="feed-tab" data-grid-tab="art">Foto</button>
         <button class="feed-tab" data-grid-tab="diary">Diary</button>
         <button class="feed-tab" data-grid-tab="private">Private</button>
         <button class="feed-tab" data-grid-tab="repost">Repost</button>
@@ -964,7 +964,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
 
     <section class="view" id="view-dm">
       <div class="topbar">
-        <div><h1 class="topbar-title">Pesan</h1><p class="topbar-sub">Obrolan antar akun</p></div>
+        <div><h1 class="topbar-title">Pesan</h1></div>
       </div>
       <div class="notes-row" id="notesRow"></div>
       <div class="dm-list" id="dmList"></div>
@@ -992,7 +992,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
     <section class="view" id="view-compose">
       <div class="topbar">
         <button class="back-btn" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Kembali</button>
-        <span style="font-size:15px;font-weight:700;" id="composeTitle">Tulis Karya</span>
+        <span style="font-size:15px;font-weight:700;" id="composeTitle">Tulis Foto</span>
         <button class="btn btn-primary btn-sm" id="publishBtn" style="height:32px;">Posting</button>
       </div>
       <div class="compose-wrap">
@@ -1022,7 +1022,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           <button class="chip" id="typeChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h12"/></svg><span id="typeLabel">Diary</span></button>
           <button class="chip" id="buyChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V8a2 2 0 0 0-2-2h-3.5l-2-3h-5l-2 3H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z"/><circle cx="12" cy="12" r="3"/></svg><span id="buyLabel">Jual</span></button>
           <button class="chip" id="expireChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span id="expireLabel">24 jam</span></button>
-          <button class="chip" id="detailChip" hidden><span id="detailLabel">Detail karya</span></button>
+          <button class="chip" id="detailChip" hidden><span id="detailLabel">Detail</span></button>
         <button class="chip" id="wmChip" hidden><span id="wmLabel">Watermark ✓</span></button>
         <button class="chip" id="commentChip" hidden><span id="commentChipLabel">Komentar: Aktif</span></button>
         </div>
@@ -1079,11 +1079,16 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           <div class="row-main"><div class="row-title">Pasang ZPost</div><div class="row-sub">Ikon di layar utama, tampil penuh</div></div>
           <button class="btn btn-ghost btn-sm" data-act="install">Pasang</button>
         </div>
-        <div class="settings-row">
-          <div class="row-main"><div class="row-title">Cara pasang</div><div class="row-sub">Android Chrome: menu ⋮ → Pasang aplikasi. iPhone Safari: Bagikan → Tambah ke Layar Utama</div></div>
+      </div>
+      </div>
+      <div class="section-label">Notifikasi</div>
+      <div class="settings-group">
+        <div class="settings-row" id="pushRow">
+          <div class="row-main"><div class="row-title">Notifikasi push</div><div class="row-sub" id="pushSub">Suka, repost, dan pengikut baru</div></div>
+          <button class="btn btn-ghost btn-sm" data-act="pushToggle" id="pushBtn">Aktifkan</button>
         </div>
       </div>
-      <div class="section-label">Karya</div>
+      <div class="section-label">Foto</div>
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-main"><div class="row-title">Watermark otomatis</div><div class="row-sub">Namamu, kecil di bawah foto karya baru</div></div>
@@ -1102,13 +1107,9 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.13.2 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.14 — tahap uji</div></div>
         </div>
-        <div class="settings-row">
-          <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6"/><path d="M21 3v6h-6"/></svg></div>
-          <div class="row-main"><div class="row-title">Reset data uji</div><div class="row-sub">Kembalikan ke contoh awal</div></div>
-          <button class="btn btn-ghost btn-sm" data-act="resetData">Reset</button>
-        </div>
+      </div>
       </div>
     </section>
   </div>
@@ -1551,7 +1552,7 @@ function postHTML(p){
   const avatar = isMine ? state.user.avatar : (authorPic(p) || null);
   const expiring = p.expiresAt && p.expiresAt > Date.now();
   const forSale = p.forSale;
-  const typeBadge = p.type==='art' ? (isVideoPost(p)?'Video':'Karya') : 'Diary';
+  const typeBadge = p.type==='art' ? (isVideoPost(p)?'Video':'Foto') : 'Diary';
   const reposted = state.reposts.some(r=>r.postId===p.id && r.byHandle===state.user.handle);
 
   return `<article class="post ${expiring?'expiring':''}" data-post-id="${p.id}">
@@ -1821,18 +1822,18 @@ function resetCompose(){
 function updateComposeUI(){
   const isPriv = composeState.privacy==='private';
   $('#privacyLabel').textContent = isPriv?'Private':'Publik';
-  $('#composeMode').textContent = (composeState.type==='art'?'Karya':'Diary') + ' · ' + (isPriv?'Private':'Publik') + (composeState.isStory?' · Story':'') + (composeState.expires24?' · 24 jam':'');
+  $('#composeMode').textContent = (composeState.type==='art'?'Foto':'Diary') + ' · ' + (isPriv?'Private':'Publik') + (composeState.isStory?' · Story':'') + (composeState.expires24?' · 24 jam':'');
   $('#privacyChip').classList.toggle('is-on', isPriv);
   $('#codeChip').style.display = isPriv?'inline-flex':'none';
   $('#codeLabel').textContent = composeState.code?'Kode: '+composeState.code:'Atur kode';
-  $('#typeLabel').textContent = composeState.type==='art'?'Karya':'Diary';
+  $('#typeLabel').textContent = composeState.type==='art'?'Foto':'Diary';
   $('#typeChip').classList.toggle('is-on', composeState.type==='art');
   $('#buyChip').classList.toggle('is-on', composeState.forSale);
   $('#buyLabel').textContent = composeState.forSale ? (composeState.price||'Jual') : 'Jual';
   $('#expireChip').classList.toggle('is-on', composeState.expires24);
   $('#expireLabel').textContent = composeState.expires24?'24 jam ✓':'24 jam';
   const story=composeState.isStory;
-  $('#composeTitle').textContent = story?'Story Baru':composeState.kind==='video'?'Video Baru':composeState.kind==='day'?'Postingan 24 Jam':composeState.type==='art'?'Karya Baru':'Diary Baru';
+  $('#composeTitle').textContent = story?'Story Baru':composeState.kind==='video'?'Video Baru':composeState.kind==='day'?'Postingan 24 Jam':composeState.type==='art'?'Foto Baru':'Diary Baru';
   ['#privacyChip','#typeChip','#expireChip'].forEach(q=>$(q).hidden=story);
   $('#buyChip').hidden = story || composeState.type!=='art';
   if(story) $('#codeChip').style.display='none';
@@ -1843,7 +1844,7 @@ function updateComposeUI(){
   if(isVid){ $('#typeChip').hidden=true; $('#composeMode').textContent='Video · '+(isPriv?'Private':'Publik'); }
   $('[data-act="pickMedia"]').hidden=isVid;
   $('[data-act="pickVideo"]').hidden=!isVid&&!story;
-  $('#detailChip').classList.toggle('is-on',!!composeState.detail); $('#detailLabel').textContent=composeState.detail?.title||'Detail karya';
+  $('#detailChip').classList.toggle('is-on',!!composeState.detail); $('#detailLabel').textContent=composeState.detail?.title||'Detail';
   $('#wmChip').classList.toggle('is-on',composeState.wm); $('#wmLabel').textContent=composeState.wm?'Watermark ✓':'Tanpa watermark';
   if(story) $('#composeMode').textContent='Story · 24 jam';
   $('#commentChipLabel').textContent='Komentar: '+(composeState.commentsOn!==false?'Aktif':'Mati');
@@ -2340,6 +2341,7 @@ function renderSettings(){
   applyUI(state.settings.ui);
   renderAccount();
   $('#wmSetting').textContent=state.settings.watermark!==false?'Aktif':'Mati';
+  renderPush();
 }
 
 function openEditProfile(){
@@ -2425,6 +2427,7 @@ document.addEventListener('click', (e)=>{
   if(t.dataset.setType){ composeState.type=t.dataset.setType; updateComposeUI(); closeSheet(); return; }
   if(t.dataset.setRatio){ composeState.ratio=t.dataset.setRatio; updateComposeUI(); closeSheet(); return; }
   if(t.dataset.removeMedia){ composeState.media.splice(parseInt(t.dataset.removeMedia,10),1); renderComposeMedia(); updateComposeUI(); return; }
+  if(!session&&(t.dataset.like||t.dataset.comment||t.dataset.share||t.dataset.repost||t.dataset.crit)){ toast('Masuk untuk menyukai, berkomentar, membagikan, repost, dan memberi kritik'); openAuth(); return; }
   if(t.dataset.like){ toggleLike(t.dataset.like); return; }
   if(t.dataset.comment){ openComments(t.dataset.comment); return; }
   if(t.dataset.share){ sharePost(t.dataset.share); return; }
@@ -2466,6 +2469,7 @@ document.addEventListener('click', (e)=>{
   if(act==='skDraw'){ drawSketch(); return; }
   if(act==='skRef'){ $('#refPicker').click(); return; }
   if(act==='skNote'){ editNote(); return; }
+  if(act==='pushToggle'){ togglePush(); return; }
   if(act==='wmToggle'){ state.settings.watermark=state.settings.watermark===false; save(); renderSettings(); return; }
   if(act==='archive'){ openArchive(); return; }
   if(act==='newHighlight'){ openHighlightEditor(); return; }
@@ -2480,17 +2484,6 @@ document.addEventListener('click', (e)=>{
   if(act==='setDefaultCode'){
     openSetCode({ current: state.user.defaultCode, onSave:(v)=>{ state.user.defaultCode=v; save(); renderSettings(); toast('Kode default disimpan'); } });
     return;
-  }
-  if(act==='resetData'){
-    if(!confirm('Reset semua data uji?')) return;
-    state = structuredClone(defaultState); state.series=[]; state.sketches=[];
-    Object.keys(stackIndex).forEach(k=>delete stackIndex[k]); unlockedPrivate.clear();
-    homeTab = 'art';
-    seed(); save(); applyTheme(state.settings.theme); applyUI(state.settings.ui);
-    $$('.home-seg-btn').forEach(b=>b.classList.toggle('is-active', b.dataset.homeTab==='art'));
-    renderFeed(); renderProfile(); renderDMList(); renderNotes(); renderSettings(); renderCalendar();
-    if(session) loadCloudProfile().then(p=>{ if(p){ applyProfile(p); renderFeed(); renderProfile(); renderSettings(); } });
-    toast('Data direset'); return;
   }
 });
 
@@ -3927,7 +3920,7 @@ function renderFeed(){
   let html=(q&&people.length?peopleHTML():'')+localPeople.map(d=>`<div class="dm-item" data-open-dm="${d.id}">${avatarHTML(d.name,d.avatar,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(d.name)}</div><div class="dm-preview">${esc(d.handle)}</div></div></div>`).join('');
   html+=posts.map(postHTML).join('');
   if(!html){
-    const msg=q?'Coba kata atau nama lain.':homeTab==='art'?'Belum ada karya. Unggah lukisan, foto, atau desainmu.':'Belum ada diary. Tulis hal kecil yang terjadi hari ini.';
+    const msg=q?'Coba kata atau nama lain.':homeTab==='art'?'Belum ada foto. Unggah lukisan, foto, atau desainmu.':'Belum ada diary. Tulis hal kecil yang terjadi hari ini.';
     html=`<div class="empty"><div class="empty-icon">${ICON.comment}</div><h4>${q?'Tidak ditemukan':'Kosong'}</h4><p>${msg}</p></div>`;
   }
   list.innerHTML=html;
@@ -3957,7 +3950,7 @@ function openCreate(){
   openSheet('Buat', `<div class="action-list" style="padding:0;">
     ${item('story','<circle cx="12" cy="12" r="9" stroke-dasharray="4 2.4"/><path d="M12 8v8M8 12h8"/>','Story','Foto atau video, tampil 24 jam')}
     ${item('day','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>','Postingan 24 Jam','Hilang sendiri setelah sehari')}
-    ${item('art','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/>','Karya','Lukisan, foto, desain')}
+    ${item('art','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/>','Foto','Lukisan, foto, desain')}
     ${item('video','<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M22 8l-6 4 6 4V8z"/>','Video','Satu video, ukuran asli')}
     ${item('diary','<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 9h6M9 13h6"/>','Diary','Catatan harianmu')}
   </div>`, body=>{ body.querySelectorAll('[data-create]').forEach(b=>b.onclick=()=>{ closeSheet(); startCreate(b.dataset.create); }); });
@@ -4047,7 +4040,7 @@ async function profileImage(){
   const mine=state.posts.filter(p=>p.handle===u.handle);
   text(`${mine.length} postingan  ·  ${state.user.followers||0} pengikut  ·  ${mine.reduce((s,p)=>s+p.likes,0)} suka`,760,'700 32px','#1A1A1C');
   g.drawImage(qrCanvas(profileURL(),420),330,820);
-  text('Pindai untuk lihat karyaku',1285,'500 28px','#7C7C82');
+  text('Pindai untuk melihat profilku di ZPost',1285,'500 28px','#7C7C82');
   return c;
 }
 function openShareProfile(){
@@ -4460,7 +4453,7 @@ function artLabelHTML(p){
   const d=p.detail||{}, crit=(p.critiques||[]).length;
   return `<div class="art-wrap" data-art="${p.id}">
     <div class="art-label">
-      <button class="al-main" data-detail="${p.id}">${d.title?`<span class="al-title">${esc(d.title)}</span>`:''}<span class="al-sub">${esc(artSub(d)||'Detail karya ›')}</span></button>
+      <button class="al-main" data-detail="${p.id}">${d.title?`<span class="al-title">${esc(d.title)}</span>`:''}<span class="al-sub">${esc(artSub(d)||'Detail ›')}</span></button>
       ${p.palette?.length?`<button class="al-btn ${openPalettes.has(p.id)?'on':''}" data-pal="${p.id}">${p.palette.slice(0,3).map(h=>`<span class="al-dot" style="background:${h}"></span>`).join('')}Palet</button>`:''}
       ${artImage(p)&&(p.critiqueOn!==false||p.handle===ME())?`<button class="al-btn" data-crit="${p.id}">Kritik${crit?' '+crit:''}</button>`:''}
     </div>
@@ -4479,7 +4472,7 @@ function openSwatch(hex){
 /* --- detail karya & koleksi --- */
 function openDetailForm(target, done){
   const d=target.detail||{};
-  openSheet('Detail Karya', `<div class="form">
+  openSheet('Detail', `<div class="form">
     <label>Judul</label><input id="dfTitle" maxlength="60" value="${esc(d.title||'')}" placeholder="Senja di Beranda">
     <label>Media</label><select id="dfMedium"><option value="">Pilih media</option>${MEDIUMS.map(m=>`<option ${d.medium===m?'selected':''}>${m}</option>`).join('')}</select>
     <div class="two"><div><label>Ukuran</label><input id="dfSize" maxlength="30" value="${esc(d.size||'')}" placeholder="30 × 40 cm"></div>
@@ -4502,7 +4495,7 @@ function openDetail(item){
   const p=item.id && getPost(item.id), d=p?p.detail||{}:item.detail||{};
   const src=p?artImage(p)?.src:item.src, series=p&&state.series.find(x=>x.id===p.seriesId);
   const rows=[['Media',d.medium],['Ukuran',d.size],['Tahun',d.year],['Alat',d.tools],['Koleksi',series?.title]].filter(r=>r[1]);
-  const show=pal=>openSheet(d.title||'Detail Karya', `${src?`<img class="det-img" src="${src}" alt="">`:''}
+  const show=pal=>openSheet(d.title||'Detail', `${src?`<img class="det-img" src="${src}" alt="">`:''}
     <div style="font-size:12.5px;font-weight:700;color:var(--text-2);">${esc(p?authorName(p):item.author)}${p?'':' · contoh'}</div>
     <dl class="det-table">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')||'<dt>Belum ada detail</dt><dd></dd>'}</dl>
     ${pal?.length?`<div class="pal-big">${pal.map(h=>`<button style="background:${h}" data-swatch="${h}">${h}</button>`).join('')}</div>`:''}
@@ -5343,6 +5336,34 @@ async function openUserProfile(handle){
       }
     };
   }catch(e){ sc.innerHTML=`<div class="empty"><h4>Gagal memuat</h4><p>${navigator.onLine?'Coba lagi sebentar. ('+esc(e.message||'')+')':'Tidak ada koneksi internet.'}</p></div>`; }
+}
+
+/* ===== notifikasi push ===== */
+const pushOK=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const b64u=s=>{ const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
+async function pushSub(){ try{ const reg=await navigator.serviceWorker.getRegistration(); return reg?await reg.pushManager.getSubscription():null; }catch{ return null; } }
+async function renderPush(){
+  const b=$('#pushBtn'), sub=$('#pushSub'); if(!b) return;
+  if(!pushOK()){ b.hidden=true; sub.textContent='Browser ini belum mendukung notifikasi. Di iPhone, pasang ZPost ke layar utama dulu.'; return; }
+  b.hidden=false;
+  if(Notification.permission==='denied'){ b.hidden=true; sub.textContent='Diblokir. Aktifkan lewat pengaturan browser.'; return; }
+  const on=!!(await pushSub())&&Notification.permission==='granted';
+  b.textContent=on?'Matikan':'Aktifkan'; sub.textContent=on?'Aktif di perangkat ini':'Suka, repost, dan pengikut baru';
+}
+async function togglePush(){
+  if(!session){ toast('Masuk dulu untuk mengaktifkan notifikasi'); openAuth(); return; }
+  if(!pushOK()) return;
+  try{
+    const reg=await navigator.serviceWorker.ready, cur=await reg.pushManager.getSubscription();
+    if(cur){ await sbRest('push_subs?endpoint=eq.'+encodeURIComponent(cur.endpoint),{method:'DELETE'}).catch(()=>{}); await cur.unsubscribe(); toast('Notifikasi dimatikan'); return renderPush(); }
+    if(await Notification.requestPermission()!=='granted'){ toast('Izin notifikasi tidak diberikan'); return renderPush(); }
+    const {publicKey}=await (await fetch(SB_URL+'/functions/v1/push',{headers:{apikey:SB_KEY}})).json();
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
+    const j=sub.toJSON();
+    await sbRest('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:session.uid})});
+    toast('Notifikasi aktif');
+  }catch(e){ toast('Gagal mengaktifkan notifikasi'); }
+  renderPush();
 }
 
 /* PWA: pasang ke layar utama + jalan tanpa internet */
