@@ -1073,13 +1073,12 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
           <button class="btn btn-ghost btn-sm" data-act="migrate">Unggah</button>
         </div>
       </div>
-      <div class="section-label">Aplikasi</div>
-      <div class="settings-group">
+      <div class="section-label" id="appLabel">Aplikasi</div>
+      <div class="settings-group" id="appGroup">
         <div class="settings-row" id="installRow" hidden>
           <div class="row-main"><div class="row-title">Pasang ZPost</div><div class="row-sub">Ikon di layar utama, tampil penuh</div></div>
           <button class="btn btn-ghost btn-sm" data-act="install">Pasang</button>
         </div>
-      </div>
       </div>
       <div class="section-label">Notifikasi</div>
       <div class="settings-group">
@@ -1107,7 +1106,7 @@ body.pv-open .dock{opacity:0;pointer-events:none;transition:opacity .25s;}
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.14 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.14.1 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -2341,8 +2340,9 @@ function renderSettings(){
   applyUI(state.settings.ui);
   renderAccount();
   $('#wmSetting').textContent=state.settings.watermark!==false?'Aktif':'Mati';
-  renderPush();
+  renderPush(); appSection();
 }
+function appSection(){ const ir=$('#installRow'), show=!!ir&&!ir.hidden, l=$('#appLabel'), g=$('#appGroup'); if(l&&g) l.style.display=g.style.display=show?'':'none'; }
 
 function openEditProfile(){
   openSheet('Edit Profil', `<div style="display:flex;flex-direction:column;gap:12px;">
@@ -5368,8 +5368,8 @@ async function togglePush(){
 
 /* PWA: pasang ke layar utama + jalan tanpa internet */
 let installEv=null;
-addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; const b=$('#installRow'); if(b) b.hidden=false; });
-addEventListener('appinstalled',()=>{ installEv=null; const b=$('#installRow'); if(b) b.hidden=true; toast('ZPost terpasang'); });
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEv=e; const b=$('#installRow'); if(b) b.hidden=false; appSection(); });
+addEventListener('appinstalled',()=>{ installEv=null; const b=$('#installRow'); if(b) b.hidden=true; appSection(); toast('ZPost terpasang'); });
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.();   // minta browser tidak menghapus data karya
 
