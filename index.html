@@ -1071,6 +1071,7 @@ html[data-ui="liquid"] .tab-plus{box-shadow:0 0 0 6px rgba(var(--bg-rgb),.55),0 
           <button class="chip" id="expireChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span id="expireLabel">24 jam</span></button>
           <button class="chip" id="detailChip" hidden><span id="detailLabel">Detail</span></button>
         <button class="chip" id="wmChip" hidden><span id="wmLabel">Watermark ✓</span></button>
+        <button class="chip" id="sizeChip" hidden><span id="sizeLabel">Ukuran</span></button>
         <button class="chip" id="commentChip" hidden><span id="commentChipLabel">Komentar: Aktif</span></button>
         <button class="chip" id="audChip" hidden><span id="audChipLabel">Untuk: Semua</span></button>
         </div>
@@ -1193,7 +1194,7 @@ html[data-ui="liquid"] .tab-plus{box-shadow:0 0 0 6px rgba(var(--bg-rgb),.55),0 
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.19 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.19.1 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -1931,6 +1932,8 @@ function updateComposeUI(){
   $('#expireChip').classList.toggle('is-on', composeState.expires24);
   $('#expireLabel').textContent = composeState.expires24?'24 jam ✓':'24 jam';
   const story=composeState.isStory;
+  { const vid=composeState.kind==='video', show=!story&&(composeState.type==='art'||vid); $('#sizeChip').hidden=!show;
+    const RL={0:'Tajam',10:'Sedang',22:'Bulat',40:'Penuh'}; $('#sizeLabel').textContent=(vid?'':(RATIO_LABEL[composeState.ratio]||'Asli')+' · ')+(RL[composeState.radius??22]||'Bulat'); }
   $('#composeTitle').textContent = story?'Story Baru':composeState.kind==='video'?'Video Baru':composeState.kind==='day'?'Postingan 24 Jam':composeState.type==='art'?'Foto Baru':'Diary Baru';
   ['#privacyChip','#typeChip','#expireChip'].forEach(q=>$(q).hidden=story);
   $('#buyChip').hidden = story || composeState.type!=='art';
@@ -2017,8 +2020,8 @@ function openBuyForm(post){
 }
 
 function openRatioPicker(){
-  const ratios = ['original','210/297','1/1','4/5','3/4','9/16','16/9'];
-  openSheet('Ukuran Media', `<div class="action-list">
+  const vid=composeState.kind==='video', ratios = vid?[]:['original','210/297','1/1','4/5','3/4','9/16','16/9'];
+  openSheet(vid?'Sudut Video':'Ukuran dan Sudut', `<div class="action-list">
     ${ratios.map(r=>`<button class="action-item" data-set-ratio="${r}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span>${RATIO_LABEL[r]}${composeState.ratio===r?' ✓':''}</span></button>`).join('')}
   </div>
   <div class="pick-label" style="padding:10px 4px 6px;">Sudut gambar</div>
@@ -2564,8 +2567,8 @@ document.addEventListener('click', (e)=>{
   if(t.dataset.fontOpt){ applyFont(t.dataset.fontOpt); return; }
   if(t.dataset.fmt){ document.execCommand(t.dataset.fmt,false,null); return; }
   if(t.dataset.setType){ composeState.type=t.dataset.setType; updateComposeUI(); closeSheet(); return; }
-  if(t.dataset.setRadius){ composeState.radius=+t.dataset.setRadius; updateComposeUI(); closeSheet(); return; }
-  if(t.dataset.setRatio){ composeState.ratio=t.dataset.setRatio; updateComposeUI(); closeSheet(); return; }
+  if(t.dataset.setRadius){ composeState.radius=+t.dataset.setRadius; renderComposeMedia(); updateComposeUI(); closeSheet(); return; }
+  if(t.dataset.setRatio){ composeState.ratio=t.dataset.setRatio; renderComposeMedia(); updateComposeUI(); closeSheet(); return; }
   if(t.dataset.removeMedia){ composeState.media.splice(parseInt(t.dataset.removeMedia,10),1); renderComposeMedia(); updateComposeUI(); return; }
   if(t.dataset.spGo){ openSettingsPage(t.dataset.spGo); return; }
   if(!session&&(t.dataset.like||t.dataset.comment||t.dataset.share||t.dataset.repost||t.dataset.crit)){ toast('Masuk untuk menyukai, berkomentar, membagikan, repost, dan memberi kritik'); openAuth(); return; }
@@ -2639,6 +2642,7 @@ $('#buyChip').onclick = ()=>{ if(composeState.forSale){ composeState.forSale=fal
 $('#expireChip').onclick = ()=>{ composeState.expires24=!composeState.expires24; updateComposeUI(); };
 $('#audChip').onclick = ()=>{ composeState.audience=AUD[(AUD.indexOf(composeState.audience||'public')+1)%3]; updateComposeUI(); };
 $('#edAudience').onclick=()=>{ ed.audience=AUD[(AUD.indexOf(ed.audience||'public')+1)%3]; $('#edAudience').textContent='Untuk: '+AUDL[ed.audience]; };
+$('#sizeChip').onclick=()=>openRatioPicker();
 $('#commentChip').onclick = ()=>{ composeState.commentsOn=composeState.commentsOn===false; updateComposeUI(); };
 
 $('#composeArea').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.execCommand('insertLineBreak'); } });
