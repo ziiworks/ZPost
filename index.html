@@ -1292,7 +1292,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.21 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.22 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -2378,7 +2378,7 @@ function openComments(postId){
     const send = ()=>{
       const text = inp.value.trim(); const ctx=commentCtx;
       if(!text && !ctx.img) return;
-      const c={id:uid('c'),name:state.user.name,handle:state.user.handle,text,img:ctx.img,createdAt:Date.now(),likes:0,liked:false};
+      const c={id:mkId('c',p),name:state.user.name,handle:state.user.handle,text,img:ctx.img,createdAt:Date.now(),likes:0,liked:false};
       if(ctx.replyTo){ (ctx.replyTo.root.replies ||= []).push(c); ctx.open.add(ctx.replyTo.root.id); }
       else p.comments.push(c);
       const target=ctx.replyTo;
@@ -5090,7 +5090,7 @@ function openCrit(id){
   }
   function send(){
     const text=el.querySelector('#critText')?.value.trim(); if(!text) return;
-    const c={id:uid('k'),i:imgs[crit.at].i,x:crit.draft.x,y:crit.draft.y,name:state.user.name,handle:ME(),text,createdAt:Date.now()};
+    const c={id:mkId('k',p),i:imgs[crit.at].i,x:crit.draft.x,y:crit.draft.y,name:state.user.name,handle:ME(),text,createdAt:Date.now()};
     p.critiques.push(c); crit.draft=null; crit.sel=c.id; save(); paint(); updateLabel(p);
   }
   el.onclick=e=>{
@@ -5582,6 +5582,7 @@ async function reconcile(){
     const want=new Set(state.reposts.filter(r=>r.byHandle===me&&isUuid(r.postId)&&state.posts.some(p=>p.id===r.postId&&p.cloud)).map(r=>r.postId));
     for(const id of want) if(!known.reposts.has(id)){ try{ await sbRest('reposts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:id,user_id:session.uid})}); known.reposts.add(id); }catch(e){ err=e.message; } }
     for(const id of [...known.reposts]) if(!want.has(id)){ try{ await sbRest(`reposts?post_id=eq.${id}&user_id=eq.${session.uid}`,{method:'DELETE'}); known.reposts.delete(id); }catch(e){ err=e.message; } }
+    { const e2=await pushSocial(); if(e2) err=e2; }
   }catch(e){ err=e.message; }
   syncBusy=false; syncErr=err; if(!err) syncOkAt=Date.now();
   persistLocal(); renderSync();
@@ -5590,7 +5591,7 @@ const persistLocal=()=>{ try{ localStorage.setItem(LS_KEY, JSON.stringify(state,
 function scheduleSync(){ if(!session) return; clearTimeout(syncTimer); syncTimer=setTimeout(reconcile,700); }
 function fromRow(r,old,liked){
   const pr=r.profiles||{};
-  return {...(old||{}),id:r.id,cloud:true,author:pr.name||'—',handle:'@'+pr.handle,authorAvatar:pr.avatar_url||null,type:r.type,text:r.body||'',media:r.media||[],
+  return {...(old||{}),id:r.id,cloud:true,authorId:r.author_id,author:pr.name||'—',handle:'@'+pr.handle,authorAvatar:pr.avatar_url||null,type:r.type,text:r.body||'',media:r.media||[],
     ratio:r.ratio,radius:r.radius??undefined,privacy:r.privacy,code:old?.code||'',forSale:r.for_sale,price:r.price||'',buyNote:r.buy_note||'',buyLink:r.buy_link||'',detail:r.detail||null,label:r.detail?.label||'',
     seriesId:r.series_id||null,palette:r.palette||undefined,critiqueOn:r.critique_on,createdAt:+new Date(r.created_at),
     expiresAt:r.expires_at?+new Date(r.expires_at):undefined,likes:r.likes?.[0]?.count||0,liked,comments:old?.comments||[],likedBy:old?.likedBy||[]};
@@ -5638,6 +5639,7 @@ async function pullFeed(force){
     state.reposts=state.reposts.filter(r=>!r.cloud&&!(r.byHandle===me&&isUuid(r.postId)&&!mineRep.has(r.postId)&&known.posts.has(r.postId)&&false));
     mineRep.forEach(pid=>{ if(!state.reposts.some(r=>r.postId===pid&&r.byHandle===me)) state.reposts.push({id:uid('r'),postId:pid,byHandle:me,createdAt:Date.now()}); });
     reps.forEach(x=>{ const h='@'+x.profiles?.handle; if(h!==me) state.reposts.push({id:'rp_'+x.post_id+h,postId:x.post_id,byHandle:h,createdAt:+new Date(x.created_at),cloud:true}); });
+    await pullSocial(state.posts);
     lastPull=Date.now(); persistLocal();
     if(!$('.peek,.crit,.exhibit')) { renderFeed(); renderProfile(); if(currentView==='explore') renderExplore(); }
     loadFollowers();
@@ -5663,10 +5665,85 @@ async function pullPublic(){
   rows.forEach(r=>{ seen.add(r.id); const old=byId.get(r.id), np=fromRow(r,old,false); if(old) Object.assign(old,np); else state.posts.push(np); });
   state.posts=state.posts.filter(p=>!p.cloud||seen.has(p.id));
   state.posts.sort((a,b)=>b.createdAt-a.createdAt);
+  await pullSocial(state.posts).catch(()=>{});
   lastPull=Date.now(); persistLocal();
   if(!$('.peek,.crit,.exhibit,.pv')){ renderFeed(); if(currentView==='explore') renderExplore(); }
 }
-function resetSyncState(){ known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
+
+/* ===== komentar & kritik di server (v0.22) ===== */
+known.comments=new Map(); known.cpin=new Map(); known.clikes=new Set(); known.crit=new Map();
+const mkId=(pfx,p)=>(p&&p.cloud&&isUuid(p.id))?crypto.randomUUID():uid(pfx);
+async function inChunks(path,field,ids,extra=''){
+  const out=[]; for(let i=0;i<ids.length;i+=40){ out.push(...await sbRest(`${path}${path.includes('?')?'&':'?'}${field}=in.(${ids.slice(i,i+40).join(',')})${extra}`)); } return out;
+}
+async function pullSocial(posts){
+  const cl=posts.filter(p=>p.cloud&&isUuid(p.id)); if(!cl.length) return;
+  let cs=[],ks=[];
+  try{ const ids=cl.map(p=>p.id); [cs,ks]=await Promise.all([inChunks('comments?select=*&order=created_at.asc','post_id',ids),inChunks('critiques?select=*&order=created_at.asc','post_id',ids)]); }catch(e){ return; }
+  const aids=[...new Set([...cs,...ks].map(r=>r.author_id))], prof=new Map();
+  if(aids.length){ try{ (await inChunks('profiles?select=id,handle,name','id',aids)).forEach(x=>prof.set(x.id,x)); }catch(e){} }
+  let lk=[]; if(cs.length){ try{ lk=await inChunks('comment_likes?select=comment_id,user_id','comment_id',cs.map(c=>c.id)); }catch(e){} }
+  const likesBy={}; lk.forEach(x=>(likesBy[x.comment_id] ||= []).push(x.user_id));
+  const me=session?.uid, meH=state.user.handle, prevC=known.comments, prevK=known.crit;
+  const mk=r=>{ const u=prof.get(r.author_id)||{}, L=likesBy[r.id]||[]; return {id:r.id,cloud:true,name:u.name||'Akun',handle:'@'+(u.handle||''),text:r.body||'',img:r.image_url||null,createdAt:+new Date(r.created_at),pinned:!!r.pinned,likes:L.length,liked:!!me&&L.includes(me),_L:L,_par:r.parent_id,_pid:r.post_id}; };
+  const byPost={}; cs.forEach(r=>(byPost[r.post_id] ||= []).push(mk(r)));
+  const kByPost={}; ks.forEach(r=>{ const u=prof.get(r.author_id)||{}; (kByPost[r.post_id] ||= []).push({id:r.id,cloud:true,i:r.img_index||0,x:r.x,y:r.y,name:u.name||'Akun',handle:'@'+(u.handle||''),text:r.body||'',createdAt:+new Date(r.created_at)}); });
+  known.comments=new Map(); known.cpin=new Map(); known.crit=new Map();
+  known.clikes=new Set(lk.filter(x=>x.user_id===me).map(x=>x.comment_id));
+  for(const p of cl){
+    const list=byPost[p.id]||[], srvIds=new Set(list.map(c=>c.id));
+    const roots=list.filter(c=>!c._par), kids=list.filter(c=>c._par), rootMap=new Map(roots.map(c=>[c.id,c]));
+    roots.forEach(c=>c.replies=[]); kids.forEach(k=>{ rootMap.get(k._par)?.replies.push(k); });
+    const keep=c=>!srvIds.has(c.id)&&!prevC.has(c.id)&&c.handle===meH;
+    (p.comments||[]).forEach(r=>{
+      if(rootMap.has(r.id)) (r.replies||[]).filter(keep).forEach(x=>rootMap.get(r.id).replies.push(x));
+      else if(keep(r)){ r.replies=(r.replies||[]).filter(keep); roots.push(r); }
+    });
+    roots.sort((a,b)=>a.createdAt-b.createdAt); roots.forEach(r=>(r.replies||[]).sort((a,b)=>a.createdAt-b.createdAt));
+    [...roots,...kids].forEach(c=>{ if(c.cloud){ c.ownerLiked=!!p.authorId&&(c._L||[]).includes(p.authorId); known.comments.set(c.id,p.id); known.cpin.set(c.id,!!c.pinned); } });
+    p.comments=roots;
+    const kl=kByPost[p.id]||[], kIds=new Set(kl.map(c=>c.id));
+    (p.critiques||[]).forEach(c=>{ if(!kIds.has(c.id)&&!prevK.has(c.id)&&c.handle===meH) kl.push(c); });
+    kl.forEach(c=>{ if(c.cloud) known.crit.set(c.id,p.id); });
+    p.critiques=kl;
+  }
+}
+async function pushSocial(){
+  let err=''; const me=state.user.handle;
+  for(const p of state.posts){
+    if(!p.cloud||!isUuid(p.id)) continue;
+    const flat=[]; (p.comments||[]).forEach(r=>{ flat.push([r,null]); (r.replies||[]).forEach(x=>flat.push([x,r])); });
+    const have=new Set();
+    for(const [c,par] of flat){
+      if(c.handle===me&&!isUuid(c.id)) c.id=crypto.randomUUID();
+      have.add(c.id);
+      if(c.handle===me&&isUuid(c.id)&&!known.comments.has(c.id)){
+        if(par&&!known.comments.has(par.id)) continue;
+        try{ await sbRest('comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:c.id,post_id:p.id,author_id:session.uid,parent_id:par?par.id:null,body:(c.text||'').slice(0,1000),image_url:c.img||null,pinned:false})}); known.comments.set(c.id,p.id); known.cpin.set(c.id,false); c.cloud=true; }catch(e){ err=e.message; }
+      }
+      if(!known.comments.has(c.id)) continue;
+      if(p.handle===me&&!!c.pinned!==!!known.cpin.get(c.id)){ try{ await sbRest(`comments?id=eq.${c.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({pinned:!!c.pinned})}); known.cpin.set(c.id,!!c.pinned); }catch(e){ err=e.message; } }
+      const lk=known.clikes.has(c.id);
+      if(!!c.liked!==lk){ try{
+        if(c.liked) await sbRest('comment_likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({comment_id:c.id,user_id:session.uid})});
+        else await sbRest(`comment_likes?comment_id=eq.${c.id}&user_id=eq.${session.uid}`,{method:'DELETE'});
+        c.liked?known.clikes.add(c.id):known.clikes.delete(c.id);
+      }catch(e){ err=e.message; } }
+    }
+    for(const [id,pid] of [...known.comments]) if(pid===p.id&&!have.has(id)){ try{ await sbRest(`comments?id=eq.${id}`,{method:'DELETE'}); known.comments.delete(id); known.cpin.delete(id); }catch(e){ err=e.message; } }
+    p.critiques ||= []; const kh=new Set();
+    for(const c of p.critiques){
+      if(c.handle===me&&!isUuid(c.id)) c.id=crypto.randomUUID();
+      kh.add(c.id);
+      if(c.handle===me&&isUuid(c.id)&&!known.crit.has(c.id)){
+        try{ await sbRest('critiques',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:c.id,post_id:p.id,author_id:session.uid,img_index:c.i||0,x:Math.max(0,Math.min(100,c.x)),y:Math.max(0,Math.min(100,c.y)),body:(c.text||'').slice(0,200)})}); known.crit.set(c.id,p.id); c.cloud=true; }catch(e){ err=e.message; }
+      }
+    }
+    for(const [id,pid] of [...known.crit]) if(pid===p.id&&!kh.has(id)){ try{ await sbRest(`critiques?id=eq.${id}`,{method:'DELETE'}); known.crit.delete(id); }catch(e){ err=e.message; } }
+  }
+  return err;
+}
+function resetSyncState(){ known.comments.clear(); known.cpin.clear(); known.clikes.clear(); known.crit.clear(); known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
 function renderSync(){
   const row=$('#syncRow'); if(!row) return;
   row.hidden=!session; if(!session) return;
