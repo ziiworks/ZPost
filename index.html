@@ -1292,7 +1292,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.22 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.23 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -1948,7 +1948,7 @@ function renderDMList(){
 let currentDmId=null;
 function openChat(dmId){
   const d = state.dms.find(x=>x.id===dmId); if(!d) return;
-  currentDmId=dmId; d.unread=0; save();
+  currentDmId=dmId; d.unread=0; markRead(d); save();
   setChatReply(null); $('#chatInput').value=''; $('#chatSend').disabled=true;
   $('#chatName').textContent = d.name;
   setAvatar($('#chatAvatar'), d.name, d.avatar, 'avatar-sm');
@@ -4506,7 +4506,7 @@ function dmWith(name,handle){
 }
 function sendStoryReply(){
   const s=curStory(), inp=$('#svReply'), text=inp?.value.trim(); if(!text) return;
-  dmWith(s.name,s.handle).messages.push({id:uid('m'),from:'me',text,storyId:s.id,t:Date.now()});
+  dmWith(s.name,s.handle).messages.push({id:crypto.randomUUID(),from:'me',text,storyId:s.id,t:Date.now()});
   save(); inp.value=''; inp.blur(); $('[data-sv=send]').hidden=true; toast('Balasan terkirim ke DM');
 }
 function openStoryComments(){
@@ -4668,7 +4668,7 @@ function setChatReply(m){
 }
 function pushMessage(msg){
   const d=curDM(); if(!d) return;
-  d.messages.push({id:uid('m'),from:'me',t:Date.now(),...(chatReply?{replyTo:chatReply}:{}),...msg});
+  d.messages.push({id:crypto.randomUUID(),from:'me',t:Date.now(),...(chatReply?{replyTo:chatReply}:{}),...msg});
   setChatReply(null); save(); renderChat();
 }
 const STICKERS=['❤️','🔥','✨','🌸','😂','😍','🥳','👏','⭐','🎨','🖌️','🌈','☕','🐱','💯','🎉','🌙','🍀'];
@@ -5383,7 +5383,7 @@ async function signOut(){
   if(!confirm('Keluar dari akun? Data di HP ini tetap ada.')) return;
   try{ await sbFetch('/auth/v1/logout',{method:'POST'}); }catch{}
   state.posts=state.posts.filter(p=>!p.cloud); state.reposts=state.reposts.filter(r=>!r.cloud&&state.posts.some(p=>p.id===r.postId));
-  state.series=state.series.filter(x=>!known.series.has(x.id)); resetSyncState();
+  state.series=state.series.filter(x=>!known.series.has(x.id)); state.dms=[]; resetSyncState();
   remapHandle(state.user.handle,defaultState.user.handle);
   Object.assign(state.user,{name:defaultState.user.name,handle:defaultState.user.handle,bio:defaultState.user.bio,avatar:null,banner:null,followers:0});
   delete state.cloudUid; setSession(null); save();
@@ -5583,6 +5583,7 @@ async function reconcile(){
     for(const id of want) if(!known.reposts.has(id)){ try{ await sbRest('reposts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:id,user_id:session.uid})}); known.reposts.add(id); }catch(e){ err=e.message; } }
     for(const id of [...known.reposts]) if(!want.has(id)){ try{ await sbRest(`reposts?post_id=eq.${id}&user_id=eq.${session.uid}`,{method:'DELETE'}); known.reposts.delete(id); }catch(e){ err=e.message; } }
     { const e2=await pushSocial(); if(e2) err=e2; }
+    { const e3=await pushDMs(); if(e3) err=e3; }
   }catch(e){ err=e.message; }
   syncBusy=false; syncErr=err; if(!err) syncOkAt=Date.now();
   persistLocal(); renderSync();
@@ -5640,6 +5641,7 @@ async function pullFeed(force){
     mineRep.forEach(pid=>{ if(!state.reposts.some(r=>r.postId===pid&&r.byHandle===me)) state.reposts.push({id:uid('r'),postId:pid,byHandle:me,createdAt:Date.now()}); });
     reps.forEach(x=>{ const h='@'+x.profiles?.handle; if(h!==me) state.reposts.push({id:'rp_'+x.post_id+h,postId:x.post_id,byHandle:h,createdAt:+new Date(x.created_at),cloud:true}); });
     await pullSocial(state.posts);
+    pullDMs();
     lastPull=Date.now(); persistLocal();
     if(!$('.peek,.crit,.exhibit')) { renderFeed(); renderProfile(); if(currentView==='explore') renderExplore(); }
     loadFollowers();
@@ -5743,7 +5745,94 @@ async function pushSocial(){
   }
   return err;
 }
-function resetSyncState(){ known.comments.clear(); known.cpin.clear(); known.clikes.clear(); known.crit.clear(); known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
+
+/* ===== DM di server (v0.23) ===== */
+known.msgs=new Map(); known.dmUid=new Map(); let dmBusy=false, dmErr='';
+const msgSig=m=>JSON.stringify([m.reaction||'',!!m.liked,m.stickers||null,m.img||'']);
+async function dmUserId(handle){
+  const h=(handle||'').replace('@',''); if(!h) return null;
+  if(known.dmUid.has(h)) return known.dmUid.get(h);
+  try{ const r=await sbRest(`profiles?select=id&handle=eq.${encodeURIComponent(h)}`); const id=r[0]?.id||null; if(id) known.dmUid.set(h,id); return id; }catch(e){ return null; }
+}
+async function pushDMs(){
+  let err=''; const me=session.uid, idRemap=new Map();
+  for(const d of state.dms){
+    const other=await dmUserId(d.handle); if(!other||other===me) continue;
+    const have=new Set();
+    for(const m of d.messages){
+      if(m.from==='me'&&!isUuid(m.id)){ const n=crypto.randomUUID(); idRemap.set(m.id,n); m.id=n; }
+    }
+    for(const m of d.messages){ if(m.replyTo&&idRemap.has(m.replyTo)) m.replyTo=idRemap.get(m.replyTo); }
+    for(const m of d.messages){
+      have.add(m.id);
+      if(m.from==='me'&&isUuid(m.id)&&!known.msgs.has(m.id)){
+        try{
+          await sbRest('messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:m.id,sender_id:me,recipient_id:other,body:(m.text||'').slice(0,2000),image_url:m.img||null,reply_to:(m.replyTo&&known.msgs.has(m.replyTo))?m.replyTo:null,story_id:(m.storyId&&isUuid(m.storyId))?m.storyId:null,reaction:m.reaction||null,liked:!!m.liked,stickers:m.stickers||null})});
+          known.msgs.set(m.id,msgSig(m)); known.mineMsg.add(m.id); m.cloud=true;
+        }catch(e){ err=e.message; }
+      } else if(known.msgs.has(m.id)&&known.msgs.get(m.id)!==msgSig(m)){
+        try{ await sbRest(`messages?id=eq.${m.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({reaction:m.reaction||null,liked:!!m.liked,stickers:m.stickers||null,...(m.from==='me'?{image_url:m.img||null}:{})})}); known.msgs.set(m.id,msgSig(m)); }catch(e){ err=e.message; }
+      }
+    }
+  }
+  // pesan yang dihapus lokal (milik sendiri)
+  const localIds=new Set(state.dms.flatMap(d=>d.messages.map(m=>m.id)));
+  for(const [id,sig] of [...known.msgs]) if(!localIds.has(id)&&known.mineMsg?.has(id)){
+    try{ await sbRest(`messages?id=eq.${id}`,{method:'DELETE'}); known.msgs.delete(id); known.mineMsg.delete(id); }catch(e){ err=e.message; }
+  }
+  return err;
+}
+known.mineMsg=new Set();
+async function pullDMs(){
+  if(!session||dmBusy) return; dmBusy=true;
+  try{
+    const me=session.uid;
+    const rows=await sbRest(`messages?select=*&or=(sender_id.eq.${me},recipient_id.eq.${me})&order=created_at.desc&limit=600`);
+    const ids=[...new Set(rows.map(r=>r.sender_id===me?r.recipient_id:r.sender_id))], prof=new Map();
+    if(ids.length){ try{ (await inChunks('profiles?select=id,handle,name,avatar_url','id',ids)).forEach(x=>prof.set(x.id,x)); }catch(e){} }
+    const prevKnown=known.msgs; known.msgs=new Map(); known.mineMsg=new Set();
+    const by=new Map(); rows.forEach(r=>{ const o=r.sender_id===me?r.recipient_id:r.sender_id; (by.get(o)||by.set(o,[]).get(o)).push(r); });
+    for(const [oid,list] of by){
+      const pr=prof.get(oid); if(!pr) continue;
+      const handle='@'+pr.handle; known.dmUid.set(pr.handle,oid);
+      let d=state.dms.find(x=>x.handle===handle);
+      if(!d){ d={id:uid('dm'),name:pr.name||pr.handle,handle,avatar:pr.avatar_url||null,messages:[],unread:0}; state.dms.unshift(d); }
+      d.name=pr.name||d.name; d.avatar=pr.avatar_url||d.avatar||null; d.uid=oid;
+      const srv=new Map(); list.slice().reverse().forEach(r=>{
+        const m={id:r.id,from:r.sender_id===me?'me':'them',text:r.body||'',t:+new Date(r.created_at),cloud:true,readAt:r.read_at||null};
+        if(r.image_url) m.img=r.image_url; if(r.reply_to) m.replyTo=r.reply_to; if(r.story_id) m.storyId=r.story_id;
+        if(r.reaction) m.reaction=r.reaction; if(r.liked) m.liked=true; if(r.stickers) m.stickers=r.stickers;
+        srv.set(r.id,m);
+      });
+      const loc=new Map(d.messages.map(m=>[m.id,m]));
+      const merged=[];
+      srv.forEach((m,id)=>{
+        const l=loc.get(id);
+        if(l&&prevKnown.has(id)&&prevKnown.get(id)!==msgSig(l)){ m.reaction=l.reaction; m.liked=l.liked; m.stickers=l.stickers; if(l.from==='me') m.img=l.img; } // perubahan lokal belum terkirim
+        merged.push(m); known.msgs.set(id,msgSig(m)); if(m.from==='me') known.mineMsg.add(id);
+      });
+      d.messages.forEach(l=>{ if(!srv.has(l.id)&&!prevKnown.has(l.id)&&l.from==='me') merged.push(l); });
+      merged.sort((a,b)=>a.t-b.t); d.messages=merged;
+      const open=(currentView==='chat'&&currentDmId===d.id);
+      d.unread=open?0:merged.filter(m=>m.from==='them'&&!m.readAt).length;
+      if(open&&merged.some(m=>m.from==='them'&&!m.readAt)) markRead(d);
+    }
+    state.dms.sort((a,b)=>(b.messages.at(-1)?.t||0)-(a.messages.at(-1)?.t||0));
+    persistLocal();
+    if(currentView==='messages') renderDMList();
+    if(currentView==='chat'&&curDM()){ const sc=$('#chatScroll'); const nearEnd=sc.scrollHeight-sc.scrollTop-sc.clientHeight<80; renderChat(!nearEnd); }
+    if(typeof updateDmBadge==='function') updateDmBadge();
+    dmErr='';
+  }catch(e){ dmErr=e.message; }
+  dmBusy=false;
+}
+function markRead(d){
+  if(!session||!d.uid) return;
+  d.messages.forEach(m=>{ if(m.from==='them') m.readAt=m.readAt||new Date().toISOString(); });
+  sbRest(`messages?recipient_id=eq.${session.uid}&sender_id=eq.${d.uid}&read_at=is.null`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})}).catch(()=>{});
+}
+setInterval(()=>{ if(session&&!document.hidden&&(currentView==='chat'||currentView==='messages')) pullDMs(); },6000);
+function resetSyncState(){ known.msgs.clear(); known.mineMsg.clear(); known.dmUid.clear(); known.comments.clear(); known.cpin.clear(); known.clikes.clear(); known.crit.clear(); known.posts.clear(); known.mine.clear(); known.likes.clear(); known.reposts.clear(); known.series.clear(); lastPull=0; syncErr=''; }
 function renderSync(){
   const row=$('#syncRow'); if(!row) return;
   row.hidden=!session; if(!session) return;
