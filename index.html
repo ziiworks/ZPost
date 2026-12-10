@@ -635,7 +635,7 @@ html[data-ui="liquid"] .search-box{background:rgba(var(--glass),.42);border:1px 
 .pick-tile img,.pick-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .pick-tile .when{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;}
 .pick-tile.on{border-color:var(--text);}
-.pick-tile.on::after{content:"✓";position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:13px;font-weight:700;}
+.pick-tile.on::after{content:"";background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E");background-size:14px;background-repeat:no-repeat;background-position:center;position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:13px;font-weight:700;}
 .qr-box{display:flex;flex-direction:column;align-items:center;gap:12px;}
 .qr-box canvas{width:230px;height:230px;border-radius:16px;}
 .qr-box img{max-height:48vh;border-radius:16px;border:1px solid var(--border);}
@@ -988,6 +988,9 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 .c-date span{font-size:12.5px;color:var(--text-2);font-weight:600;}
 #view-compose[data-kind="diary"] .compose-area,#view-compose[data-kind="day"] .compose-area{min-height:240px;line-height:32px;background-image:repeating-linear-gradient(transparent 0 31px,var(--border) 31px 32px);background-attachment:local;font-size:15.5px;}
 #view-compose[data-kind="day"] .c-kindhead .c-date b{color:var(--accent);}
+.ic{width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;display:inline-block;}
+.streak-chip .flame{display:inline-grid;place-items:center;color:#ff7a1a;font-size:15px;}
+.streak-chip.is-zero .flame{color:var(--text-3);}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1015,7 +1018,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
     </section>
     <section class="view" id="view-home">
       <div class="topbar">
-        <label class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchInput" type="search" placeholder="Cari karya, diary, atau akun" autocomplete="off"><button id="searchClear" hidden aria-label="Hapus pencarian">✕</button></label>
+        <label class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchInput" type="search" placeholder="Cari karya, diary, atau akun" autocomplete="off"><button id="searchClear" hidden aria-label="Hapus pencarian"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
         <div class="topbar-actions">
           <button class="icon-btn" data-go="calendar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
@@ -1116,7 +1119,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       </div>
       <div class="chat-scroll" id="chatScroll"></div>
       <div class="chat-input-bar">
-        <div class="reply-strip" id="replyStrip" hidden><span id="replyStripText"></span><button id="replyStripClose" aria-label="Batal balas">✕</button></div>
+        <div class="reply-strip" id="replyStrip" hidden><span id="replyStripText"></span><button id="replyStripClose" aria-label="Batal balas"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="icon-btn" data-act="dmPhoto" aria-label="Kirim gambar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg></button>
         <button class="icon-btn" data-act="dmDoodle" aria-label="Coret-coret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16z"/></svg></button>
         <input class="chat-input" id="chatInput" placeholder="Tulis pesan..." />
@@ -1160,7 +1163,8 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
           <button class="chip" id="buyChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12V8a2 2 0 0 0-2-2h-3.5l-2-3h-5l-2 3H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z"/><circle cx="12" cy="12" r="3"/></svg><span id="buyLabel">Jual</span></button>
           <button class="chip" id="expireChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span id="expireLabel">24 jam</span></button>
           <button class="chip" id="detailChip" hidden><span id="detailLabel">Detail</span></button>
-        <button class="chip" id="wmChip" hidden><span id="wmLabel">Watermark ✓</span></button>
+        <button class="chip" id="labelChip" hidden><span id="labelChipLabel">Label</span></button>
+        <button class="chip" id="wmChip" hidden><span id="wmLabel">Watermark</span></button>
         <button class="chip" id="sizeChip" hidden><span id="sizeLabel">Ukuran</span></button>
         <button class="chip" id="commentChip" hidden><span id="commentChipLabel">Komentar: Aktif</span></button>
         <button class="chip" id="audChip" hidden><span id="audChipLabel">Untuk: Semua</span></button>
@@ -1232,6 +1236,10 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       
       </div>
       <div class="sp" data-sp="tampilan" hidden>
+      <div class="settings-group"><div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div class="row-main"><div class="row-title">Bahasa</div><div class="row-sub">Language</div></div>
+        <div class="theme-picker" id="langPicker"><button class="theme-opt" data-lang-opt="en">English</button><button class="theme-opt" data-lang-opt="id">Indonesia</button></div>
+      </div></div>
 
       <div class="settings-group">
         <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px;">
@@ -1284,7 +1292,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.20.1 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.21 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -1352,6 +1360,56 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 <input type="file" accept="image/*" id="filePicker" hidden />
 <input type="file" accept="video/*" id="videoPicker" hidden />
 <script>
+const I18N_D={"24 jam": "24 hours", "Aktifkan": "Enable", "Akun": "Account", "Akun Tamu": "Guest", "Akun ini privat": "This account is private", "Akun privat": "Private account", "Akun privat, kode akses": "Private account, access code", "Akun tidak ditemukan": "Account not found", "Alat": "Tools", "Aplikasi lain": "Other apps", "Arsip Story": "Story archive", "Arsip kosong": "Archive is empty", "Arsip story": "Story archive", "Atau buat koleksi baru...": "Or create a new collection...", "Atur": "Set", "Atur isi": "Edit content", "Atur kode akses": "Set access code", "Atur kode akses dulu": "Set an access code first", "Atur penjualan & link": "Sale & link settings", "Bagikan": "Share", "Bagikan Profil": "Share Profile", "Bagikan pikiran singkat (maks 60 karakter)...": "Share a short thought (max 60 characters)...", "Bagikan tautan": "Share link", "Balas": "Reply", "Balasan terkirim ke DM": "Reply sent to DM", "Baru": "New", "Batal": "Cancel", "Batal balas": "Cancel reply", "Bawaan": "Default", "Belum ada": "None yet", "Belum ada detail": "No details yet", "Belum ada foto karya": "No artworks yet", "Belum ada karya di sini.": "No artworks here yet.", "Belum ada komentar": "No comments yet", "Belum ada obrolan": "No chats yet", "Belum ada pesan": "No messages yet", "Belum ada postingan.": "No posts yet.", "Belum ada suka": "No likes yet", "Belum diatur": "Not set", "Belum masuk": "Not signed in", "Beranda": "Home", "Berhasil masuk": "Signed in", "Berlaku untuk foto yang diunggah setelah ini.": "Applies to photos uploaded from now on.", "Besar": "Large", "Bio": "Bio", "Browser ini belum mendukung notifikasi. Di iPhone, pasang ZPost ke layar utama dulu.": "This browser doesn't support notifications. On iPhone, add ZPost to your home screen first.", "Buat": "Create", "Buat postingan": "Create post", "Buat story dulu, lalu jadikan sorotan": "Post a story first, then make it a highlight", "Buka": "Open", "Buku Sketsa": "Sketchbook", "Buku sketsa": "Sketchbook", "Cari karya dengan warna serupa": "Find artworks with similar colors", "Cari karya, diary, atau akun": "Search artworks, diary, or accounts", "Cari warna": "Search color", "Catatan": "Notes", "Catatan (opsional)": "Note (optional)", "Catatan masih kosong": "No notes yet", "Catatanmu": "Your notes", "Ceritakan karyamu atau hari ini...": "Tell about your work or your day...", "Ceritakan karyamu...": "Tell about your work...", "Coba warna atau media lain.": "Try another color or medium.", "Contoh: Behind the Scenes": "Example: Behind the Scenes", "Coret": "Doodle", "Coret & kirim": "Doodle & send", "Coret sesuatu dulu": "Draw something first", "Coret-coret": "Doodle", "DM untuk info pembelian": "DM for purchase info", "Daftar": "Sign up", "Default": "Default", "Detail": "Details", "Detail & koleksi": "Details & collection", "Detail disimpan": "Details saved", "Di-repost ke profil": "Reposted to profile", "Diary": "Diary", "Dibagikan": "Shared", "Dibagikan ke Story": "Shared to Story", "Diblokir. Aktifkan lewat pengaturan browser.": "Blocked. Enable it in your browser settings.", "Dihapus": "Deleted", "Dikeluarkan": "Removed", "Dilihat oleh": "Seen by", "Disukai": "Liked", "Disukai oleh": "Liked by", "Edit Profil": "Edit Profile", "Edit detail": "Edit details", "Edit sorotan": "Edit highlight", "Email terkonfirmasi. Selamat datang!": "Email confirmed. Welcome!", "Font": "Font", "Format video tidak bisa diputar": "This video format can't be played", "Foto": "Photo", "Foto diperbarui": "Photo updated", "Gagal membuka tautan": "Couldn't open the link", "Gagal memuat": "Failed to load", "Gagal memuat. Periksa koneksi.": "Failed to load. Check your connection.", "Gagal mengaktifkan notifikasi": "Couldn't enable notifications", "Gagal mengubah privasi. Periksa koneksi.": "Couldn't change privacy. Check your connection.", "Gagal. Periksa koneksi.": "Failed. Check your connection.", "Gambar": "Image", "Gambar disimpan": "Image saved", "Gambar profil": "Profile picture", "Gambar tidak bisa dibaca": "Image can't be read", "Ganti Avatar": "Change Avatar", "Ganti Banner": "Change Banner", "Gaya UI": "UI style", "Gelap": "Dark", "Gelap terang warna": "Dark, light, color", "Geser stiker untuk memindahkan": "Drag the sticker to move it", "Hapus": "Delete", "Hapus gambar": "Remove image", "Hapus pencarian": "Clear search", "Hapus sorotan": "Delete highlight", "Hapus story": "Delete story", "Harga": "Price", "Hitam": "Black", "Hubungi Penjual": "Contact Seller", "Ide, warna yang ingin dicoba, referensi...": "Ideas, colors to try, references...", "Ikuti akun ini untuk melihat postingannya.": "Follow this account to see their posts.", "Isi harga dulu": "Enter a price first", "Isi harga jual": "Enter the sale price", "Isi nama koleksi": "Enter a collection name", "Izin notifikasi tidak diberikan": "Notification permission not granted", "Jadikan karya": "Make it an artwork", "Jadilah yang pertama.": "Be the first.", "Jelajah": "Explore", "Jenis Postingan": "Post Type", "Jual": "Sell", "Jual Karya": "Sell Artwork", "Judul": "Title", "Kalender": "Calendar", "Kamu": "You", "Karya": "Artwork", "Karya di HP ini": "Artworks on this phone", "Kata sandi": "Password", "Kata sandi diperbarui": "Password updated", "Keluarkan dari sorotan": "Remove from highlight", "Kembali": "Back", "‹ Kembali": "‹ Back", "Kembali ke halaman masuk": "Back to sign in", "Ketuk kartu untuk ganti gaya": "Tap the card to change style", "Ketuk tombol + untuk mulai.": "Tap + to start.", "Ketuk untuk memilih": "Tap to choose", "Kirim": "Send", "Kirim gambar": "Send image", "Kode Akses": "Access Code", "Kode QR": "QR Code", "Kode akses default": "Default access code", "Kode default disimpan": "Default code saved", "Kode salah": "Wrong code", "Kode untuk postingan private-mu.": "Code for your private posts.", "Koleksi": "Collections", "Koleksi / seri": "Collection / series", "Koleksi masih kosong": "Collection is empty", "Komentar": "Comments", "Komentar Story": "Story comments", "Kotak": "Grid", "Kuas, kertas 300gsm": "Brush, 300gsm paper", "Label": "Label", "Label postingan": "Post label", "Label sendiri (maks 24 karakter)": "Custom label (max 24 characters)", "Lanjutkan tanpa akun": "Continue without an account", "Lihat": "View", "Lihat detail ›": "View details ›", "Lihat postingan ›": "View post ›", "Link pembelian (Shopee, Tokopedia, WhatsApp, dll.)": "Purchase link (Shopee, Tokopedia, WhatsApp, etc.)", "Link tidak valid": "Invalid link", "Lupa kata sandi?": "Forgot password?", "Maks 10 media": "Max 10 media", "Masih kosong": "Still empty", "Masuk": "Sign in", "Masuk dulu untuk mengaktifkan notifikasi": "Sign in to enable notifications", "Masuk dulu untuk mengatur privasi akun": "Sign in to manage account privacy", "Masuk sorotan": "In highlight", "Masuk untuk mengikuti akun": "Sign in to follow accounts", "Masuk untuk menyukai karya": "Sign in to like artworks", "Masuk untuk menyukai, berkomentar, membagikan, repost, dan memberi kritik": "Sign in to like, comment, share, repost, and give critiques", "Masuk untuk repost": "Sign in to repost", "Masuk, sinkronisasi, pasang aplikasi": "Sign in, sync, install app", "Masukkan kode akses untuk melihat postingan private ini.": "Enter the access code to view this private post.", "Mati": "Off", "Media": "Medium", "Memuat...": "Loading...", "Mengunggah karya...": "Uploading artwork...", "Menulis hal-hal kecil yang berarti.": "Writing small things that matter.", "Menyinkronkan...": "Syncing...", "Minimal 3 karakter": "At least 3 characters", "Mulai obrolan dengan akun lain.": "Start a chat with another account.", "Mulai streak hari ini": "Start a streak today", "Nama": "Name", "Nama koleksi, mis. Seri Senja": "Collection name, e.g. Sunset Series", "Nama pengguna": "Username", "Nama pengguna harus 3–24 karakter: huruf kecil, angka, atau _": "Username must be 3–24 characters: lowercase letters, numbers, or _", "3–24 karakter: huruf kecil, angka, dan _. Tautan profil lama tidak akan berlaku lagi.": "3–24 characters: lowercase letters, numbers, and _. Old profile links will stop working.", "3–24 karakter: huruf kecil, angka, dan garis bawah (_)": "3–24 characters: lowercase letters, numbers, and underscore (_)", "Nama sorotan": "Highlight name", "Nama sorotan baru": "New highlight name", "Notifikasi": "Notifications", "Notifikasi aktif": "Notifications on", "Notifikasi dimatikan": "Notifications off", "Notifikasi push": "Push notifications", "Opsi": "Options", "Opsi story": "Story options", "Palet khas": "Signature palette", "Palet khasmu": "Your signature palette", "Palet warna di profil": "Color palette on profile", "Pembuat": "Creator", "Pengaturan": "Settings", "Pengikut": "Followers", "Penyimpanan penuh, data ini tidak tersimpan": "Storage full, this data was not saved", "Perbesar": "Zoom in", "Permintaan mengikuti": "Follow requests", "Permintaan mengikuti dikirim": "Follow request sent", "Pesan": "Messages", "Pilih media": "Choose media", "Pilih minimal satu story": "Choose at least one story", "Pilih satu video dulu": "Choose a video first", "Posisi": "Position", "Posting": "Post", "Postingan": "Posts", "Postingan dibagikan": "Post shared", "Postingan terkunci": "Post locked", "Postingan tidak ditemukan atau privat": "Post not found or private", "Postingan tidak tersedia": "Post unavailable", "Postingan video hanya untuk video": "Video posts are for videos only", "Privasi": "Privacy", "Privasi diperbarui": "Privacy updated", "Private": "Private", "Profil": "Profile", "Profil belum bisa dimuat. Coba lagi.": "Couldn't load the profile. Try again.", "Profil diperbarui": "Profile updated", "Publik": "Public", "Referensi": "References", "Repost": "Repost", "Repost dibatalkan": "Repost removed", "Ruang pribadimu untuk coretan, referensi, dan ide. Tidak tampil di profil.": "Your private space for doodles, references, and ideas. Not shown on your profile.", "SF Pro dan Noteworthy tampil asli di iPhone; di Android memakai font pengganti yang mirip.": "SF Pro and Noteworthy appear natively on iPhone; Android uses a similar fallback font.", "Salin tautan": "Copy link", "Semua": "All", "Semua orang bisa melihat postinganmu": "Everyone can see your posts", "Senja di Beranda": "Sunset at Home", "Simpan": "Save", "Sinkronisasi": "Sync", "Sinkronkan": "Sync now", "Sistem": "System", "Sorotan dihapus": "Highlight deleted", "Story butuh media": "A story needs media", "Story dihapus": "Story deleted", "Story diposting": "Story posted", "Story tersimpan di HP, belum terkirim ke server": "Story saved on this phone, not yet sent to the server", "Story yang kamu posting tersimpan di sini, juga setelah 24 jam.": "Stories you post are kept here, even after 24 hours.", "Story · 24 jam": "Story · 24 hours", "Sudah keluar": "Signed out", "Sudut gambar": "Corner radius", "Suka": "Like", "Suka, repost, dan pengikut baru": "Likes, reposts, and new followers", "Suka, repost, pengikut": "Likes, reposts, followers", "Tahun": "Year", "Tambah": "Add", "Tambah ke Sorotan": "Add to Highlights", "Tambah ke sorotan": "Add to highlights", "Tambahkan ke Story": "Add to Story", "Tambahkan komentar...": "Add a comment...", "Tambahkan teks...": "Add text...", "Tampil": "Show", "Tampil di samping namamu, menggantikan tulisan \"Foto\". Bisa juga untuk video.": "Shown next to your name, replacing \"Photo\". Works for videos too.", "Tampilan": "Appearance", "Tampilkan palet khasmu di profil": "Show your signature palette on your profile", "Tampilkan palet warna": "Show color palette", "Tanpa koleksi": "No collection", "Tautan disalin": "Link copied", "Teks (kosong = © namamu)": "Text (empty = © your name)", "Teks, posisi, dan transparansi bisa diatur": "Text, position, and opacity can be adjusted", "Tema": "Theme", "Tema warna dan gaya UI": "Color theme and UI style", "Tentang": "About", "Terang": "Light", "Terbuka": "Open", "Terima": "Accept", "Terkunci": "Locked", "Tersimpan di buku sketsa": "Saved to sketchbook", "Tidak ada": "None", "Tidak ada catatan di hari ini.": "No notes on this day.", "Tidak ada karya lokal untuk diunggah": "No local artworks to upload", "Tidak ada permintaan": "No requests", "Tidak ada permintaan.": "No requests.", "Tidak bisa menyalin tautan": "Couldn't copy the link", "Tidak ditemukan": "Not found", "Tolak": "Decline", "Transparansi:": "Opacity:", "Tulis Foto": "Write Photo", "Tulis atau unggah media dulu": "Write something or upload media first", "Tulis masukan untuk titik ini...": "Write feedback for this spot...", "Tulis pesan...": "Write a message...", "Tulis sesuatu dulu": "Write something first", "Tutup": "Close", "Ubah": "Change", "Ukuran": "Size", "Ukuran asli": "Original size", "Ukuran kuas": "Brush size", "Ulang diagonal": "Tiled", "Unggah": "Upload", "Untuk: Semua": "For: Everyone", "Urungkan": "Undo", "Versi": "Version", "Versi aplikasi": "App version", "Video": "Video", "Video diposting lewat + → Video": "Post videos via + → Video", "Video terlalu besar (maks 200 MB)": "Video too large (max 200 MB)", "Video tidak bisa disimpan permanen di HP ini": "Video can't be saved permanently on this phone", "Warna": "Color", "Warna dan gaya UI diatur terpisah": "Color and UI style are set separately", "Warna latar profil": "Profile background color", "Watermark": "Watermark", "Watermark gagal, coba matikan": "Watermark failed, try turning it off", "Watermark otomatis": "Automatic watermark", "Watermark ✓": "Watermark ✓", "Watermark, palet warna": "Watermark, color palette", "ZPost terpasang": "ZPost installed", "buat koleksi": "create collection", "‹ geser ke samping ›": "‹ swipe sideways ›", "▶ Mode pameran": "▶ Exhibition mode", "▶ Pameran": "▶ Exhibition", "❤️ Disukai Pemilik": "❤️ Liked by Owner", "Mengikuti": "Following", "Ikuti": "Follow", "Diikuti": "Following", "Minta Ikuti": "Request", "Diminta": "Requested", "Pengikut ": "Followers ", "Kritik": "Critique", "Palet": "Palette", "Ukuran · Sudut": "Size · Corners", "Tajam": "Sharp", "Sedang": "Medium", "Bulat": "Round", "Penuh": "Full", "Asli": "Original", "Kecil": "Small", "Atas": "Top", "Tengah": "Center", "Bawah": "Bottom", "Kiri bawah": "Bottom left", "Kanan bawah": "Bottom right", "Transparansi": "Opacity", "Posisi ": "Position ", "Teman": "Friends", "Alamat email": "Email address", "Email": "Email", "Masuk ke ZPost": "Sign in to ZPost", "Buat akun": "Create account", "Sudah punya akun?": "Already have an account?", "Belum punya akun?": "Don't have an account?", "Tanpa watermark": "No watermark", "Tanpa": "None", "Aktif": "On", "Aktif · Atur": "On · Set", "Mati · Atur": "Off · Set", "Atur ": "Set ", "Bahasa": "Language", "Foto Baru": "New Photo", "Video Baru": "New Video", "Story Baru": "New Story", "Diary Baru": "New Diary", "Postingan 24 Jam": "24-Hour Post", "Pilih foto karya": "Choose artwork photo", "Pilih video": "Choose video", "Pilih foto story": "Choose story photo", "Tulis keterangan video...": "Write a video caption...", "Tulis ceritamu hari ini...": "Write about your day...", "Apa yang terjadi hari ini? (hilang dalam 24 jam)": "What happened today? (disappears in 24 hours)", "Gaya: Kartu": "Style: Card", "Gaya: Poster gelap": "Style: Dark poster", "Gaya: Polaroid": "Style: Polaroid", "Bagikan ke Story": "Share to Story", "Bagikan postingan": "Share post", "Cari": "Search", "Pencarian": "Search", "Hasil": "Results", "Pesan baru": "New message", "Obrolan": "Chats", "Kirim pesan": "Send message", "Keluar": "Sign out", "Hapus akun": "Delete account", "Ganti kata sandi": "Change password", "Ganti email": "Change email", "Edit": "Edit", "Selesai": "Done", "Lanjut": "Next", "Lewati": "Skip", "Ya": "Yes", "Tidak": "No", "OK": "OK", "Oke": "OK", "Muat lebih banyak": "Load more", "Coba lagi": "Try again", "Memuat": "Loading", "Terbaru": "Latest", "Populer": "Popular", "Untuk Kamu": "For You", "Mengikuti ": "Following ", "Semua karya": "All artworks", "Pengikutmu": "Your followers", "Lihat semua": "See all", "Lihat story": "View story", "Story kamu": "Your story", "Tambah story": "Add story", "Sorotan": "Highlights", "Streak": "Streak", "Belum ada story": "No stories yet", "Dilihat": "Views", "Penonton": "Viewers", "Belum ada yang melihat": "No views yet", "Pratinjau": "Preview", "Bagikan Story": "Share Story", "Privat": "Private", "Hanya aku": "Only me", "Pengikut saja": "Followers only", "Teman dekat": "Close friends", "Akun privat dapat disetujui": "Private accounts can approve followers", "Setujui pengikut": "Approve followers", "Terima semua": "Accept all", "Tolak semua": "Decline all", "Minta mengikuti": "Request to follow", "Menunggu": "Pending", "Diterima": "Accepted", "Ditolak": "Declined", "Kode": "Code", "Kode akses salah": "Wrong access code", "Buka kunci": "Unlock", "Kunci": "Lock", "Ketik kode": "Enter code", "Tampilan postingan": "Post appearance", "Ketuk dua kali untuk suka": "Double-tap to like", "Detail karya": "Artwork details", "Judul karya": "Artwork title", "Medium": "Medium", "Ukuran karya": "Artwork size", "Tahun dibuat": "Year created", "Teknik": "Technique", "Deskripsi": "Description", "Dijual": "For sale", "Tidak dijual": "Not for sale", "Hubungi": "Contact", "Beli": "Buy", "Harga jual": "Sale price", "Catatan penjualan": "Sale note", "Tautan pembelian": "Purchase link", "Seri": "Series", "Buat seri": "Create series", "Nama seri": "Series name", "Pilih seri": "Choose series", "Warna favorit": "Favorite colors", "Cari akun": "Search accounts", "Cari karya": "Search artworks", "Gaya": "Style", "Poster gelap": "Dark poster", "Polaroid": "Polaroid", "Kartu": "Card", "Teks": "Text", "Stiker": "Sticker", "Hapus stiker": "Delete sticker", "Warna kuas": "Brush color", "Hapus coretan": "Clear doodle", "Instal": "Install", "Pasang": "Install", "Pasang ZPost": "Install ZPost", "Tambahkan ke layar utama": "Add to Home Screen", "Beranda ": "Home ", "Jelajahi": "Explore", "Berikutnya": "Next", "Sebelumnya": "Previous", "Aktivitas": "Activity", "Menyukai karyamu": "liked your artwork", "Mengikutimu": "followed you", "Me-repost karyamu": "reposted your artwork", "Minta mengikutimu": "requested to follow you", "Belum ada aktivitas": "No activity yet", "Setuju": "Agree", "Beranda feed": "Home feed", "Kosong": "Empty", "Foto ": "Photo ", "Sketsa": "Sketch", "Ilustrasi": "Illustration", "Fotografi": "Photography", "Proses": "Process", "Digital Art": "Digital Art", "Cat air": "Watercolor", "Akrilik": "Acrylic", "Cat minyak": "Oil paint", "Kriya": "Craft", "Desain": "Design", "Lainnya": "Other", "Poster Design": "Poster Design", "Motion": "Motion", "Branding": "Branding", "BTS": "BTS", "Sinkronisasi cloud": "Cloud sync", "Keluar dari akun": "Sign out of account", "Unggah semua": "Upload all", "Terakhir disinkronkan": "Last synced", "Hapus data": "Delete data", "Reset": "Reset", "Postingan yang dibagikan": "Shared posts", "Bagikan lewat": "Share via", "Salin": "Copy", "Disalin": "Copied", "Gagal": "Failed", "Berhasil": "Success", "Sukses": "Success", "Mulai": "Start", "Berhenti": "Stop", "Putar": "Play", "Jeda": "Pause", "Ukuran dan sudut": "Size and corners", "Rasio": "Ratio", "Sudut": "Corners", "Gunakan": "Use", "Terapkan": "Apply", "Warna latar": "Background color", "Banner": "Banner", "Avatar": "Avatar", "Nama tampilan": "Display name", "Tulis bio...": "Write a bio...", "Bio singkat": "Short bio", "Simpan perubahan": "Save changes", "Perubahan disimpan": "Changes saved", "Tampilkan di profil": "Show on profile", "Sembunyikan": "Hide", "Tampilkan": "Show", "Akun berhasil dibuat. Kami mengirim tautan konfirmasi ke": "Account created. We sent a confirmation link to", "Jika email terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.": "If the email is registered, a recovery link has been sent. Check your inbox and spam folder.", ". Buka tautan itu, lalu masuk.": ". Open the link, then sign in.", "Akun Baru": "New Account", "Atur Koleksi": "Manage Collection", "Atur kode": "Set code", "Balas story": "Reply to story", "Belum ada diary. Tulis hal kecil yang terjadi hari ini.": "No diary yet. Write about something small that happened today.", "Belum ada foto. Unggah lukisan, foto, atau desainmu.": "No photos yet. Upload your paintings, photos, or designs.", "Belum tersinkron:": "Not synced:", "Bergabung dan mulai berbagi di ZPost.": "Join and start sharing on ZPost.", "Buat akun baru": "Create a new account", "Buat kata sandi baru untuk akunmu.": "Create a new password for your account.", "Catatan Baru": "New Note", "Catatan harianmu": "Your daily notes", "Coba kata atau nama lain.": "Try another word or name.", "Edit Catatan": "Edit Note", "Edit Sorotan": "Edit Highlight", "Email atau kata sandi salah.": "Wrong email or password.", "Email belum dikonfirmasi. Cek kotak masukmu.": "Email not confirmed. Check your inbox.", "Email ini sudah terdaftar. Coba masuk.": "This email is already registered. Try signing in.", "Format email tidak valid.": "Invalid email format.", "Foto atau video, tampil 24 jam": "Photo or video, visible for 24 hours", "Hanya pengikut yang disetujui bisa melihat postinganmu": "Only approved followers can see your posts", "Hapus dari buku sketsa?": "Delete from sketchbook?", "Hapus koleksi ini? Karyanya tetap ada.": "Delete this collection? The artworks will stay.", "Hapus postingan ini?": "Delete this post?", "Hapus story ini?": "Delete this story?", "Kata sandi baru": "New password", "Kata sandi belum bisa diubah. Coba lagi.": "Couldn't change the password. Try again.", "Keluar dari akun? Data di HP ini tetap ada.": "Sign out? Data on this phone will stay.", "Kirim tautan pemulihan": "Send recovery link", "Koleksi Baru": "New Collection", "Kritik di titik": "Critique at spot", "Masuk agar datamu tersimpan di akun": "Sign in to keep your data in your account", "Masuk untuk melanjutkan ke akunmu.": "Sign in to continue to your account.", "Masukkan alamat email yang valid.": "Enter a valid email address.", "Nama kamu": "Your name", "Nama lengkap": "Full name", "Nama pengguna harus 3–24 karakter: huruf kecil, angka, atau garis bawah.": "Username must be 3–24 characters: lowercase letters, numbers, or underscore.", "Nama pengguna sudah dipakai. Coba yang lain.": "Username is already taken. Try another.", "Pindai untuk melihat profilku di ZPost": "Scan to see my profile on ZPost", "Profil ZPost": "ZPost Profile", "Satu video, ukuran asli": "One video, original size", "Selamat datang kembali": "Welcome back", "Simpan kata sandi": "Save password", "Sorotan Baru": "New Highlight", "Story": "Story", "Tautan sudah tidak berlaku. Masuk, atau minta tautan baru.": "This link is no longer valid. Sign in, or request a new link.", "Tidak ada koneksi internet.": "No internet connection.", "Tidak ada koneksi internet. Profil tersimpan di HP.": "No internet connection. Profile saved on this phone.", "Ukuran dan Sudut": "Size and Corners", "karya dari HP ini belum ada di akunmu": "artworks from this phone aren't in your account yet", "karya dari HP ini ke akunmu?": "artworks from this phone to your account?", "komentar": "comments", "suka": "likes", "diary": "diary", "story": "story", "karya": "artworks", "pengikut  ·": "followers  ·", "postingan  ·": "posts  ·", "· Story": "· Story", "Untuk": "For", "Lihat detail": "View details", "Sudah punya akun? Masuk": "Already have an account? Sign in", "Belum punya akun? Daftar": "Don't have an account? Sign up", "Email atau nama pengguna": "Email or username", "Pulihkan kata sandi": "Reset password", "Lupa kata sandi": "Forgot password", "Masuk dengan akun": "Sign in with account", "Atau": "Or", "atau": "or", "dan": "and", "Gabung": "Join", "Selamat datang": "Welcome", "Selamat datang di ZPost": "Welcome to ZPost", "Ubah ke Private": "Change to Private", "Ubah ke Publik": "Change to Public", "Hilang sendiri setelah sehari": "Disappears after a day", "Lukisan, foto, desain": "Paintings, photos, designs", "Sen": "Mon", "Sel": "Tue", "Rab": "Wed", "Kam": "Thu", "Jum": "Fri", "Sab": "Sat", "Min": "Sun", "Anda": "You", "Batalkan repost": "Undo repost", "Buka DM": "Open DM", "Digital": "Digital", "Disematkan": "Pinned", "Aktif di perangkat ini": "Active on this device", "Akunmu tersambung": "Your account is connected", "Atur ulang kata sandi": "Reset password", "Kami akan mengirim tautan pemulihan ke emailmu.": "We'll send a recovery link to your email.", "Kata sandi minimal 8 karakter.": "Password must be at least 8 characters.", "Lanjut coret": "Keep doodling", "Masukkan kata sandi.": "Enter your password.", "Matikan": "Turn off", "Matikan suara": "Mute", "Nyalakan suara": "Unmute", "Memproses...": "Processing...", "Offline. Perubahan dikirim saat online.": "Offline. Changes will be sent when you're back online.", "Sembunyi": "Hide", "Siap": "Ready", "Sudut Video": "Video Corners", "Terlalu sering mencoba. Tunggu sebentar.": "Too many attempts. Please wait a moment.", "Tersinkron": "Synced", "Video melebihi batas 50 MB": "Video exceeds the 50 MB limit", "4–8 digit": "4–8 digits", "Sembunyikan balasan": "Hide replies", "Pesan dihapus": "Message deleted", "⏸ Jeda": "Pause", "Putar otomatis": "Autoplay", "mis. rani_art": "e.g. rani_art", "nama@contoh.com": "name@example.com", "Masukkan kata sandi": "Enter your password", "Ketuk bagian gambar untuk memberi masukan": "Tap part of the image to leave feedback", "Lihat balasan": "View replies", "Balas ": "Reply ", "Disukai Pemilik": "Liked by Owner", "Mode pameran": "Exhibition mode", "Pameran": "Exhibition", "Mode Pameran": "Exhibition Mode", "contoh": "example", "· contoh": "· example", "· 24 jam": "· 24 hours", "24 jam ✓": "24 hours", "hilang dalam 24 jam": "disappears in 24 hours", "Diary · Publik": "Diary · Public", "Video · Publik": "Video · Public", "Video · Private": "Video · Private", "publik": "public", "terkunci": "locked", "Komentar:": "Comments:", "Untuk:": "For:", "Membalas:": "Replying to:", "Watermark otomatis:": "Automatic watermark:", "Akunmu sekarang privat": "Your account is now private", "Akunmu sekarang publik": "Your account is now public"};
+const I18N_P=[["^(\\d+) menit$", "\\1 min"], ["^(\\d+) jam$", "\\1 h"], ["^(\\d+) hari$", "\\1 d"], ["^(\\d+) minggu$", "\\1 w"], ["^baru saja$", "just now"], ["^Kemarin$", "Yesterday"], ["^Hari ini$", "Today"], ["^(\\d+) hari berturut$", "\\1-day streak"], ["^(\\d+) hari berturut-turut$", "\\1-day streak"], ["^Komentar: Aktif$", "Comments: On"], ["^Komentar: Mati$", "Comments: Off"], ["^Untuk: Semua$", "For: Everyone"], ["^Untuk: Pengikut$", "For: Followers"], ["^Untuk: Teman$", "For: Friends"], ["^Watermark otomatis: Aktif$", "Automatic watermark: On"], ["^Watermark otomatis: Mati$", "Automatic watermark: Off"], ["^Label: Foto$", "Label: Photo"], ["^Kode: (.*)$", "Code: \\1"], ["^Atur kode$", "Set code"], ["^Atur kode akses$", "Set access code"], ["^Balas story (.*)$", "Reply to \\1's story"], ["^Membalas:? (.*)$", "Replying to \\1"], ["^Dilihat oleh (\\d+)$", "Seen by \\1"], ["^(\\d+) dilihat$", "\\1 views"], ["^(\\d+) suka$", "\\1 likes"], ["^(\\d+) komentar$", "\\1 comments"], ["^(\\d+) pengikut$", "\\1 followers"], ["^(\\d+) mengikuti$", "\\1 following"], ["^(\\d+) postingan$", "\\1 posts"], ["^Hari ini, (.*)$", "Today, \\1"], ["^Cari warna (.*)$", "Search color \\1"], ["^Warna (#.*)$", "Color \\1"], ["^Video · (.*)$", "Video · \\1"], ["^(\\d+) karya$", "\\1 artworks"], ["^(\\d+) story$", "\\1 stories"], ["^Kode salah.*$", "Wrong code"], ["^Terkunci · (.*)$", "Locked · \\1"], ["^(\\d+) permintaan$", "\\1 requests"], ["^(\\d+) permintaan mengikuti$", "\\1 follow requests"], ["^(\\d+) hari lalu$", "\\1 d ago"], ["^(\\d+) jam lalu$", "\\1 h ago"], ["^Mengikuti (\\d+)$", "Following \\1"], ["^(.*)Akun Tamu(.*)$", "\\1Guest\\2"], ["^(\\d+) orang menyukai$", "\\1 likes"], ["^Coba lagi sebentar\\.(.*)$", "Try again in a moment.\\1"], ["^(\\d+) orang$", "\\1 people"], ["^Ubah ke (.*)$", "Change to \\1"], ["^(\\d+) permintaan menunggu$", "\\1 pending requests"], ["^(\\d+) perubahan menunggu dikirim$", "\\1 changes waiting to send"], ["^(\\d+) orang menyukai$", "\\1 likes"], ["^(.*) hari berturut$", "\\1-day streak"], ["^(ZPost v[\\d.]+) — tahap uji$", "\\1 — beta"]].map(([a,b])=>[new RegExp(a),b.replace(/\\(\d)/g,'$$$1')]);
+
+const LANG=(()=>{ try{ return JSON.parse(localStorage.getItem('karya_app_v1')||'{}').settings?.lang||'en'; }catch(e){ return 'en'; } })();
+const I18N_MONTHS=LANG==='en'?["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const I18N_DAYS=LANG==='en'?["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]:['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const I18N_LOCALE=LANG==='en'?'en-US':'id-ID';
+function trSeg(t,deep){
+  if(I18N_D[t]) return I18N_D[t];
+  if(/^[a-z]/.test(t)){ const c=t[0].toUpperCase()+t.slice(1); if(I18N_D[c]) return I18N_D[c][0].toLowerCase()+I18N_D[c].slice(1); }
+  for(const [re,rp] of I18N_P){ if(re.test(t)) return t.replace(re,rp); }
+  if(!deep && / [•·] /.test(t)) return t.split(/( [•·] )/).map((x,i)=>i%2?x:trSeg(x,1)).join('');
+  return t;
+}
+function tr(str){
+  if(LANG!=='en'||typeof str!=='string'||!str) return str;
+  const t=str.trim(); if(!t) return str;
+  const r=trSeg(t); if(r===t) return str;
+  return str.slice(0,str.indexOf(t))+r+str.slice(str.indexOf(t)+t.length);
+}
+(function(){
+  if(LANG!=='en') return;
+  document.documentElement.lang='en';
+  const ATTR=['placeholder','aria-label','title','data-placeholder','alt'];
+  const skip=n=>{ const p=n.parentElement; return !p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[contenteditable="true"],.ugc'); };
+  function doNode(n){
+    if(n.nodeType===3){ if(skip(n)) return; const v=tr(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; return; }
+    if(n.nodeType!==1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+    for(const a of ATTR){ if(n.hasAttribute(a)){ const o=n.getAttribute(a), v=tr(o); if(v!==o) n.setAttribute(a,v); } }
+    for(let c=n.firstChild;c;c=c.nextSibling) doNode(c);
+  }
+  doNode(document.documentElement);
+  new MutationObserver(ms=>{ for(const m of ms){
+    if(m.type==='characterData') doNode(m.target);
+    else if(m.type==='attributes') doNode(m.target);
+    else m.addedNodes.forEach(doNode);
+  } }).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
+  const _al=window.alert.bind(window), _cf=window.confirm.bind(window), _pr=window.prompt.bind(window);
+  window.alert=m=>_al(tr(m)); window.confirm=m=>_cf(tr(m)); window.prompt=(m,d)=>_pr(tr(m),d);
+  document.title=tr(document.title);
+})();
+const IC={
+ flame:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>',
+ pen:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/></svg>',
+ x:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ play:'<svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M8 5v14l11-7z"/></svg>',
+ pause:'<svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+ heart:'<svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>'
+};
+
 const LS_KEY = 'karya_app_v1';
 const RATIO_LABEL = { original:'Asli', '210/297':'A4', '1/1':'1:1', '4/5':'4:5', '3/4':'3:4', '9/16':'9:16', '16/9':'16:9' };
 
@@ -1413,7 +1471,7 @@ function timeAgo(ts){
   if(s<3600)return Math.floor(s/60)+' menit';
   if(s<86400)return Math.floor(s/3600)+' jam';
   if(s<604800)return Math.floor(s/86400)+' hari';
-  return new Date(ts).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+  return new Date(ts).toLocaleDateString(I18N_LOCALE,{day:'numeric',month:'short'});
 }
 function expiresIn(ts){
   const ms = ts - Date.now();
@@ -1742,7 +1800,7 @@ function postHTML(p){
   const avatar = isMine ? state.user.avatar : (authorPic(p) || null);
   const expiring = p.expiresAt && p.expiresAt > Date.now();
   const forSale = p.forSale;
-  const typeBadge = p.type==='art' ? (isVideoPost(p)?'Video':'Foto') : 'Diary';
+  const typeBadge = p.label ? esc(p.label) : p.type==='art' ? (isVideoPost(p)?'Video':'Foto') : 'Diary';
   const reposted = state.reposts.some(r=>r.postId===p.id && r.byHandle===state.user.handle);
 
   return `<article class="post ${expiring?'expiring':''}" data-post-id="${p.id}">
@@ -1781,7 +1839,7 @@ function postHTML(p){
       ${likesHTML(p)}
       ${p.comments.length?`
         <div class="post-comments-preview">
-          ${[...p.comments].sort((a,b)=>!!b.pinned-!!a.pinned).slice(0,2).map(c=>`<div class="comment-line"><b>${esc(c.name)}</b>${esc(c.text||'📷 Foto')}</div>`).join('')}
+          ${[...p.comments].sort((a,b)=>!!b.pinned-!!a.pinned).slice(0,2).map(c=>`<div class="comment-line"><b>${esc(c.name)}</b>${esc(c.text||'Foto')}</div>`).join('')}
           ${p.comments.length>2?`<button class="comment-more" data-comment="${p.id}">Lihat semua ${commentTotal(p)} komentar</button>`:''}
         </div>`:''}
     `}
@@ -1845,8 +1903,8 @@ function renderProfile(){
 
   const streak = calcStreak();
   $('#streakSlot').innerHTML = streak>0
-    ? `<div class="streak-chip"><span class="flame">🔥</span>${streak} hari berturut</div>`
-    : `<div class="streak-chip is-zero"><span class="flame">✍️</span>Mulai streak hari ini</div>`;
+    ? `<div class="streak-chip"><span class="flame">${IC.flame}</span>${streak} hari berturut</div>`
+    : `<div class="streak-chip is-zero"><span class="flame">${IC.pen}</span>Mulai streak hari ini</div>`;
 
   const mine = state.posts.filter(p=>p.handle===u.handle && live(p));
   $('#statPosts').textContent = mine.length;
@@ -1883,7 +1941,7 @@ function renderDMList(){
   if(!state.dms.length){ list.innerHTML = `<div class="empty"><div class="empty-icon">${ICON.comment}</div><h4>Belum ada pesan</h4><p>Mulai obrolan dengan akun lain.</p></div>`; return; }
   list.innerHTML = state.dms.map(d=>{
     const last = d.messages[d.messages.length-1];
-    return `<div class="dm-item" data-open-dm="${d.id}">${avatarHTML(d.name,d.avatar,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(d.name)}</div><div class="dm-preview">${last?(last.img?'📷 Foto':esc(last.text)):'Belum ada pesan'}</div></div><div class="dm-meta"><div class="dm-time">${last?timeAgo(last.t):''}</div>${d.unread?`<div class="dm-unread">${d.unread}</div>`:''}</div></div>`;
+    return `<div class="dm-item" data-open-dm="${d.id}">${avatarHTML(d.name,d.avatar,'avatar-md')}<div class="dm-main"><div class="dm-name">${esc(d.name)}</div><div class="dm-preview">${last?(last.img?'Foto':esc(last.text)):'Belum ada pesan'}</div></div><div class="dm-meta"><div class="dm-time">${last?timeAgo(last.t):''}</div>${d.unread?`<div class="dm-unread">${d.unread}</div>`:''}</div></div>`;
   }).join('');
 }
 
@@ -1905,7 +1963,7 @@ function sendChat(){
 let calendarMonth = new Date(); calendarMonth.setDate(1);
 function renderCalendar(){
   const y=calendarMonth.getFullYear(), m=calendarMonth.getMonth();
-  $('#calMonth').textContent = calendarMonth.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  $('#calMonth').textContent = calendarMonth.toLocaleDateString(I18N_LOCALE,{month:'long',year:'numeric'});
   const firstDow=new Date(y,m,1).getDay(), daysInMonth=new Date(y,m+1,0).getDate(), daysInPrev=new Date(y,m,0).getDate();
   const today=new Date(); const isThisMonth = today.getFullYear()===y && today.getMonth()===m;
   const byDate={};
@@ -1927,14 +1985,14 @@ function renderCalendar(){
 function openDay(day){
   const y=calendarMonth.getFullYear(), m=calendarMonth.getMonth();
   const posts = state.posts.filter(p=>{ if(!live(p) || p.explore || (p.handle!==ME() && isLocked(p))) return false; const d=new Date(p.createdAt); return d.getFullYear()===y&&d.getMonth()===m&&d.getDate()===day; }).sort((a,b)=>b.createdAt-a.createdAt);
-  const ds = new Date(y,m,day).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+  const ds = new Date(y,m,day).toLocaleDateString(I18N_LOCALE,{weekday:'long',day:'numeric',month:'long'});
   if(!posts.length){ openSheet(ds, `<div class="empty"><div class="empty-icon">${ICON.comment}</div><h4>Tidak ada</h4><p>Tidak ada catatan di hari ini.</p></div>`); return; }
   openSheet(ds, `<div style="display:flex;flex-direction:column;gap:14px;padding:6px 0;">
     ${posts.map(p=>{
       const first = p.media && p.media[0];
       return `<div style="display:flex;flex-direction:column;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border);">
         ${first?`<div style="border-radius:10px;overflow:hidden;">${first.type==='video'?`<video src="${first.src}" controls playsinline style="width:100%;max-height:180px;"></video>`:`<img src="${first.src}" style="width:100%;max-height:180px;object-fit:cover;">`}</div>`:''}
-        <div style="font-size:13px;color:var(--text-2);font-weight:600;">${new Date(p.createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · ${p.type==='art'?'Karya':'Diary'}</div>
+        <div style="font-size:13px;color:var(--text-2);font-weight:600;">${new Date(p.createdAt).toLocaleTimeString(I18N_LOCALE,{hour:'2-digit',minute:'2-digit'})} · ${p.type==='art'?'Karya':'Diary'}</div>
         <div style="font-size:14px;line-height:1.5;">${sanitizeRich(p.text||'')}</div>
       </div>`;
     }).join('')}
@@ -2006,7 +2064,7 @@ let composeState = {
 };
 
 function resetCompose(){
-  composeState = { type:'diary', privacy:'public', code:'', media:[], ratio:'4/5', radius:22, forSale:false, price:'', buyNote:'', buyLink:'', expires24:false, isStory:false, kind:'', commentsOn:true, detail:null, seriesId:null, wm:state.settings.watermark!==false };
+  composeState = { type:'diary', privacy:'public', code:'', media:[], ratio:'4/5', radius:22, forSale:false, price:'', buyNote:'', buyLink:'', expires24:false, isStory:false, kind:'', commentsOn:true, detail:null, label:'', seriesId:null, wm:state.settings.watermark!==false };
   $('#composeArea').innerHTML='';
   $('#composeMediaPreview').innerHTML='';
   updateComposeUI();
@@ -2025,7 +2083,7 @@ function updateComposeUI(){
   $('#buyChip').classList.toggle('is-on', composeState.forSale);
   $('#buyLabel').textContent = composeState.forSale ? (composeState.price||'Jual') : 'Jual';
   $('#expireChip').classList.toggle('is-on', composeState.expires24);
-  $('#expireLabel').textContent = composeState.expires24?'24 jam ✓':'24 jam';
+  $('#expireLabel').textContent = composeState.expires24?'24 jam':'24 jam';
   const story=composeState.isStory;
   { const vid=composeState.kind==='video', show=!story&&(composeState.type==='art'||vid); $('#sizeChip').hidden=!show;
     const RL={0:'Tajam',10:'Sedang',22:'Bulat',40:'Penuh'}; $('#sizeLabel').textContent=(vid?'':(RATIO_LABEL[composeState.ratio]||'Asli')+' · ')+(RL[composeState.radius??22]||'Bulat'); }
@@ -2037,18 +2095,20 @@ function updateComposeUI(){
   const isArt=!story && composeState.type==='art';
   const isVid=composeState.kind==='video';
   $('#detailChip').hidden=!isArt; $('#wmChip').hidden=!isArt||isVid;
+  $('#labelChip').hidden=!isArt; $('#labelChip').classList.toggle('is-on',!!composeState.label); $('#labelChipLabel').textContent='Label: '+(composeState.label||(isVid?'Video':'Foto'));
+  if(isArt&&composeState.label&&!isVid) $('#typeLabel').textContent=composeState.label;
   if(isVid){ $('#typeChip').hidden=true; $('#composeMode').textContent='Video · '+(isPriv?'Private':'Publik'); }
   $('.compose-toolbar [data-act="pickMedia"]').hidden=isVid;
   $('.compose-toolbar [data-act="pickVideo"]').hidden=!isVid&&!story;
   $('#detailChip').classList.toggle('is-on',!!composeState.detail); $('#detailLabel').textContent=composeState.detail?.title||'Detail';
-  $('#wmChip').classList.toggle('is-on',composeState.wm); $('#wmLabel').textContent=composeState.wm?'Watermark ✓':'Tanpa watermark';
+  $('#wmChip').classList.toggle('is-on',composeState.wm); $('#wmLabel').textContent=composeState.wm?'Watermark':'Tanpa watermark';
   if(story) $('#composeMode').textContent='Story · 24 jam';
   $('#commentChipLabel').textContent='Komentar: '+(composeState.commentsOn!==false?'Aktif':'Mati');
   { const kind=story?'story':(composeState.kind==='video'?'video':composeState.kind==='day'?'day':composeState.type==='art'?'art':'diary');
     const v=$('#view-compose'); v.dataset.kind=kind;
     const ph={art:'Ceritakan karyamu...',video:'Tulis keterangan video...',story:'Tambahkan teks...',day:'Apa yang terjadi hari ini? (hilang dalam 24 jam)',diary:'Tulis ceritamu hari ini...'}[kind];
     $('#composeArea').dataset.placeholder=ph;
-    const now=new Date(), DN=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const now=new Date(), DN=I18N_DAYS;
     $('#cKindHead').innerHTML = kind==='story' ? 'Story · 24 jam' : (kind==='diary'||kind==='day') ? `<div class="c-date"><b>${now.getDate()} ${MONTHS[now.getMonth()]}</b><span>${DN[now.getDay()]}, ${now.getFullYear()}${kind==='day'?' · hilang dalam 24 jam':''}</span></div>` : '';
     const drop=$('#cDrop'), needs=(kind==='art'||kind==='video'||kind==='story')&&!composeState.media.length;
     drop.hidden=!needs;
@@ -2128,7 +2188,7 @@ function openBuyForm(post){
 function openRatioPicker(){
   const vid=composeState.kind==='video', ratios = vid?[]:['original','210/297','1/1','4/5','3/4','9/16','16/9'];
   openSheet(vid?'Sudut Video':'Ukuran dan Sudut', `<div class="action-list">
-    ${ratios.map(r=>`<button class="action-item" data-set-ratio="${r}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span>${RATIO_LABEL[r]}${composeState.ratio===r?' ✓':''}</span></button>`).join('')}
+    ${ratios.map(r=>`<button class="action-item" data-set-ratio="${r}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span>${RATIO_LABEL[r]}${composeState.ratio===r?' <svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</span></button>`).join('')}
   </div>
   <div class="pick-label" style="padding:10px 4px 6px;">Sudut gambar</div>
   <div class="theme-picker" style="padding:0 0 6px;">${[[0,'Tajam'],[10,'Sedang'],[22,'Bulat'],[40,'Penuh']].map(([v,l])=>`<button class="theme-opt ${(composeState.radius??22)===v?'is-active':''}" data-set-radius="${v}">${l}</button>`).join('')}</div>`);
@@ -2198,7 +2258,7 @@ async function publishPost(){
       type: composeState.type,
       text,
       media,
-      detail: composeState.type==='art'?composeState.detail:null, seriesId: composeState.type==='art'?composeState.seriesId:null,
+      label: composeState.type==='art'?(composeState.label||''):'', detail: composeState.type==='art'?composeState.detail:null, seriesId: composeState.type==='art'?composeState.seriesId:null,
       ratio: composeState.ratio, radius: composeState.radius,
       privacy: composeState.privacy,
       code: composeState.privacy==='private' ? composeState.code : '',
@@ -2260,7 +2320,7 @@ function commentHTML(c, root){
       <div class="comment-name">${esc(c.name)}${isCreator?'<span class="badge">Pembuat</span>':''}</div>
       ${c.text?`<div class="comment-text">${esc(c.text)}</div>`:''}
       ${c.img?`<div class="comment-img" data-zoom><img src="${c.img}" alt="Gambar komentar"></div>`:''}
-      ${c.ownerLiked&&p.handle===state.user.handle?'<div class="owner-like">❤️ Disukai Pemilik</div>':''}
+      ${c.ownerLiked&&p.handle===state.user.handle?'<div class="owner-like">${IC.heart} Disukai Pemilik</div>':''}
       ${c.pinned?`<div class="pin-label">${PIN_SVG} Disematkan</div>`:''}
       <div class="comment-meta">
         <span>${timeAgo(c.createdAt)}</span>
@@ -2301,7 +2361,7 @@ function openComments(postId){
   const html = `
     <div class="comment-list" id="commentList"></div>
     <div class="comment-footer">
-      <div class="reply-bar" id="replyBar" hidden><span id="replyName"></span><button class="sheet-close" id="replyCancel" aria-label="Batal balas">✕</button></div>
+      <div class="reply-bar" id="replyBar" hidden><span id="replyName"></span><button class="sheet-close" id="replyCancel" aria-label="Batal balas"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="img-preview" id="commentPreview" hidden><img alt=""><button class="btn btn-ghost btn-sm" id="commentImgRemove">Hapus gambar</button></div>
       <div class="emoji-row">${['❤️','😂','🔥','👏','😍','😮','😢','🙌'].map(x=>`<button data-emoji="${x}">${x}</button>`).join('')}</div>
       <div class="comment-input-row">
@@ -2571,6 +2631,7 @@ function renderSettings(){
   applyTheme(state.settings.theme);
   applyUI(state.settings.ui); applyFont(state.settings.font||'default');
   renderAccount();
+  $$('#langPicker [data-lang-opt]').forEach(b=>b.classList.toggle('is-active',b.dataset.langOpt===LANG));
   $('#wmSetting').textContent=state.settings.watermark!==false?'Aktif · Atur':'Mati · Atur';
   renderPush(); appSection(); renderPrivacy();
   { const b=$('#palBtn'); if(b) b.textContent=state.settings.paletteProfile!==false?'Tampil':'Sembunyi'; }
@@ -2645,7 +2706,7 @@ function handleUpload(file, forcedType){
 }
 
 document.addEventListener('click', (e)=>{
-  const t = e.target.closest('[data-font-opt],[data-set-radius],[data-pbg],[data-sp-go],[data-user],[data-go],[data-back],[data-act],[data-like],[data-comment],[data-share],[data-open-dm],[data-post-more],[data-code-submit],[data-open-post],[data-grid-tab],[data-gridmode],[data-theme-opt],[data-ui-opt],[data-zoom],[data-edit-buy],[data-fmt],[data-toggle-privacy],[data-delete-post],[data-copy-link],[data-cal-prev],[data-cal-next],[data-cal-day],[data-add-note],[data-note-id],[data-set-type],[data-set-ratio],[data-story-id],[data-add-story],[data-buy],[data-repost],[data-remove-media],[data-home-tab],[data-hl],[data-detail],[data-pal],[data-swatch],[data-crit],[data-series],[data-medium],[data-color],[data-tile-key],[data-sketch],[data-edit-detail]');
+  const t = e.target.closest('[data-font-opt],[data-set-radius],[data-pbg],[data-sp-go],[data-user],[data-go],[data-back],[data-act],[data-like],[data-comment],[data-share],[data-open-dm],[data-post-more],[data-code-submit],[data-open-post],[data-grid-tab],[data-gridmode],[data-lang-opt],[data-theme-opt],[data-ui-opt],[data-zoom],[data-edit-buy],[data-fmt],[data-toggle-privacy],[data-delete-post],[data-copy-link],[data-cal-prev],[data-cal-next],[data-cal-day],[data-add-note],[data-note-id],[data-set-type],[data-set-ratio],[data-story-id],[data-add-story],[data-buy],[data-repost],[data-remove-media],[data-home-tab],[data-hl],[data-detail],[data-pal],[data-swatch],[data-crit],[data-series],[data-medium],[data-color],[data-tile-key],[data-sketch],[data-edit-detail]');
   if(!t) return;
 
   if(t.dataset.go){ go(t.dataset.go); return; }
@@ -2662,6 +2723,7 @@ document.addEventListener('click', (e)=>{
   if(t.hasAttribute('data-cal-next')){ calendarMonth.setMonth(calendarMonth.getMonth()+1); renderCalendar(); return; }
   if(t.dataset.calDay){ openDay(parseInt(t.dataset.calDay,10)); return; }
   if(t.dataset.gridTab){ setGridTab(t); return; }
+  if(t.dataset.langOpt){ state.settings.lang=t.dataset.langOpt; save(); location.reload(); return; }
   if(t.dataset.gridmode){ state.settings.gridMode=t.dataset.gridmode; save(); renderProfile(); return; }
   if(t.dataset.user){ openUserProfile(t.dataset.user); return; }
   if(t.dataset.hl){ openHighlight(t.dataset.hl); return; }
@@ -2751,6 +2813,21 @@ $('#publishBtn').onclick = publishPost;
 $('#privacyChip').onclick = ()=>{ composeState.privacy = composeState.privacy==='public'?'private':'public'; if(composeState.privacy==='public')composeState.code=''; updateComposeUI(); };
 $('#codeChip').onclick = ()=> openSetCode({ current: composeState.code, onSave:(v)=>{ composeState.code=v; updateComposeUI(); } });
 $('#typeChip').onclick = openTypePicker;
+const LABEL_PRESETS=['Foto','Poster Design','Ilustrasi','Fotografi','BTS','Sketsa','Digital Art','Motion','Proses','Branding'];
+$('#labelChip').onclick=()=>{
+  const cur=composeState.label||'';
+  openSheet('Label postingan', `<div class="wm-sheet"><div style="font-size:12px;color:var(--text-2);margin-bottom:6px;">Tampil di samping namamu, menggantikan tulisan "Foto". Bisa juga untuk video.</div>
+    <div class="chips" id="lbPresets">${LABEL_PRESETS.map(n=>`<button data-l="${n}" class="${cur===n?'on':''}">${n}</button>`).join('')}</div>
+    <label>Label sendiri (maks 24 karakter)</label>
+    <input class="chat-input" id="lbText" maxlength="24" value="${esc(LABEL_PRESETS.includes(cur)?'':cur)}" placeholder="Contoh: Behind the Scenes">
+    <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn btn-ghost" style="flex:1" id="lbClear">Bawaan</button><button class="btn btn-primary" style="flex:1" id="lbSave">Simpan</button></div></div>`, body=>{
+    let pick=cur;
+    body.querySelector('#lbPresets').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; pick=b.dataset.l; body.querySelector('#lbText').value=''; body.querySelectorAll('#lbPresets button').forEach(x=>x.classList.toggle('on',x===b)); };
+    body.querySelector('#lbText').oninput=e=>{ pick=e.target.value.trim(); body.querySelectorAll('#lbPresets button').forEach(x=>x.classList.remove('on')); };
+    body.querySelector('#lbClear').onclick=()=>{ composeState.label=''; closeSheet(); updateComposeUI(); };
+    body.querySelector('#lbSave').onclick=()=>{ composeState.label=pick==='Foto'&&!composeState.kind?'':pick; closeSheet(); updateComposeUI(); };
+  });
+};
 $('#buyChip').onclick = ()=>{ if(composeState.forSale){ composeState.forSale=false; updateComposeUI(); } else openBuyForm(); };
 $('#expireChip').onclick = ()=>{ composeState.expires24=!composeState.expires24; updateComposeUI(); };
 $('#audChip').onclick = ()=>{ composeState.audience=AUD[(AUD.indexOf(composeState.audience||'public')+1)%3]; updateComposeUI(); };
@@ -4167,7 +4244,7 @@ return {QRCode:req("index"),Level:req("QRErrorCorrectLevel")};
 })();
 /* ===== v0.7: cari, buat, diary ===== */
 const ME = ()=>state.user.handle;
-const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const MONTHS=I18N_MONTHS;
 const isLocked = p => p.privacy==='private' && p.handle!==ME() && !unlockedPrivate.has(p.id);
 let searchQuery='';
 function renderFeed(){
@@ -4193,7 +4270,7 @@ function renderFeed(){
 function diaryHTML(p){
   const d=new Date(p.createdAt);
   return `<div class="diary-paper">
-    <div class="dp-date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}<br>${d.getFullYear()}</span><em>${d.toLocaleDateString('id-ID',{weekday:'long'})}<br>${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</em></div>
+    <div class="dp-date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}<br>${d.getFullYear()}</span><em>${d.toLocaleDateString(I18N_LOCALE,{weekday:'long'})}<br>${d.toLocaleTimeString(I18N_LOCALE,{hour:'2-digit',minute:'2-digit'})}</em></div>
     ${p.text?`<div class="dp-text">${sanitizeRich(p.text)}</div>`:''}
   </div>`;
 }
@@ -4210,7 +4287,7 @@ function gridTileHTML(p){
   else if(diary) inner=`<div class="grid-diary"><b>${d.getDate()}</b><i>${MONTHS[d.getMonth()]} ${d.getFullYear()}</i><p>${esc(stripHtml(p.text||''))}</p></div>`;
   else inner=`<div class="grid-text">${esc(stripHtml(p.text||'—'))}</div>`;
   const tr=first&&!diary?tileRatio(p):'4/5';
-  return `<div class="grid-item ${multi?'multi':''}" data-open-post="${p.id}" style="--tr:${tr};--pr:${p.radius??14}px">${inner}${p.privacy==='private'?`<div class="lock-tag">${ICON.lock}</div>`:''}${!isLocked(p)&&first?.type==='video'?'<div class="vid-tag">▶</div>':''}${multi?`<div class="mini-dots">${imgs.slice(0,4).map(()=>'<span></span>').join('')}</div>`:''}</div>`;
+  return `<div class="grid-item ${multi?'multi':''}" data-open-post="${p.id}" style="--tr:${tr};--pr:${p.radius??14}px">${inner}${p.privacy==='private'?`<div class="lock-tag">${ICON.lock}</div>`:''}${!isLocked(p)&&first?.type==='video'?'<div class="vid-tag">${IC.play}</div>':''}${multi?`<div class="mini-dots">${imgs.slice(0,4).map(()=>'<span></span>').join('')}</div>`:''}</div>`;
 }
 
 const SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -4562,7 +4639,7 @@ function seed(){ state.highlights ||= []; }
 /* ===== pesan: perbesar, reaksi, balas, stiker ===== */
 let chatReply=null;
 const curDM=()=>state.dms.find(x=>x.id===currentDmId);
-const msgSnippet=m=>m.img?'📷 Foto':m.text;
+const msgSnippet=m=>m.img?'Foto':m.text;
 function msgBodyHTML(m){
   return `<div class="msg-wrap" data-mid="${m.id}">${m.img?`<div class="bubble-img"><img src="${m.img}" alt="Foto" draggable="false"></div>`:`<div class="bubble">${esc(m.text)}</div>`}${(m.stickers||[]).map((s,i)=>`<span class="sticker" data-st="${i}" style="left:${s.x}%;top:${s.y}%">${s.e}</span>`).join('')}</div>`;
 }
@@ -4811,7 +4888,7 @@ function renderSignature(){
 function renderSeries(){
   const el=$('#seriesBox'); if(!el) return;
   const art=myArt();
-  el.innerHTML=art.length?`<div class="sect-head">Koleksi<button data-act="exhibitAll">▶ Mode pameran</button></div>
+  el.innerHTML=art.length?`<div class="sect-head">Koleksi<button data-act="exhibitAll">${IC.play} Mode pameran</button></div>
     <div class="series-row">${state.series.map(x=>{ const list=art.filter(p=>p.seriesId===x.id), c=list.map(artImage).find(Boolean);
       return `<button class="series-card" data-series="${x.id}"><div class="series-cover">${c?`<img src="${c.src}" alt="">`:'—'}</div>${esc(x.title)}<small>${list.length} karya</small></button>`; }).join('')}
       <button class="series-card" data-act="newSeries"><div class="series-cover">+</div>Baru<small>buat koleksi</small></button></div>`:'';
@@ -4820,7 +4897,7 @@ function openSeries(id){
   const s=state.series.find(x=>x.id===id); if(!s) return;
   const list=myArt().filter(p=>p.seriesId===id);
   openSheet(s.title, `<div class="pick-grid">${list.map(p=>{ const c=artImage(p); return `<button class="pick-tile" style="aspect-ratio:4/5" data-open="${p.id}">${c?`<img src="${c.src}" alt="">`:isVideoPost(p)?(p.media[0].poster?`<img src="${p.media[0].poster}" alt="">`:`<video src="${p.media[0].src}#t=0.3" muted preload="metadata"></video>`):'—'}</button>`; }).join('')||'<div style="grid-column:1/-1;text-align:center;color:var(--text-2);padding:16px;">Belum ada karya di sini.</div>'}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-primary" style="flex:1;" id="srShow">▶ Pameran</button><button class="btn btn-ghost" style="flex:1;" id="srPick">Atur isi</button><button class="btn btn-ghost" id="srDel">Hapus</button></div>`, body=>{
+    <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-primary" style="flex:1;" id="srShow">${IC.play} Pameran</button><button class="btn btn-ghost" style="flex:1;" id="srPick">Atur isi</button><button class="btn btn-ghost" id="srDel">Hapus</button></div>`, body=>{
     body.querySelector('.pick-grid').onclick=e=>{ const t=e.target.closest('[data-open]'); if(t) openDetail({id:t.dataset.open}); };
     body.querySelector('#srShow').onclick=()=>{ const items=exhibitItems(list); if(!items.length) return toast('Koleksi masih kosong'); closeSheet(); openExhibit(items); };
     body.querySelector('#srPick').onclick=()=>openSeriesEditor(s);
@@ -4848,7 +4925,7 @@ function openExhibit(items,auto=true){
   closeExhibit();
   const el=document.createElement('div'); el.className='exhibit';
   el.innerHTML=`<div class="ex-track">${items.map(i=>`<div class="ex-slide"><img src="${i.src}" alt="" draggable="false"></div>`).join('')}</div>
-    <div class="ex-ui"><div class="ex-count"></div><button class="ex-close" aria-label="Tutup">✕</button><div class="ex-label"></div></div>`;
+    <div class="ex-ui"><div class="ex-count"></div><button class="ex-close" aria-label="Tutup">${IC.x}</button><div class="ex-label"></div></div>`;
   document.body.appendChild(el);
   const track=el.querySelector('.ex-track');
   exhibit={el,idx:0,auto:auto&&items.length>1,timer:null};
@@ -4856,7 +4933,7 @@ function openExhibit(items,auto=true){
     const it=items[exhibit.idx];
     track.style.transform=`translateX(${-exhibit.idx*100}%)`;
     el.querySelector('.ex-count').textContent=items.length>1?`${exhibit.idx+1} / ${items.length}`:'';
-    el.querySelector('.ex-label').innerHTML=`<b>${esc(it.title)}</b><span>${esc(it.sub||'')}</span>${items.length>1?`<br><button data-ex="auto">${exhibit.auto?'⏸ Jeda':'▶ Putar otomatis'}</button>`:''}`;
+    el.querySelector('.ex-label').innerHTML=`<b>${esc(it.title)}</b><span>${esc(it.sub||'')}</span>${items.length>1?`<br><button data-ex="auto">${exhibit.auto?IC.pause+' Jeda':IC.play+' Putar otomatis'}</button>`:''}`;
     clearTimeout(exhibit.timer);
     if(exhibit.auto) exhibit.timer=setTimeout(()=>{ exhibit.idx=(exhibit.idx+1)%items.length; paint(); },6000);
   };
@@ -5436,7 +5513,7 @@ const sigPost=p=>JSON.stringify([p.text,p.detail,p.seriesId,p.privacy,p.privacy=
 const iso=t=>new Date(t).toISOString();
 function postRow(p,media){
   return {id:p.id,author_id:session.uid,type:p.type,body:p.text||'',media,ratio:p.ratio||'4/5',radius:p.radius??null,privacy:p.privacy,for_sale:!!p.forSale,price:p.price||null,
-    buy_note:p.buyNote||null,buy_link:p.buyLink||null,detail:p.detail||null,series_id:isUuid(p.seriesId)?p.seriesId:null,palette:p.palette||null,
+    buy_note:p.buyNote||null,buy_link:p.buyLink||null,detail:(p.detail||p.label)?{...(p.detail||{}),...(p.label?{label:p.label}:{})}:null,series_id:isUuid(p.seriesId)?p.seriesId:null,palette:p.palette||null,
     critique_on:p.critiqueOn!==false,expires_at:p.expiresAt?iso(p.expiresAt):null,created_at:iso(p.createdAt)};
 }
 async function uploadMediaList(list){
@@ -5514,7 +5591,7 @@ function scheduleSync(){ if(!session) return; clearTimeout(syncTimer); syncTimer
 function fromRow(r,old,liked){
   const pr=r.profiles||{};
   return {...(old||{}),id:r.id,cloud:true,author:pr.name||'—',handle:'@'+pr.handle,authorAvatar:pr.avatar_url||null,type:r.type,text:r.body||'',media:r.media||[],
-    ratio:r.ratio,radius:r.radius??undefined,privacy:r.privacy,code:old?.code||'',forSale:r.for_sale,price:r.price||'',buyNote:r.buy_note||'',buyLink:r.buy_link||'',detail:r.detail||null,
+    ratio:r.ratio,radius:r.radius??undefined,privacy:r.privacy,code:old?.code||'',forSale:r.for_sale,price:r.price||'',buyNote:r.buy_note||'',buyLink:r.buy_link||'',detail:r.detail||null,label:r.detail?.label||'',
     seriesId:r.series_id||null,palette:r.palette||undefined,critiqueOn:r.critique_on,createdAt:+new Date(r.created_at),
     expiresAt:r.expires_at?+new Date(r.expires_at):undefined,likes:r.likes?.[0]?.count||0,liked,comments:old?.comments||[],likedBy:old?.likedBy||[]};
 }
