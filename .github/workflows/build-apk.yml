@@ -6,7 +6,7 @@ on:
       app_url:
         description: "Alamat ZPost di GitHub Pages (harus bisa dibuka di Chrome)"
         required: true
-        default: "https://ziiworks.github.io/portofolio-/"
+        default: "https://ziiworks.github.io/ZPost/"
 
 permissions:
   contents: write

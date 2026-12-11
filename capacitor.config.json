@@ -3,7 +3,7 @@
   "appName": "ZPost",
   "webDir": "www",
   "server": {
-    "url": "https://ziiworks.github.io/portofolio-/",
+    "url": "https://ziiworks.github.io/ZPost/",
     "androidScheme": "https"
   },
   "android": {
