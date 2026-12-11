@@ -6193,11 +6193,15 @@ const apkPush=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.P
 const FCM_KEY='zpost_fcm';
 const pushOK=()=>isApk()?!!apkPush():(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
 /* APK: ambil token Firebase dan simpan di server supaya notifikasi bisa dikirim */
-function apkToken(P){ return new Promise((ok,no)=>{
-  const t=setTimeout(()=>no(new Error('timeout')),15000);
-  P.addListener('registration',r=>{ clearTimeout(t); ok(r.value); });
-  P.addListener('registrationError',e=>{ clearTimeout(t); no(new Error(e&&e.error||'reg')); });
-  P.register();
+function apkToken(P,note){ return new Promise(async(ok,no)=>{
+  const n=note||(()=>{});
+  const t=setTimeout(()=>no(new Error('timeout, online='+navigator.onLine)),30000);
+  try{
+    n('listener'); await P.addListener('registration',r=>{ clearTimeout(t); ok(r.value); });
+    await P.addListener('registrationError',e=>{ clearTimeout(t); no(new Error('fcm: '+((e&&e.error)||'reg'))); });
+    n('register'); await P.register();
+    n('menunggu-token');
+  }catch(e){ clearTimeout(t); no(new Error('plugin: '+String((e&&e.message)||e))); }
 }); }
 async function apkSaveToken(tok){
   if(!session||!tok) return;
@@ -6230,7 +6234,7 @@ async function togglePush(){
       let perm=(await P.checkPermissions()).receive;
       if(perm!=='granted') perm=(await P.requestPermissions()).receive;
       if(perm!=='granted'){ toast('Izin notifikasi tidak diberikan'); return renderPush(); }
-      step='token'; const tok=await apkToken(P);
+      step='token'; const tok=await apkToken(P,x=>{step=x;});
       step='simpan'; await apkSaveToken(tok);
       toast('Notifikasi aktif');
     }catch(e){ toast('Gagal mengaktifkan notifikasi ['+step+']: '+String((e&&(e.message||e.error))||e).slice(0,140)); }
