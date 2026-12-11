@@ -6182,6 +6182,13 @@ async function openRequests(){
 
 /* ===== notifikasi push ===== */
 const isApk=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+/* Di dalam APK halaman ini dimuat dari web, jadi penghubung Capacitor (JS) harus dimuat sendiri */
+function loadCapCore(cb){
+  const has=()=>!!(window.Capacitor&&window.Capacitor.Plugins&&typeof window.Capacitor.registerPlugin==='function');
+  if(has()||!window.androidBridge){ cb&&cb(); return; }
+  const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@capacitor/core@8.3.2/dist/capacitor.js';
+  s.onload=()=>cb&&cb(); s.onerror=()=>cb&&cb(); document.head.appendChild(s);
+}
 const apkPush=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
 const FCM_KEY='zpost_fcm';
 const pushOK=()=>isApk()?!!apkPush():(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
@@ -6219,7 +6226,7 @@ async function togglePush(){
     let step='izin';
     try{
       if(await apkPushOn()){ await apkPushOff(); toast('Notifikasi dimatikan'); return renderPush(); }
-      const P=apkPush();
+      const P=apkPush(); if(!P) throw new Error('plugin notifikasi tidak ditemukan di APK');
       let perm=(await P.checkPermissions()).receive;
       if(perm!=='granted') perm=(await P.requestPermissions()).receive;
       if(perm!=='granted'){ toast('Izin notifikasi tidak diberikan'); return renderPush(); }
@@ -6261,7 +6268,11 @@ document.addEventListener('click',async e=>{
   try{ await window.Capacitor.Plugins.ZPostBars.setIcon({name:b.dataset.iconOpt}); toast('Ikon diganti'); }catch{ toast('Gagal mengganti ikon'); }
   apkIconRefresh();
 });
-if(isApk()){ setTimeout(apkIconRefresh,800); setTimeout(apkPushSync,4000); [300,1200,3000].forEach(t=>setTimeout(()=>applyBars(document.documentElement.getAttribute('data-theme')),t)); }
+loadCapCore(()=>{ if(!isApk()) return;
+  setTimeout(apkIconRefresh,300); setTimeout(apkPushSync,3000);
+  [100,1200,3000].forEach(t=>setTimeout(()=>applyBars(document.documentElement.getAttribute('data-theme')),t));
+  try{ renderPush(); }catch{}
+});
 (async()=>{
   const q=new URLSearchParams(location.search), u=q.get('u'), pid=q.get('p');
   if(!u&&!pid) return;
