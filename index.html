@@ -1514,6 +1514,16 @@ function sanitizeRich(html=''){
   })(tpl);
   return tpl.innerHTML;
 }
+/* APK: warna bilah status/navigasi + warna ikonnya ikut tema */
+const BAR_COLOR={light:'#F2F2F4',dark:'#141417',black:'#000000'};
+function applyBars(actual){
+  try{
+    const C=window.Capacitor; if(!(C&&C.isNativePlatform&&C.isNativePlatform())||!C.Plugins) return;
+    const c=BAR_COLOR[actual]||'#F2F2F4', light=actual==='light';
+    if(C.Plugins.ZPostBars) C.Plugins.ZPostBars.setBars({color:c,light}).catch(()=>{});
+    if(C.Plugins.SystemBars) C.Plugins.SystemBars.setStyle({style:light?'LIGHT':'DARK'}).catch?.(()=>{});
+  }catch{}
+}
 function applyTheme(mode){
   const root=document.documentElement;
   let actual=mode;
@@ -1521,7 +1531,7 @@ function applyTheme(mode){
   root.setAttribute('data-theme', actual);
   $('#themeColor').setAttribute('content', {light:'#F2F2F4',dark:'#141417',black:'#000000'}[actual]);
   $$('[data-theme-opt]').forEach(b=>b.classList.toggle('is-active', b.dataset.themeOpt===mode));
-  try{ const C=window.Capacitor; if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.SystemBars) C.Plugins.SystemBars.setStyle({style:actual==='light'?'LIGHT':'DARK'}); }catch{}   // ikon bilah status ikut tema (APK)
+  applyBars(actual);
   state.settings.theme=mode; save();
 }
 const FONTS={default:'"Helvetica Neue",Helvetica,"Segoe UI",Roboto,Arial,sans-serif',poppins:'Poppins,"Helvetica Neue",sans-serif',helvetica:'"Helvetica Neue",Helvetica,Arial,sans-serif',ios:'-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",sans-serif',noteworthy:'Noteworthy,"Marker Felt","Patrick Hand","Comic Sans MS",cursive',space:'"Space Grotesk","Helvetica Neue",sans-serif',system:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'};
@@ -6231,7 +6241,7 @@ navigator.storage?.persist?.();   // minta browser tidak menghapus data karya
 
 seed();
 hydrateVideos(); fixPosters(); initAuth();
-if(isApk()) setTimeout(apkPushSync,4000);
+if(isApk()){ setTimeout(apkPushSync,4000); [300,1200,3000].forEach(t=>setTimeout(()=>applyBars(document.documentElement.getAttribute('data-theme')),t)); }
 (async()=>{
   const q=new URLSearchParams(location.search), u=q.get('u'), pid=q.get('p');
   if(!u&&!pid) return;

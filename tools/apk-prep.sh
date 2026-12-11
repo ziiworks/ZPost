@@ -43,4 +43,10 @@ fi
 if ! grep -q "POST_NOTIFICATIONS" "$MAN"; then
   sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' "$MAN"
 fi
+
+# 5) Kontrol warna bilah status/navigasi (mengikuti tema ZPost)
+JAVA=android/app/src/main/java/com/zstudio/zpost
+mkdir -p "$JAVA"
+cp android-config/MainActivity.java "$JAVA/MainActivity.java"
+cp android-config/ZPostBarsPlugin.java "$JAVA/ZPostBarsPlugin.java"
 echo "apk-prep selesai"
