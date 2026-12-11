@@ -1,6 +1,8 @@
 package com.zstudio.zpost;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
@@ -52,5 +54,43 @@ public class ZPostBarsPlugin extends Plugin {
                 }
             }
         });
+    }
+
+    /** Ganti ikon di layar utama: name = "dark" atau "light". */
+    @PluginMethod
+    public void setIcon(final PluginCall call) {
+        String name = call.getString("name", "dark");
+        try {
+            Activity act = getActivity();
+            PackageManager pm = act.getPackageManager();
+            String pkg = act.getPackageName();
+            ComponentName dark = new ComponentName(pkg, "com.zstudio.zpost.IconDark");
+            ComponentName light = new ComponentName(pkg, "com.zstudio.zpost.IconLight");
+            boolean wantLight = "light".equals(name);
+            ComponentName on = wantLight ? light : dark;
+            ComponentName off = wantLight ? dark : light;
+            // nyalakan yang baru dulu, baru matikan yang lama, supaya selalu ada satu ikon
+            pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(off, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Ikon yang sedang aktif: {"name": "dark" | "light"}. */
+    @PluginMethod
+    public void getIcon(final PluginCall call) {
+        try {
+            Activity act = getActivity();
+            PackageManager pm = act.getPackageManager();
+            ComponentName light = new ComponentName(act.getPackageName(), "com.zstudio.zpost.IconLight");
+            int st = pm.getComponentEnabledSetting(light);
+            com.getcapacitor.JSObject r = new com.getcapacitor.JSObject();
+            r.put("name", st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ? "light" : "dark");
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
     }
 }
