@@ -1,0 +1,17 @@
+{
+  "appId": "com.zstudio.zpost",
+  "appName": "ZPost",
+  "webDir": "www",
+  "server": {
+    "url": "https://ziiworks.github.io/portofolio-/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#141416"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

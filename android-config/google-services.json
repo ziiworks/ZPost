@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "56115845249",
+    "project_id": "zpost-62407",
+    "storage_bucket": "zpost-62407.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56115845249:android:9eb6255af167318a635580",
+        "android_client_info": {
+          "package_name": "com.zstudio.zpost"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLa4_B1_Y7coiR3l6BLQuO0RR6apJZYXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

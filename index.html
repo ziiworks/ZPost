@@ -1299,7 +1299,7 @@ img,video,canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
       <div class="settings-group">
         <div class="settings-row">
           <div class="row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg></div>
-          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.24 — tahap uji</div></div>
+          <div class="row-main"><div class="row-title">Versi</div><div class="row-sub">ZPost v0.25 — tahap uji</div></div>
         </div>
       </div>
       </div>
@@ -5426,6 +5426,7 @@ async function afterLogin(){
 }
 async function signOut(){
   if(!confirm('Keluar dari akun? Data di HP ini tetap ada.')) return;
+  if(isApk()) await apkPushOff();
   try{ await sbFetch('/auth/v1/logout',{method:'POST'}); }catch{}
   state.posts=state.posts.filter(p=>!p.cloud); state.reposts=state.reposts.filter(r=>!r.cloud&&state.posts.some(p=>p.id===r.postId));
   state.series=state.series.filter(x=>!known.series.has(x.id)); state.dms=[]; resetSyncState();
@@ -6162,13 +6163,32 @@ async function openRequests(){
 }
 
 /* ===== notifikasi push ===== */
-const pushOK=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const isApk=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const apkPush=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+const FCM_KEY='zpost_fcm';
+const pushOK=()=>isApk()?!!apkPush():(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
+/* APK: ambil token Firebase dan simpan di server supaya notifikasi bisa dikirim */
+function apkToken(P){ return new Promise((ok,no)=>{
+  const t=setTimeout(()=>no(new Error('timeout')),15000);
+  P.addListener('registration',r=>{ clearTimeout(t); ok(r.value); });
+  P.addListener('registrationError',e=>{ clearTimeout(t); no(new Error(e&&e.error||'reg')); });
+  P.register();
+}); }
+async function apkSaveToken(tok){
+  if(!session||!tok) return;
+  await sbRest('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({endpoint:'fcm:'+tok,p256dh:'fcm',auth:'fcm',user_id:session.uid})});
+  try{ localStorage.setItem(FCM_KEY,tok); }catch{}
+}
+async function apkPushOn(){ try{ const P=apkPush(); return !!P && !!localStorage.getItem(FCM_KEY) && (await P.checkPermissions()).receive==='granted'; }catch{ return false; } }
+async function apkPushSync(){ try{ if(!isApk()||!session||!localStorage.getItem(FCM_KEY)) return; const P=apkPush(); if((await P.checkPermissions()).receive!=='granted') return; await apkSaveToken(await apkToken(P)); }catch{} }
+async function apkPushOff(){ try{ const t=localStorage.getItem(FCM_KEY); if(t) await sbRest('push_subs?endpoint=eq.'+encodeURIComponent('fcm:'+t),{method:'DELETE'}).catch(()=>{}); localStorage.removeItem(FCM_KEY); }catch{} }
 const b64u=s=>{ const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
 async function pushSub(){ try{ const reg=await navigator.serviceWorker.getRegistration(); return reg?await reg.pushManager.getSubscription():null; }catch{ return null; } }
 async function renderPush(){
   const b=$('#pushBtn'), sub=$('#pushSub'); if(!b) return;
   if(!pushOK()){ b.hidden=true; sub.textContent='Browser ini belum mendukung notifikasi. Di iPhone, pasang ZPost ke layar utama dulu.'; return; }
   b.hidden=false;
+  if(isApk()){ const on=await apkPushOn(); b.hidden=false; b.textContent=on?'Matikan':'Aktifkan'; sub.textContent=on?'Aktif di perangkat ini':'Suka, repost, pengikut, dan pesan'; return; }
   if(Notification.permission==='denied'){ b.hidden=true; sub.textContent='Diblokir. Aktifkan lewat pengaturan browser.'; return; }
   const on=!!(await pushSub())&&Notification.permission==='granted';
   b.textContent=on?'Matikan':'Aktifkan'; sub.textContent=on?'Aktif di perangkat ini':'Suka, repost, pengikut, dan pesan';
@@ -6176,6 +6196,18 @@ async function renderPush(){
 async function togglePush(){
   if(!session){ toast('Masuk dulu untuk mengaktifkan notifikasi'); openAuth(); return; }
   if(!pushOK()) return;
+  if(isApk()){
+    try{
+      if(await apkPushOn()){ await apkPushOff(); toast('Notifikasi dimatikan'); return renderPush(); }
+      const P=apkPush();
+      let perm=(await P.checkPermissions()).receive;
+      if(perm!=='granted') perm=(await P.requestPermissions()).receive;
+      if(perm!=='granted'){ toast('Izin notifikasi tidak diberikan'); return renderPush(); }
+      await apkSaveToken(await apkToken(P));
+      toast('Notifikasi aktif');
+    }catch(e){ toast('Gagal mengaktifkan notifikasi'); }
+    return renderPush();
+  }
   try{
     const reg=await navigator.serviceWorker.ready, cur=await reg.pushManager.getSubscription();
     if(cur){ await sbRest('push_subs?endpoint=eq.'+encodeURIComponent(cur.endpoint),{method:'DELETE'}).catch(()=>{}); await cur.unsubscribe(); toast('Notifikasi dimatikan'); return renderPush(); }
@@ -6198,6 +6230,7 @@ navigator.storage?.persist?.();   // minta browser tidak menghapus data karya
 
 seed();
 hydrateVideos(); fixPosters(); initAuth();
+if(isApk()) setTimeout(apkPushSync,4000);
 (async()=>{
   const q=new URLSearchParams(location.search), u=q.get('u'), pid=q.get('p');
   if(!u&&!pid) return;
