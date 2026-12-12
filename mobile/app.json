@@ -9,11 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-blank.png",
+      "image": "./assets/splash-first.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#000000",
       "dark": {
-        "image": "./assets/splash-blank.png",
+        "image": "./assets/splash-first.png",
         "backgroundColor": "#000000"
       }
     },
