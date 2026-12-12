@@ -1,5 +1,5 @@
-import { rest, getSession, uploadFile } from './api';
-import { uuid, escapeHtml } from './util';
+import { rest, sb, getSession, uploadFile } from './api';
+import { uuid, escapeHtml, isUuid } from './util';
 
 const PAGE = 20;
 
@@ -99,4 +99,38 @@ export async function createArtPost({ assets, text }) {
   };
   await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
   return row.id;
+}
+
+export async function fetchFollowerCount(uid) {
+  try {
+    const r = await sb(`/rest/v1/follows?followee_id=eq.${uid}&status=eq.accepted&select=follower_id`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
+    const n = +(r.headers.get('content-range') || '').split('/')[1];
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function fetchReposts(uid) {
+  const rows = await rest(`reposts?select=post_id&user_id=eq.${uid}&order=created_at.desc&limit=100`);
+  const ids = (rows || []).map((r) => r.post_id).filter(isUuid);
+  if (!ids.length) return [];
+  const posts = await rest(`posts?select=*&id=in.(${ids.join(',')})`);
+  return decorate(posts || []);
+}
+
+export async function updateProfile(uid, fields) {
+  await rest(`profiles?id=eq.${uid}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fields) });
+}
+
+export function calcStreak(posts) {
+  const key = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const dates = new Set(posts.map((p) => key(new Date(p.createdAt))));
+  if (!dates.size) return 0;
+  let n = 0;
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  if (!dates.has(key(day))) day.setDate(day.getDate() - 1);
+  while (dates.has(key(day))) { n++; day.setDate(day.getDate() - 1); }
+  return n;
 }

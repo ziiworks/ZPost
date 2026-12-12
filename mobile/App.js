@@ -11,11 +11,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from './src/auth';
-import { useTheme } from './src/theme';
+import { useTheme, ThemeProvider } from './src/theme';
 import TabBar from './src/components/TabBar';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
+import EditProfileScreen from './src/screens/EditProfileScreen';
 import ComposeScreen from './src/screens/ComposeScreen';
 import Splash from './src/components/Splash';
 import Placeholder from './src/screens/Placeholder';
@@ -45,7 +47,7 @@ function Root() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator color={t.sub} /></View>;
   if (!session) return <AuthScreen />;
   const navTheme = {
-    dark: t.name === 'black',
+    dark: t.name !== 'light',
     colors: { primary: t.accent, background: t.bg, card: t.card, text: t.text, border: t.line, notification: t.danger },
     fonts: {
       regular: { fontFamily: 'sans-serif', fontWeight: '400' },
@@ -58,25 +60,35 @@ function Root() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
 
-export default function App() {
+function Inner() {
   const t = useTheme();
   const [splash, setSplash] = useState(true);
   useEffect(() => { SystemUI.setBackgroundColorAsync(t.bg).catch(() => {}); }, [t.bg]);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <SafeAreaProvider>
-        <StatusBar style={t.name === 'black' ? 'light' : 'dark'} translucent />
+        <StatusBar style={t.name === 'light' ? 'dark' : 'light'} translucent />
         <AuthProvider>
           <Root />
           {splash ? <Splash onDone={() => setSplash(false)} /> : null}
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <Inner />
+    </ThemeProvider>
   );
 }

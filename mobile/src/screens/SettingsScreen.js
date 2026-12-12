@@ -1,0 +1,53 @@
+import React from 'react';
+import { View, Text, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme, useThemePref } from '../theme';
+import { useAuth } from '../auth';
+import Segmented from '../components/Segmented';
+
+export default function SettingsScreen({ navigation }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const [pref, setPref] = useThemePref();
+  const { signOut, profile } = useAuth();
+  const Row = ({ icon, label, onPress, color }) => (
+    <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: t.line }]}>
+      <Ionicons name={icon} size={21} color={color || t.text} />
+      <Text style={{ color: color || t.text, fontSize: 15.5, fontWeight: '600', marginLeft: 14, flex: 1 }}>{label}</Text>
+      <Ionicons name="chevron-forward" size={18} color={t.text3} />
+    </Pressable>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+      <View style={styles.bar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="chevron-back" size={22} color={t.text} />
+          <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Back</Text>
+        </Pressable>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', position: 'absolute', left: 0, right: 0, textAlign: 'center', zIndex: -1 }}>Settings</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <Text style={[styles.h, { color: t.sub }]}>COLOR THEME</Text>
+        <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['black', 'Black']]} value={pref} onChange={setPref} />
+        <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>ACCOUNT</Text>
+        <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
+          <Row icon="person-outline" label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
+          <Row
+            icon="log-out-outline"
+            label={'Sign out' + (profile && profile.handle ? ' (@' + profile.handle + ')' : '')}
+            color={t.danger}
+            onPress={() => Alert.alert('Sign out?', '', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: signOut }])}
+          />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
+  h: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
+  group: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 54, borderBottomWidth: StyleSheet.hairlineWidth },
+});

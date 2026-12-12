@@ -1,0 +1,77 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../theme';
+import { useAuth } from '../auth';
+import Avatar from '../components/Avatar';
+import { updateProfile } from '../posts';
+import { uploadFile } from '../api';
+
+export default function EditProfileScreen({ navigation }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { uid, profile, refreshProfile } = useAuth();
+  const [name, setName] = useState((profile && profile.name) || '');
+  const [bio, setBio] = useState((profile && profile.bio) || '');
+  const [avatar, setAvatar] = useState(null);
+  const [banner, setBanner] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function pick(kind) {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: kind === 'avatar' ? [1, 1] : [4, 5], quality: 0.85 });
+      if (r.canceled) return;
+      (kind === 'avatar' ? setAvatar : setBanner)(r.assets[0]);
+    } catch (e) { Alert.alert('Could not open photos', String(e.message || e)); }
+  }
+  async function save() {
+    if (!name.trim()) return Alert.alert('Name is required');
+    setBusy(true);
+    try {
+      const f = { name: name.trim(), bio: bio.trim() };
+      if (avatar) f.avatar_url = await uploadFile(avatar.uri, 'avatar.jpg', avatar.mimeType || 'image/jpeg');
+      if (banner) f.banner_url = await uploadFile(banner.uri, 'banner.jpg', banner.mimeType || 'image/jpeg');
+      await updateProfile(uid, f);
+      await refreshProfile();
+      navigation.goBack();
+    } catch (e) { Alert.alert('Could not save', String(e.message || e)); }
+    setBusy(false);
+  }
+  const bannerUri = (banner && banner.uri) || (profile && profile.banner_url);
+  const avatarUri = (avatar && avatar.uri) || (profile && profile.avatar_url);
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+      <View style={styles.bar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text></Pressable>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Edit Profile</Text>
+        <Pressable onPress={save} disabled={busy} hitSlop={10}>{busy ? <ActivityIndicator color={t.text} /> : <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Save</Text>}</Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <Pressable onPress={() => pick('banner')} style={[styles.banner, { backgroundColor: t.chip, borderColor: t.line }]}>
+          {bannerUri ? <Image source={{ uri: bannerUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          <View style={styles.cam}><Ionicons name="camera" size={18} color="#fff" /></View>
+        </Pressable>
+        <Pressable onPress={() => pick('avatar')} style={{ marginTop: -36, marginLeft: 16, alignSelf: 'flex-start' }}>
+          <View style={[styles.av, { borderColor: t.bg }]}><Avatar uri={avatarUri} name={name} size={78} /></View>
+          <View style={[styles.cam, { right: -2, bottom: 2 }]}><Ionicons name="camera" size={16} color="#fff" /></View>
+        </Pressable>
+        <Text style={[styles.l, { color: t.sub }]}>Name</Text>
+        <TextInput value={name} onChangeText={setName} maxLength={40} style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
+        <Text style={[styles.l, { color: t.sub }]}>Bio</Text>
+        <TextInput value={bio} onChangeText={setBio} maxLength={160} multiline style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text, height: 110, textAlignVertical: 'top', paddingTop: 12 }]} placeholderTextColor={t.sub} />
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  banner: { height: 150, borderRadius: 22, overflow: 'hidden', borderWidth: 1 },
+  av: { borderWidth: 3, borderRadius: 44, overflow: 'hidden' },
+  cam: { position: 'absolute', right: 10, bottom: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
+  l: { fontSize: 12, fontWeight: '700', marginTop: 18, marginBottom: 6, marginLeft: 4 },
+  in: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 48, fontSize: 15.5 },
+});

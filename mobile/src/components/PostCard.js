@@ -27,11 +27,11 @@ function Diary({ post }) {
 function PostCard({ post, onLike, onOpenProfile }) {
   const t = useTheme();
   const { width: sw } = useWindowDimensions();
-  const inner = sw - 24; // lebar kartu penuh (tanpa padding), seperti web
+  const inner = sw - 28 - 2; // lebar kartu penuh (tanpa padding), seperti web
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
   return (
-    <View style={[styles.card, { backgroundColor: t.card }]}>
+    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
       <Pressable style={styles.head} onPress={() => onOpenProfile && onOpenProfile(post)}>
         <Avatar uri={post.avatar} name={post.name} size={40} />
         <View style={{ marginLeft: 10, flex: 1 }}>
@@ -56,8 +56,8 @@ function PostCard({ post, onLike, onOpenProfile }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 12, marginBottom: 14, borderRadius: 26, paddingVertical: 12, paddingHorizontal: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, paddingHorizontal: 14 },
+  card: { marginHorizontal: 14, marginBottom: 16, borderRadius: 22, borderWidth: 1, paddingVertical: 4, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 2, paddingHorizontal: 14, paddingTop: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14 },
   paper: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
   paperDate: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
