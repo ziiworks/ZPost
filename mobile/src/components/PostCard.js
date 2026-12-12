@@ -1,10 +1,14 @@
-import React, { memo } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import React, { memo, useState } from 'react';
+import { View, Text, Pressable, Share, Alert, Linking, StyleSheet, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 import Avatar from './Avatar';
 import DeckMedia from './DeckMedia';
 import LikeButton from './LikeButton';
+import Icon from './Icon';
+import DetailSheet, { artSub } from './DetailSheet';
 import { stripHtml, timeAgo } from '../util';
+import { WEB_URL } from '../api';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -24,41 +28,115 @@ function Diary({ post }) {
   );
 }
 
-function PostCard({ post, onLike, onOpenProfile }) {
+function palOf(post) {
+  const img = post.media.find((m) => m.type === 'image');
+  const p = (img && img.palette && img.palette.length ? img.palette : post.palette) || [];
+  return post.detail && post.detail.noPalette ? [] : p;
+}
+
+function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   const t = useTheme();
   const { width: sw } = useWindowDimensions();
-  const inner = sw - 28 - 2; // lebar kartu penuh (tanpa padding), seperti web
+  const inner = sw - 28 - 2;
+  const [detail, setDetail] = useState(false);
+  const [palOpen, setPalOpen] = useState(false);
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
+  const d = post.detail || {};
+  const pal = palOf(post);
+  const sub = artSub(d);
+  const typeLabel = post.label ? post.label : post.type === 'art' ? (post.media[0] && post.media[0].type === 'video' ? 'Video' : 'Photo') : 'Diary';
+
+  const more = () => {
+    const opts = [];
+    if (post.mine) opts.push({ text: 'Delete post', style: 'destructive', onPress: () => Alert.alert('Delete this post?', '', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => onDelete && onDelete(post) }]) });
+    opts.push({ text: 'Cancel', style: 'cancel' });
+    Alert.alert(post.name, '', opts);
+  };
+
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
-      <Pressable style={styles.head} onPress={() => onOpenProfile && onOpenProfile(post)}>
-        <Avatar uri={post.avatar} name={post.name} size={40} />
-        <View style={{ marginLeft: 10, flex: 1 }}>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
-            {post.name}
-          </Text>
-          <Text style={{ color: t.sub, fontSize: 12.5 }} numberOfLines={1}>
-            {post.label ? post.label : post.type === 'art' ? 'Photo' : 'Diary'} · {timeAgo(post.createdAt)}
-            {post.privacy && post.privacy !== 'public' ? ' · ' + post.privacy : ''}
-          </Text>
-        </View>
-      </Pressable>
+      <View style={styles.head}>
+        <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => onOpenProfile && onOpenProfile(post)}>
+          <Avatar uri={post.avatar} name={post.name} size={38} />
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={{ color: t.text, fontWeight: '700', fontSize: 14, letterSpacing: -0.3, flexShrink: 1 }} numberOfLines={1}>{post.name}</Text>
+              {post.privacy === 'private' ? (
+                <View style={[styles.badge, { backgroundColor: t.chip }]}><Icon name="lock" size={10} color={t.sub} /><Text style={{ color: t.sub, fontSize: 10, fontWeight: '700', marginLeft: 3 }}>Private</Text></View>
+              ) : null}
+            </View>
+            <Text style={{ color: t.text3, fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={1}>
+              {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={more} hitSlop={10} style={styles.more}><Icon name="more" size={21} color={t.text} /></Pressable>
+      </View>
+
       {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
+
+      {isArt ? (
+        <View style={styles.label}>
+          <Pressable style={{ flex: 1 }} onPress={() => setDetail(true)}>
+            {d.title ? <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{d.title}</Text> : null}
+            {sub ? <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '600' }}>{sub}</Text> : null}
+            <View style={[styles.more2, { backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: '700' }}>View details ›</Text></View>
+          </Pressable>
+          {pal.length ? (
+            <Pressable onPress={() => setPalOpen((v) => !v)} style={[styles.alBtn, { backgroundColor: palOpen ? t.accent : t.chip }]}>
+              {pal.slice(0, 3).map((h) => <View key={h} style={[styles.dot, { backgroundColor: h }]} />)}
+              <Text style={{ color: palOpen ? t.onAccent : t.text, fontSize: 11.5, fontWeight: '700', marginLeft: 3 }}>Palette</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {isArt && palOpen && pal.length ? (
+        <View style={styles.palRow}>
+          {pal.map((h, i) => (
+            <Animated.View key={h} entering={ZoomIn.delay(i * 40).springify().damping(14)} style={[styles.sw, { backgroundColor: h, borderColor: t.line }]} />
+          ))}
+        </View>
+      ) : null}
+
+      {isArt && text ? <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, fontWeight: '500', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 }}>{text}</Text> : null}
+
       <View style={styles.actions}>
         <LikeButton liked={post.liked} count={post.likes} onPress={() => onLike(post)} />
+        {post.privacy !== 'private' ? (
+          <Pressable hitSlop={8} style={styles.act} onPress={() => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
+            <Icon name="share" size={21} color={t.sub} />
+          </Pressable>
+        ) : null}
+        <Pressable hitSlop={8} style={styles.act} onPress={() => onRepost && onRepost(post)}>
+          <Icon name="repost" size={21} color={post.reposted ? t.text : t.sub} />
+        </Pressable>
+        {post.forSale ? (
+          <Pressable style={[styles.buy, { backgroundColor: t.chip }]} onPress={() => post.buyLink && Linking.openURL(/^https?:/i.test(post.buyLink) ? post.buyLink : 'https://' + post.buyLink).catch(() => {})}>
+            <Icon name="cart" size={15} color={t.text} />
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6, maxWidth: 84 }} numberOfLines={1}>{post.price || 'Buy'}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {isArt && text ? (
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, paddingHorizontal: 16, paddingBottom: 4 }}>{text}</Text>
-      ) : null}
+      <DetailSheet post={post} visible={detail} onClose={() => setDetail(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 14, marginBottom: 16, borderRadius: 22, borderWidth: 1, paddingVertical: 4, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 2, paddingHorizontal: 14, paddingTop: 8 },
-  actions: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14 },
+  card: { marginHorizontal: 14, marginBottom: 16, borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 },
+  more: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  badge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, marginLeft: 6 },
+  label: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18, paddingTop: 6, paddingBottom: 4, gap: 10 },
+  more2: { alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 99 },
+  alBtn: { height: 30, paddingHorizontal: 10, borderRadius: 99, flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
+  palRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingBottom: 8 },
+  sw: { width: 28, height: 28, borderRadius: 14, borderWidth: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 2, paddingBottom: 8 },
+  act: { height: 38, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  buy: { marginLeft: 'auto', height: 32, paddingHorizontal: 12, borderRadius: 99, flexDirection: 'row', alignItems: 'center', marginRight: 6 },
   paper: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
   paperDate: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
   paperDay: { fontSize: 34, fontWeight: '800' },

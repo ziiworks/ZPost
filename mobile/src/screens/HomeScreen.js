@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import PostCard from '../components/PostCard';
 import Segmented from '../components/Segmented';
-import { fetchFeed, setLike } from '../posts';
+import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
 
@@ -58,6 +58,16 @@ export default function HomeScreen() {
     }
   }, []);
 
+  const onRepost = useCallback(async (post) => {
+    const next = !post.reposted;
+    setItems((cur) => cur.map((p) => (p.id === post.id ? { ...p, reposted: next } : p)));
+    try { await setRepost(post.id, next); } catch { setItems((cur) => cur.map((p) => (p.id === post.id ? { ...p, reposted: !next } : p))); }
+  }, []);
+  const onDelete = useCallback(async (post) => {
+    setItems((cur) => cur.filter((p) => p.id !== post.id));
+    try { await deletePost(post.id); } catch { load(true); }
+  }, [load]);
+
   const data = useMemo(() => {
     const now = Date.now();
     const s = q.trim().toLowerCase();
@@ -69,7 +79,7 @@ export default function HomeScreen() {
     });
   }, [items, tab, q]);
 
-  const renderItem = useCallback(({ item }) => <PostCard post={item} onLike={onLike} />, [onLike]);
+  const renderItem = useCallback(({ item }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} />, [onLike, onRepost, onDelete]);
 
   const header = (
     <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12 }}>

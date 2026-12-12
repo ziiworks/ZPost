@@ -9,11 +9,13 @@ async function decorate(rows) {
   const me = getSession();
   const aids = [...new Set(rows.map((r) => r.author_id))].join(',');
   const pids = rows.map((r) => r.id).join(',');
-  const [authors, likes, mine] = await Promise.all([
+  const [authors, likes, mine, myRep] = await Promise.all([
     rest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids})`).catch(() => []),
     rest(`likes?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`likes?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
+    me ? rest(`reposts?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
   ]);
+  const repSet = new Set((myRep || []).map((x) => x.post_id));
   const am = new Map(authors.map((a) => [a.id, a]));
   const cnt = {};
   likes.forEach((x) => (cnt[x.post_id] = (cnt[x.post_id] || 0) + 1));
@@ -37,6 +39,13 @@ async function decorate(rows) {
       expiresAt: r.expires_at ? +new Date(r.expires_at) : null,
       likes: cnt[r.id] || 0,
       liked: likedSet.has(r.id),
+      reposted: repSet.has(r.id),
+      mine: !!me && r.author_id === me.uid,
+      detail: r.detail || {},
+      palette: Array.isArray(r.palette) ? r.palette : null,
+      forSale: !!r.for_sale,
+      price: r.price || '',
+      buyLink: r.buy_link || '',
     };
   });
 }
@@ -133,4 +142,18 @@ export function calcStreak(posts) {
   if (!dates.has(key(day))) day.setDate(day.getDate() - 1);
   while (dates.has(key(day))) { n++; day.setDate(day.getDate() - 1); }
   return n;
+}
+
+export async function setRepost(postId, on) {
+  const me = getSession();
+  if (!me) throw new Error('Sign in first');
+  if (on) {
+    await rest('reposts', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' }, body: JSON.stringify({ post_id: postId, user_id: me.uid }) });
+  } else {
+    await rest(`reposts?post_id=eq.${postId}&user_id=eq.${me.uid}`, { method: 'DELETE' });
+  }
+}
+
+export async function deletePost(postId) {
+  await rest(`posts?id=eq.${postId}`, { method: 'DELETE' });
 }

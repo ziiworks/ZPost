@@ -3,6 +3,7 @@ import { View, Text, FlatList, Pressable, Share, useWindowDimensions, StyleSheet
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme';
@@ -28,7 +29,7 @@ function Stat({ n, label, t }) {
 function RoundBtn({ icon, onPress }) {
   return (
     <Pressable onPress={onPress} style={styles.roundBtn} hitSlop={6}>
-      <Ionicons name={icon} size={20} color="#fff" />
+      <Icon name={icon} size={21} color="#fff" />
     </Pressable>
   );
 }
@@ -174,7 +175,7 @@ export default function ProfileScreen() {
       <View pointerEvents="box-none" style={[styles.topbar, { paddingTop: insets.top + 10 }]}>
         <Text style={styles.title}>Profile</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          <RoundBtn icon="settings-outline" onPress={() => nav.navigate('Settings')} />
+          <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />
         </View>
       </View>
     </View>
