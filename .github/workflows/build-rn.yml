@@ -6,6 +6,11 @@ on:
 permissions:
   contents: write
 
+env:
+  npm_config_legacy_peer_deps: "true"
+  npm_config_fund: "false"
+  npm_config_audit: "false"
+
 jobs:
   apk:
     runs-on: ubuntu-latest
