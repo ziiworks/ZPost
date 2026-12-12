@@ -27,7 +27,7 @@ function Diary({ post }) {
 function PostCard({ post, onLike, onOpenProfile }) {
   const t = useTheme();
   const { width: sw } = useWindowDimensions();
-  const inner = sw - 24 - 24; // margin kartu 12 + padding 12 di tiap sisi
+  const inner = sw - 24; // lebar kartu penuh (tanpa padding), seperti web
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
   return (
@@ -44,21 +44,21 @@ function PostCard({ post, onLike, onOpenProfile }) {
           </Text>
         </View>
       </Pressable>
-      {isArt ? <DeckMedia post={post} width={inner} onLike={onLike} chip={t.chip} /> : <Diary post={post} />}
+      {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
       <View style={styles.actions}>
         <LikeButton liked={post.liked} count={post.likes} onPress={() => onLike(post)} />
       </View>
       {isArt && text ? (
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, paddingHorizontal: 4, paddingBottom: 4 }}>{text}</Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, paddingHorizontal: 16, paddingBottom: 4 }}>{text}</Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 12, marginBottom: 14, borderRadius: 26, padding: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  actions: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 2 },
+  card: { marginHorizontal: 12, marginBottom: 14, borderRadius: 26, paddingVertical: 12, paddingHorizontal: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, paddingHorizontal: 14 },
+  actions: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14 },
   paper: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
   paperDate: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
   paperDay: { fontSize: 34, fontWeight: '800' },

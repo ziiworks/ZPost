@@ -103,7 +103,6 @@ export default function HomeScreen() {
         maxToRenderPerBatch={3}
         updateCellsBatchingPeriod={60}
         windowSize={5}
-        removeClippedSubviews
         onEndReachedThreshold={0.8}
         onEndReached={() => { if (!end && !busy.current && !q) load(false); }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={t.sub} progressViewOffset={insets.top} />}

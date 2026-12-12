@@ -38,7 +38,7 @@ jobs:
           expo-image expo-image-picker expo-status-bar
           react-native-screens react-native-safe-area-context
           @react-native-async-storage/async-storage @expo/vector-icons
-          react-native-reanimated react-native-worklets react-native-gesture-handler
+          react-native-reanimated react-native-worklets react-native-gesture-handler expo-video
 
       - name: Pasang navigasi
         run: npm install @react-navigation/native@^7 @react-navigation/bottom-tabs@^7 @react-navigation/native-stack@^7 --no-audit --no-fund

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ComposeScreen from './src/screens/ComposeScreen';
+import Splash from './src/components/Splash';
 import Placeholder from './src/screens/Placeholder';
 
 const Tab = createBottomTabNavigator();
@@ -61,12 +62,14 @@ function Root() {
 
 export default function App() {
   const t = useTheme();
+  const [splash, setSplash] = useState(true);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <SafeAreaProvider>
         <StatusBar style={t.name === 'black' ? 'light' : 'dark'} translucent />
         <AuthProvider>
           <Root />
+          {splash ? <Splash onDone={() => setSplash(false)} /> : null}
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
