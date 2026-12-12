@@ -5,12 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Icon from '../components/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth';
 import Avatar from '../components/Avatar';
 import Segmented from '../components/Segmented';
-import { fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak } from '../posts';
+import { fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
 import { WEB_URL } from '../api';
@@ -39,7 +39,27 @@ export default function ProfileScreen() {
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { uid, profile } = useAuth();
+  const route = useRoute();
+  const { uid: myUid, profile: myProfile } = useAuth();
+  const pu = route.params && route.params.uid;
+  const other = !!pu && pu !== myUid;
+  const uid = other ? pu : myUid;
+  const [otherProfile, setOtherProfile] = useState(null);
+  const [fol, setFol] = useState(null);
+  const profile = other ? otherProfile : myProfile;
+  useEffect(() => {
+    if (!other) return;
+    fetchProfile(pu).then(setOtherProfile).catch(() => {});
+    followState(pu).then(setFol);
+  }, [other, pu]);
+  const locked = other && !!(otherProfile && otherProfile.is_private) && fol !== 'accepted';
+  const toggleFollow = async () => {
+    const was = fol;
+    try {
+      if (fol) { setFol(null); await unfollowUser(pu); setFollowers((n) => Math.max(0, n - (was === 'accepted' ? 1 : 0))); }
+      else { const st = await followUser(pu); setFol(st); if (st === 'accepted') setFollowers((n) => n + 1); }
+    } catch { setFol(was); }
+  };
   const [posts, setPosts] = useState([]);
   const [reposts, setReposts] = useState([]);
   const [followers, setFollowers] = useState(0);
@@ -49,13 +69,13 @@ export default function ProfileScreen() {
   const load = useCallback(async () => {
     if (!uid) return;
     try { setPosts(await fetchUserPosts(uid)); } catch {}
-    try { setReposts(await fetchReposts(uid)); } catch {}
+    if (!other) { try { setReposts(await fetchReposts(uid)); } catch {} }
     setFollowers(await fetchFollowerCount(uid));
-  }, [uid]);
+  }, [uid, other]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onFeedChanged(load), [load]);
 
-  const live = useMemo(() => posts.filter((p) => !p.expiresAt || p.expiresAt > Date.now()), [posts]);
+  const live = useMemo(() => (locked ? [] : posts.filter((p) => (!p.expiresAt || p.expiresAt > Date.now()) && (!other || p.privacy !== 'private'))), [posts, locked, other]);
   const totalLikes = useMemo(() => live.reduce((a, p) => a + p.likes, 0), [live]);
   const streak = useMemo(() => calcStreak(live), [live]);
   const data = useMemo(() => {
@@ -106,16 +126,29 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('EditProfile')}>
-          <Text style={[styles.btnText, { color: t.text }]}>Edit Profile</Text>
-        </Pressable>
-        <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => Share.share({ message: `${name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
-          <Text style={[styles.btnText, { color: t.text }]}>Share Profile</Text>
-        </Pressable>
+        {other ? (
+          <>
+            <Pressable style={[styles.btn, { backgroundColor: fol ? t.chip : t.accent }]} onPress={toggleFollow}>
+              <Text style={[styles.btnText, { color: fol ? t.text : t.onAccent }]}>{fol === 'accepted' ? 'Following' : fol === 'pending' ? 'Requested' : 'Follow'}</Text>
+            </Pressable>
+            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('Chat', { uid: pu, name: name, handle: profile && profile.handle, avatar: profile && profile.avatar_url })}>
+              <Text style={[styles.btnText, { color: t.text }]}>Message</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('EditProfile')}>
+              <Text style={[styles.btnText, { color: t.text }]}>Edit Profile</Text>
+            </Pressable>
+            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => Share.share({ message: `${name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
+              <Text style={[styles.btnText, { color: t.text }]}>Share Profile</Text>
+            </Pressable>
+          </>
+        )}
       </View>
 
       <Segmented
-        items={[['all', 'All'], ['art', 'Photo'], ['diary', 'Diary'], ['private', 'Private'], ['repost', 'Repost']]}
+        items={other ? [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary']] : [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary'], ['private', 'Private'], ['repost', 'Repost']]}
         value={filter}
         onChange={setFilter}
         style={{ marginHorizontal: 16, marginTop: 14, marginBottom: 12 }}
@@ -123,12 +156,12 @@ export default function ProfileScreen() {
     </View>
   );
 
-  const renderItem = ({ item }) => {
+  const renderItem = ({ item, index }) => {
     const m = item.media[0];
     const img = m && m.type !== 'video';
     const d = new Date(item.createdAt);
     return (
-      <Pressable style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip, borderRadius: 6, overflow: 'hidden' }}>
+      <Pressable onPress={() => nav.navigate('PostView', { posts: data, index })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip, borderRadius: 6, overflow: 'hidden' }}>
         {img ? (
           <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={m.src} />
         ) : (
@@ -167,15 +200,15 @@ export default function ProfileScreen() {
         windowSize={7}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingTop: 30 }}>
-            <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Nothing yet</Text>
-            <Text style={{ color: t.sub, marginTop: 4 }}>Tap + to start.</Text>
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>{locked ? 'This account is private' : 'Nothing yet'}</Text>
+            <Text style={{ color: t.sub, marginTop: 4 }}>{locked ? 'Follow to see their posts.' : other ? '' : 'Tap + to start.'}</Text>
           </View>
         }
       />
       <View pointerEvents="box-none" style={[styles.topbar, { paddingTop: insets.top + 10 }]}>
-        <Text style={styles.title}>Profile</Text>
+        {other ? <RoundBtn icon="back" onPress={() => nav.goBack()} /> : <Text style={styles.title}>Profile</Text>}
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />
+          {other ? null : <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />}
         </View>
       </View>
     </View>

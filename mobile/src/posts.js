@@ -9,12 +9,15 @@ async function decorate(rows) {
   const me = getSession();
   const aids = [...new Set(rows.map((r) => r.author_id))].join(',');
   const pids = rows.map((r) => r.id).join(',');
-  const [authors, likes, mine, myRep] = await Promise.all([
+  const [authors, likes, mine, myRep, cmts] = await Promise.all([
     rest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids})`).catch(() => []),
     rest(`likes?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`likes?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     me ? rest(`reposts?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
+    rest(`comments?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
   ]);
+  const ccnt = {};
+  (cmts || []).forEach((x) => (ccnt[x.post_id] = (ccnt[x.post_id] || 0) + 1));
   const repSet = new Set((myRep || []).map((x) => x.post_id));
   const am = new Map(authors.map((a) => [a.id, a]));
   const cnt = {};
@@ -40,6 +43,7 @@ async function decorate(rows) {
       likes: cnt[r.id] || 0,
       liked: likedSet.has(r.id),
       reposted: repSet.has(r.id),
+      comments: ccnt[r.id] || 0,
       mine: !!me && r.author_id === me.uid,
       detail: r.detail || {},
       palette: Array.isArray(r.palette) ? r.palette : null,
@@ -157,3 +161,60 @@ export async function setRepost(postId, on) {
 export async function deletePost(postId) {
   await rest(`posts?id=eq.${postId}`, { method: 'DELETE' });
 }
+
+export async function fetchPost(id) {
+  if (!isUuid(id)) return null;
+  const rows = await rest(`posts?select=*&id=eq.${id}`);
+  const l = await decorate(rows || []);
+  return l[0] || null;
+}
+
+export async function fetchExplore({ before } = {}) {
+  let q = `posts?select=*&type=eq.art&privacy=neq.private&order=created_at.desc&limit=30`;
+  if (before) q += `&created_at=lt.${encodeURIComponent(new Date(before).toISOString())}`;
+  const rows = await rest(q);
+  const list = await decorate(rows || []);
+  return { items: list, end: (rows || []).length < 30 };
+}
+
+export async function followState(uid) {
+  const me = getSession();
+  if (!me) return null;
+  const r = await rest(`follows?follower_id=eq.${me.uid}&followee_id=eq.${uid}&select=status`).catch(() => []);
+  return r && r[0] ? r[0].status : null;
+}
+export async function followUser(uid) {
+  const me = getSession();
+  await rest('follows', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ follower_id: me.uid, followee_id: uid }) });
+  return (await followState(uid)) || 'accepted';
+}
+export async function unfollowUser(uid) {
+  const me = getSession();
+  await rest(`follows?follower_id=eq.${me.uid}&followee_id=eq.${uid}`, { method: 'DELETE' });
+}
+
+export async function fetchComments(postId) {
+  const rows = (await rest(`comments?select=*&post_id=eq.${postId}&order=created_at.asc&limit=300`)) || [];
+  const ids = [...new Set(rows.map((r) => r.author_id))];
+  const pr = ids.length ? (await rest(`profiles?select=id,handle,name,avatar_url&id=in.(${ids.join(',')})`).catch(() => [])) || [] : [];
+  const pm = new Map(pr.map((p) => [p.id, p]));
+  const me = getSession();
+  const mk = (r) => {
+    const a = pm.get(r.author_id) || {};
+    return { id: r.id, parent: r.parent_id, authorId: r.author_id, name: a.name || (a.handle ? '@' + a.handle : 'User'), avatar: a.avatar_url || null, text: r.body || '', at: +new Date(r.created_at), mine: !!me && r.author_id === me.uid, pinned: !!r.pinned, replies: [] };
+  };
+  const all = rows.map(mk);
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const top = [];
+  all.forEach((c) => {
+    const par = c.parent && byId.get(c.parent);
+    if (par) (par.parent && byId.get(par.parent) ? byId.get(par.parent) : par).replies.push(c);
+    else top.push(c);
+  });
+  return top.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+}
+export async function addComment(postId, body, parentId) {
+  const me = getSession();
+  await rest('comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ post_id: postId, author_id: me.uid, body: body.slice(0, 1000), parent_id: parentId || null }) });
+}
+export const deleteComment = (id) => rest(`comments?id=eq.${id}`, { method: 'DELETE' });

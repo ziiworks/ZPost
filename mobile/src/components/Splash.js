@@ -1,61 +1,48 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Animated, Image } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, Animated } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as SplashScreen from 'expo-splash-screen';
 
-const END = require('../../assets/splash-end.png'); // frame terakhir video (logo utuh)
-const VIDEO = require('../../assets/splash.mp4');
+const VIDEO = require('../../assets/splash.mp4'); // 776x1600, latar hitam
 
-/**
- * Urutan: layar Android hitam polos (sama dengan frame 0 video) -> video MP4 diputar ->
- * gambar PNG logo utuh (sama dengan frame terakhir video) ditahan sebentar -> memudar ke app.
- * Catatan: layar awal Android tidak bisa memutar video, hanya gambar; karena frame 0 video hitam polos,
- * layar hitam itu menyatu dengan awal video.
- */
 export default function Splash({ onDone }) {
+  const bg = '#000000';
   const fade = useRef(new Animated.Value(1)).current;
   const done = useRef(false);
-  const hidden = useRef(false);
-  const [ended, setEnded] = useState(false);
+  const shown = useRef(false);
   const player = useVideoPlayer(VIDEO, (p) => {
     p.muted = true;
     p.loop = false;
     p.play();
   });
-
-  const hideNative = () => {
-    if (hidden.current) return;
-    hidden.current = true;
-    SplashScreen.hideAsync().catch(() => {});
-  };
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    hideNative();
-    Animated.timing(fade, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => onDone());
+    SplashScreen.hideAsync().catch(() => {});
+    Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => onDone());
   };
-  const onEnd = () => {
-    if (done.current) return;
-    setEnded(true); // PNG logo utuh menggantikan frame terakhir video
-    setTimeout(finish, 350);
+  const start = () => {
+    if (shown.current) return;
+    shown.current = true;
+    try { player.currentTime = 0; player.play(); } catch {}
+    // baru sembunyikan layar bawaan Android setelah video siap, supaya tidak ada layar kosong
+    setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 80);
   };
-
   useEffect(() => {
-    const a = player.addListener('playToEnd', onEnd);
-    const b = player.addListener('statusChange', (e) => {
-      if (!e) return;
-      if (e.status === 'readyToPlay') { try { player.play(); } catch {} hideNative(); }
-      if (e.status === 'error') finish();
+    const s1 = player.addListener('statusChange', (e) => {
+      const st = e && e.status;
+      if (st === 'readyToPlay') start();
+      if (st === 'error') finish();
     });
-    const t1 = setTimeout(hideNative, 900);
-    const t2 = setTimeout(finish, 4500);
-    return () => { a.remove(); b.remove(); clearTimeout(t1); clearTimeout(t2); };
+    const s2 = player.addListener('playToEnd', finish);
+    if (player.status === 'readyToPlay') start();
+    const t1 = setTimeout(start, 900); // bila status tidak pernah datang
+    const t2 = setTimeout(finish, 4500); // pengaman
+    return () => { s1.remove(); s2.remove(); clearTimeout(t1); clearTimeout(t2); };
   }, [player]); // eslint-disable-line
-
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: fade, zIndex: 9999 }]}>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} onFirstFrameRender={hideNative} />
-      {ended ? <Image source={END} style={StyleSheet.absoluteFill} resizeMode="contain" fadeDuration={0} /> : null}
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: bg, opacity: fade, zIndex: 9999 }]}>
+      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
     </Animated.View>
   );
 }

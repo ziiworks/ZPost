@@ -23,7 +23,7 @@ export default function ActivityScreen({ navigation }) {
     try { await answerRequest(it.uid, ok); } catch {}
   };
   const render = ({ item }) => (
-    <View style={styles.row}>
+    <Pressable onPress={() => navigation.navigate('UserProfile', { uid: item.uid })} style={styles.row}>
       <Avatar uri={item.avatar} name={item.name} size={46} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={{ color: t.text, fontSize: 14.5, lineHeight: 20 }}>
@@ -37,7 +37,7 @@ export default function ActivityScreen({ navigation }) {
         ) : null}
       </View>
       {item.thumb ? <Image source={{ uri: item.thumb }} style={{ width: 46, height: 46, borderRadius: 8, marginLeft: 10 }} contentFit="cover" /> : null}
-    </View>
+    </Pressable>
   );
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>

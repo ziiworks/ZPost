@@ -22,19 +22,21 @@ import Placeholder from './screens/Placeholder';
 import MessagesScreen from './screens/MessagesScreen';
 import ChatScreen from './screens/ChatScreen';
 import ActivityScreen from './screens/ActivityScreen';
+import ExploreScreen from './screens/ExploreScreen';
+import CommentsScreen from './screens/CommentsScreen';
+import PostViewScreen from './screens/PostViewScreen';
 import { autoPush, watchToken } from './push';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 const Empty = () => null;
-const Explore = () => <Placeholder title="Explore" />;
 
 function Tabs() {
   return (
     <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: 'fade' }}>
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Explore" component={Explore} />
+      <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Add" component={Empty} />
       <Tab.Screen name="Messages" component={MessagesScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
@@ -66,6 +68,9 @@ function Root() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'slide_from_right' }} />

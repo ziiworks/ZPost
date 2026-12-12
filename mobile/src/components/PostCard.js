@@ -1,6 +1,7 @@
 import React, { memo, useState } from 'react';
 import { View, Text, Pressable, Share, Linking, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import Avatar from './Avatar';
 import DeckMedia from './DeckMedia';
@@ -38,6 +39,7 @@ function palOf(post) {
 function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   const t = useTheme();
   const dlg = useDialog();
+  const nav = useNavigation();
   const { width: sw } = useWindowDimensions();
   const inner = sw;
   const [detail, setDetail] = useState(false);
@@ -59,7 +61,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => onOpenProfile && onOpenProfile(post)}>
+        <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => nav.navigate('UserProfile', { uid: post.authorId })}>
           <Avatar uri={post.avatar} name={post.name} size={38} />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -105,6 +107,10 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
 
       <View style={styles.actions}>
         <LikeButton liked={post.liked} count={post.likes} onPress={() => onLike(post)} />
+        <Pressable hitSlop={8} style={[styles.act, { flexDirection: 'row' }]} onPress={() => nav.navigate('Comments', { postId: post.id })}>
+          <Icon name="comment" size={21} color={t.sub} />
+          {post.comments ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{post.comments}</Text> : null}
+        </Pressable>
         {post.privacy !== 'private' ? (
           <Pressable hitSlop={8} style={styles.act} onPress={() => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
             <Icon name="share" size={21} color={t.sub} />
