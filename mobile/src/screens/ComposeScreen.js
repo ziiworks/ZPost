@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
+import { useDialog } from '../components/Dialog';
 import { createArtPost } from '../posts';
 import { feedChanged } from '../events';
 
 export default function ComposeScreen({ navigation }) {
   const t = useTheme();
+  const dlg = useDialog();
   const insets = useSafeAreaInsets();
   const [assets, setAssets] = useState([]);
   const [text, setText] = useState('');
@@ -26,19 +28,19 @@ export default function ComposeScreen({ navigation }) {
       });
       if (!r.canceled) setAssets((cur) => [...cur, ...r.assets].slice(0, 10));
     } catch (e) {
-      Alert.alert('Could not open photos', String(e.message || e));
+      dlg.alert('Could not open photos', String(e.message || e));
     }
   }
 
   async function post() {
-    if (!assets.length) return Alert.alert('Add a photo first');
+    if (!assets.length) return dlg.alert('Add a photo first');
     setBusy(true);
     try {
       await createArtPost({ assets, text });
       feedChanged();
       navigation.goBack();
     } catch (e) {
-      Alert.alert('Could not post', String(e.message || e));
+      dlg.alert('Could not post', String(e.message || e));
     }
     setBusy(false);
   }

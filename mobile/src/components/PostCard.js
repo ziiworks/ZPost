@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { View, Text, Pressable, Share, Alert, Linking, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Share, Linking, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 import Avatar from './Avatar';
@@ -9,6 +9,7 @@ import Icon from './Icon';
 import DetailSheet, { artSub } from './DetailSheet';
 import { stripHtml, timeAgo } from '../util';
 import { WEB_URL } from '../api';
+import { useDialog } from './Dialog';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -36,8 +37,9 @@ function palOf(post) {
 
 function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   const t = useTheme();
+  const dlg = useDialog();
   const { width: sw } = useWindowDimensions();
-  const inner = sw - 28 - 2;
+  const inner = sw;
   const [detail, setDetail] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
   const isArt = post.type === 'art' && post.media.length > 0;
@@ -48,14 +50,14 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   const typeLabel = post.label ? post.label : post.type === 'art' ? (post.media[0] && post.media[0].type === 'video' ? 'Video' : 'Photo') : 'Diary';
 
   const more = () => {
-    const opts = [];
-    if (post.mine) opts.push({ text: 'Delete post', style: 'destructive', onPress: () => Alert.alert('Delete this post?', '', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => onDelete && onDelete(post) }]) });
-    opts.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert(post.name, '', opts);
+    const items = [];
+    items.push({ label: 'Share', onPress: () => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {}) });
+    if (post.mine) items.push({ label: 'Delete post', danger: true, onPress: () => dlg.confirm({ title: 'Delete this post?', message: 'This cannot be undone.', confirmText: 'Delete', danger: true, onConfirm: () => onDelete && onDelete(post) }) });
+    dlg.actions({ title: post.name, items });
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
+    <View style={styles.card}>
       <View style={styles.head}>
         <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => onOpenProfile && onOpenProfile(post)}>
           <Avatar uri={post.avatar} name={post.name} size={38} />
@@ -124,7 +126,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 14, marginBottom: 16, borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  card: { marginBottom: 14 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 },
   more: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   badge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, marginLeft: 6 },

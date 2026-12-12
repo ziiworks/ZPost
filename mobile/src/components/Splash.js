@@ -14,12 +14,13 @@ export default function Splash({ onDone }) {
   const player = useVideoPlayer(dark ? SRC.black : SRC.white, (p) => {
     p.muted = true;
     p.loop = false;
+    p.play();
   });
   const finish = () => {
     if (done.current) return;
     done.current = true;
     SplashScreen.hideAsync().catch(() => {});
-    Animated.timing(fade, { toValue: 0, duration: 260, useNativeDriver: true }).start(() => onDone());
+    Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => onDone());
   };
   const start = () => {
     if (shown.current) return;
@@ -36,7 +37,7 @@ export default function Splash({ onDone }) {
     });
     const s2 = player.addListener('playToEnd', finish);
     if (player.status === 'readyToPlay') start();
-    const t1 = setTimeout(start, 1500); // bila status tidak pernah datang
+    const t1 = setTimeout(start, 900); // bila status tidak pernah datang
     const t2 = setTimeout(finish, 4500); // pengaman
     return () => { s1.remove(); s2.remove(); clearTimeout(t1); clearTimeout(t2); };
   }, [player]); // eslint-disable-line

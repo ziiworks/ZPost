@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemePref } from '../theme';
 import { useAuth } from '../auth';
+import { useDialog } from '../components/Dialog';
 import Segmented from '../components/Segmented';
 
 export default function SettingsScreen({ navigation }) {
   const t = useTheme();
+  const dlg = useDialog();
   const insets = useSafeAreaInsets();
   const [pref, setPref] = useThemePref();
   const { signOut, profile } = useAuth();
@@ -37,7 +39,7 @@ export default function SettingsScreen({ navigation }) {
             icon="log-out-outline"
             label={'Sign out' + (profile && profile.handle ? ' (@' + profile.handle + ')' : '')}
             color={t.danger}
-            onPress={() => Alert.alert('Sign out?', '', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: signOut }])}
+            onPress={() => dlg.confirm({ title: 'Sign out?', message: 'You can sign back in anytime.', confirmText: 'Sign out', danger: true, onConfirm: signOut })}
           />
         </View>
       </ScrollView>

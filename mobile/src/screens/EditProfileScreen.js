@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth';
+import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import { updateProfile } from '../posts';
 import { uploadFile } from '../api';
 
 export default function EditProfileScreen({ navigation }) {
   const t = useTheme();
+  const dlg = useDialog();
   const insets = useSafeAreaInsets();
   const { uid, profile, refreshProfile } = useAuth();
   const [name, setName] = useState((profile && profile.name) || '');
@@ -25,10 +27,10 @@ export default function EditProfileScreen({ navigation }) {
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: kind === 'avatar' ? [1, 1] : [4, 5], quality: 0.85 });
       if (r.canceled) return;
       (kind === 'avatar' ? setAvatar : setBanner)(r.assets[0]);
-    } catch (e) { Alert.alert('Could not open photos', String(e.message || e)); }
+    } catch (e) { dlg.alert('Could not open photos', String(e.message || e)); }
   }
   async function save() {
-    if (!name.trim()) return Alert.alert('Name is required');
+    if (!name.trim()) return dlg.alert('Name is required');
     setBusy(true);
     try {
       const f = { name: name.trim(), bio: bio.trim() };
@@ -37,7 +39,7 @@ export default function EditProfileScreen({ navigation }) {
       await updateProfile(uid, f);
       await refreshProfile();
       navigation.goBack();
-    } catch (e) { Alert.alert('Could not save', String(e.message || e)); }
+    } catch (e) { dlg.alert('Could not save', String(e.message || e)); }
     setBusy(false);
   }
   const bannerUri = (banner && banner.uri) || (profile && profile.banner_url);

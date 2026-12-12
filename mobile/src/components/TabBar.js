@@ -70,7 +70,7 @@ export default function TabBar({ state, navigation }) {
   };
 
   const scrub = Gesture.Pan()
-    .activateAfterLongPress(240)
+    .activeOffsetX([-6, 6])
     .runOnJS(true)
     .onStart((e) => {
       scale.value = withSpring(1.035, SPRING);
