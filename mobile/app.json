@@ -9,11 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/splash-blank.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF",
       "dark": {
-        "image": "./assets/splash-icon.png",
+        "image": "./assets/splash-blank.png",
         "backgroundColor": "#000000"
       }
     },
@@ -24,7 +24,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "backgroundColor": "#000000"
     },
     "plugins": [
       "expo-video",
@@ -33,7 +34,8 @@
         {
           "photosPermission": "ZPost needs access to your photos so you can post your artwork."
         }
-      ]
+      ],
+      "expo-system-ui"
     ]
   }
 }
