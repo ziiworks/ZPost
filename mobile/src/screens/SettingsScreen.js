@@ -1,15 +1,23 @@
-import React from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemePref } from '../theme';
 import { useAuth } from '../auth';
 import { useDialog } from '../components/Dialog';
+import { pushEnabled, enablePush, disablePush } from '../push';
 import Segmented from '../components/Segmented';
 
 export default function SettingsScreen({ navigation }) {
   const t = useTheme();
   const dlg = useDialog();
+  const [push, setPush] = useState(false);
+  useEffect(() => { pushEnabled().then(setPush); }, []);
+  const togglePush = async (v) => {
+    setPush(v);
+    try { if (v) await enablePush(); else await disablePush(); }
+    catch (e) { setPush(!v); dlg.alert('Could not change notifications', String(e.message || e)); }
+  };
   const insets = useSafeAreaInsets();
   const [pref, setPref] = useThemePref();
   const { signOut, profile } = useAuth();
@@ -32,6 +40,17 @@ export default function SettingsScreen({ navigation }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         <Text style={[styles.h, { color: t.sub }]}>COLOR THEME</Text>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['black', 'Black']]} value={pref} onChange={setPref} />
+        <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>NOTIFICATIONS</Text>
+        <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
+          <View style={[styles.row, { borderBottomWidth: 0 }]}>
+            <Ionicons name="notifications-outline" size={21} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Push notifications</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Likes, reposts, followers, and messages</Text>
+            </View>
+            <Switch value={push} onValueChange={togglePush} />
+          </View>
+        </View>
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>ACCOUNT</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <Row icon="person-outline" label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />

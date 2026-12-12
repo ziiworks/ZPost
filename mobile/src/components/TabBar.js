@@ -5,11 +5,12 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import Icon from './Icon';
+import { useUnread } from '../unread';
 
 const ICONS = { Home: 'home', Explore: 'explore', Messages: 'chat', Profile: 'profile' };
 const SPRING = { stiffness: 260, damping: 24, mass: 0.9 };
 
-function Item({ i, hover, name, focused, color, onPress, onLayout }) {
+function Item({ i, hover, name, focused, color, onPress, onLayout, badge }) {
   const st = useAnimatedStyle(() => {
     const h = hover.value;
     const on = h === i;
@@ -25,6 +26,7 @@ function Item({ i, hover, name, focused, color, onPress, onLayout }) {
     <Pressable style={styles.item} onPress={onPress} onLayout={onLayout}>
       <Animated.View style={st}>
         <Icon name={ICONS[name]} size={24} color={color} />
+        {badge ? <View style={styles.badge} /> : null}
       </Animated.View>
     </Pressable>
   );
@@ -33,6 +35,7 @@ function Item({ i, hover, name, focused, color, onPress, onLayout }) {
 export default function TabBar({ state, navigation }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const unread = useUnread();
   const hover = useSharedValue(-1);
   const lensX = useSharedValue(0);
   const lensW = useSharedValue(0);
@@ -119,7 +122,7 @@ export default function TabBar({ state, navigation }) {
                 </Pressable>
               );
             }
-            return <Item key={route.key} i={i} hover={hover} name={route.name} focused={focused} color={focused ? t.text : t.text3} onPress={() => go(route)} onLayout={onLayout} />;
+            return <Item key={route.key} i={i} hover={hover} name={route.name} focused={focused} color={focused ? t.text : t.text3} onPress={() => go(route)} onLayout={onLayout} badge={route.name === 'Messages' && unread > 0} />;
           })}
         </Animated.View>
       </GestureDetector>
@@ -153,6 +156,7 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },
   },
+  badge: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF3B5C' },
   lens: { position: 'absolute', top: 7, bottom: 7, left: 0, borderRadius: 999 },
   item: { flex: 1, height: 50, alignItems: 'center', justifyContent: 'center' },
   addSlot: { width: 80, height: 64, alignItems: 'center', justifyContent: 'center' },

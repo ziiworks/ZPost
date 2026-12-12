@@ -25,7 +25,8 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "backgroundColor": "#000000"
+      "backgroundColor": "#000000",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-video",
@@ -35,7 +36,14 @@
           "photosPermission": "ZPost needs access to your photos so you can post your artwork."
         }
       ],
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#000000"
+        }
+      ]
     ]
   }
 }

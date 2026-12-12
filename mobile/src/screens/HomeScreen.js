@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { View, Text, TextInput, FlatList, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
@@ -8,9 +8,14 @@ import Segmented from '../components/Segmented';
 import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { useActivityDot } from '../unread';
 
 export default function HomeScreen() {
   const t = useTheme();
+  const nav = useNavigation();
+  const focused = useIsFocused();
+  const dot = useActivityDot(focused);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
@@ -83,18 +88,24 @@ export default function HomeScreen() {
 
   const header = (
     <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-      <View style={[styles.search, { backgroundColor: t.chip }]}>
-        <Ionicons name="search" size={20} color={t.sub} />
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search artworks, diary, or accounts"
-          placeholderTextColor={t.sub}
-          style={{ flex: 1, marginLeft: 10, color: t.text, fontSize: 15.5, paddingVertical: 0 }}
-          returnKeyType="search"
-          autoCorrect={false}
-        />
-        {q ? <Ionicons name="close-circle" size={20} color={t.sub} onPress={() => setQ('')} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={[styles.search, { backgroundColor: t.chip, flex: 1 }]}>
+          <Ionicons name="search" size={20} color={t.sub} />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search artworks, diary, or accounts"
+            placeholderTextColor={t.sub}
+            style={{ flex: 1, marginLeft: 10, color: t.text, fontSize: 15.5, paddingVertical: 0 }}
+            returnKeyType="search"
+            autoCorrect={false}
+          />
+          {q ? <Ionicons name="close-circle" size={20} color={t.sub} onPress={() => setQ('')} /> : null}
+        </View>
+        <Pressable onPress={() => nav.navigate('Activity')} hitSlop={8} style={[styles.bell, { backgroundColor: t.chip }]}>
+          <Ionicons name="notifications-outline" size={22} color={t.text} />
+          {dot ? <View style={styles.dot} /> : null}
+        </Pressable>
       </View>
       <Segmented items={[['art', 'Photo'], ['diary', 'Diary']]} value={tab} onChange={setTab} style={{ marginTop: 12 }} />
     </View>
@@ -135,5 +146,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  bell: { width: 50, height: 50, borderRadius: 25, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 12, right: 13, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF3B5C' },
   search: { flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 25, paddingHorizontal: 16 },
 });

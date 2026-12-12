@@ -19,13 +19,16 @@ import EditProfileScreen from './screens/EditProfileScreen';
 import ComposeScreen from './screens/ComposeScreen';
 import { DialogProvider } from './components/Dialog';
 import Placeholder from './screens/Placeholder';
+import MessagesScreen from './screens/MessagesScreen';
+import ChatScreen from './screens/ChatScreen';
+import ActivityScreen from './screens/ActivityScreen';
+import { autoPush, watchToken } from './push';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 const Empty = () => null;
 const Explore = () => <Placeholder title="Explore" />;
-const Messages = () => <Placeholder title="Messages" />;
 
 function Tabs() {
   return (
@@ -33,7 +36,7 @@ function Tabs() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Explore" component={Explore} />
       <Tab.Screen name="Add" component={Empty} />
-      <Tab.Screen name="Messages" component={Messages} />
+      <Tab.Screen name="Messages" component={MessagesScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -42,6 +45,11 @@ function Tabs() {
 function Root() {
   const t = useTheme();
   const { ready, session } = useAuth();
+  useEffect(() => {
+    if (!session) return undefined;
+    autoPush();
+    return watchToken();
+  }, [session && session.uid]); // eslint-disable-line
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator color={t.sub} /></View>;
   if (!session) return <AuthScreen />;
   const navTheme = {
@@ -58,6 +66,8 @@ function Root() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
+        <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
