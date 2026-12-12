@@ -1,30 +1,37 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, FlatList, Pressable, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { View, Text, TextInput, FlatList, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import PostCard from '../components/PostCard';
+import Segmented from '../components/Segmented';
 import { fetchFeed, setLike } from '../posts';
 import { onFeedChanged } from '../events';
+import { stripHtml } from '../util';
 
-export default function HomeScreen({ navigation }) {
+export default function HomeScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('art');
+  const [q, setQ] = useState('');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [end, setEnd] = useState(false);
   const [error, setError] = useState('');
   const busy = useRef(false);
+  const itemsRef = useRef([]);
+  itemsRef.current = items;
 
   const load = useCallback(async (reset) => {
     if (busy.current) return;
     busy.current = true;
     try {
-      const before = !reset && items.length ? items[items.length - 1].createdAt : undefined;
+      const cur = itemsRef.current;
+      const before = !reset && cur.length ? cur[cur.length - 1].createdAt : undefined;
       const r = await fetchFeed({ before });
-      setItems((cur) => {
-        const base = reset ? [] : cur;
+      setItems((prev) => {
+        const base = reset ? [] : prev;
         const seen = new Set(base.map((p) => p.id));
         return [...base, ...r.items.filter((p) => !seen.has(p.id))];
       });
@@ -36,9 +43,9 @@ export default function HomeScreen({ navigation }) {
     busy.current = false;
     setLoading(false);
     setRefreshing(false);
-  }, [items]);
+  }, []);
 
-  useEffect(() => { load(true); }, []); // eslint-disable-line
+  useEffect(() => { load(true); }, [load]);
   useEffect(() => onFeedChanged(() => load(true)), [load]);
 
   const onLike = useCallback(async (post) => {
@@ -51,51 +58,73 @@ export default function HomeScreen({ navigation }) {
     }
   }, []);
 
-  const now = Date.now();
-  const data = items.filter((p) => (!p.expiresAt || p.expiresAt > now) && (tab === 'art' ? p.type === 'art' : p.type !== 'art'));
+  const data = useMemo(() => {
+    const now = Date.now();
+    const s = q.trim().toLowerCase();
+    return items.filter((p) => {
+      if (p.expiresAt && p.expiresAt <= now) return false;
+      if (tab === 'art' ? p.type !== 'art' : p.type === 'art') return false;
+      if (!s) return true;
+      return (p.name + ' ' + p.handle + ' ' + stripHtml(p.text)).toLowerCase().includes(s);
+    });
+  }, [items, tab, q]);
 
   const renderItem = useCallback(({ item }) => <PostCard post={item} onLike={onLike} />, [onLike]);
 
+  const header = (
+    <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+      <View style={[styles.search, { backgroundColor: t.chip }]}>
+        <Ionicons name="search" size={20} color={t.sub} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          placeholder="Search artworks, diary, or accounts"
+          placeholderTextColor={t.sub}
+          style={{ flex: 1, marginLeft: 10, color: t.text, fontSize: 15.5, paddingVertical: 0 }}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {q ? <Ionicons name="close-circle" size={20} color={t.sub} onPress={() => setQ('')} /> : null}
+      </View>
+      <Segmented items={[['art', 'Photo'], ['diary', 'Diary']]} value={tab} onChange={setTab} style={{ marginTop: 12 }} />
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10 }}>
-        <View style={[styles.seg, { backgroundColor: t.chip }]}>
-          {[['art', 'Photo'], ['diary', 'Diary']].map(([k, label]) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={[styles.segItem, tab === k && { backgroundColor: t.card }]}>
-              <Text style={{ color: tab === k ? t.text : t.sub, fontWeight: '700' }}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} />
-      ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(p) => p.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 130, paddingTop: 4 }}
-          initialNumToRender={3}
-          maxToRenderPerBatch={4}
-          windowSize={7}
-          removeClippedSubviews
-          onEndReachedThreshold={0.8}
-          onEndReached={() => { if (!end && !busy.current) load(false); }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={t.sub} />}
-          ListEmptyComponent={
+      <FlatList
+        data={loading ? [] : data}
+        keyExtractor={(p) => p.id}
+        renderItem={renderItem}
+        ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 130 }}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        updateCellsBatchingPeriod={60}
+        windowSize={5}
+        removeClippedSubviews
+        onEndReachedThreshold={0.8}
+        onEndReached={() => { if (!end && !busy.current && !q) load(false); }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={t.sub} progressViewOffset={insets.top} />}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} />
+          ) : (
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 30 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{error ? 'Could not load' : 'Nothing here yet'}</Text>
-              <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>{error || (tab === 'art' ? 'Post a photo with the + button.' : 'No diary entries yet.')}</Text>
+              <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>
+                {error || (q ? 'No results.' : tab === 'art' ? 'Post a photo with the + button.' : 'No diary entries yet.')}
+              </Text>
             </View>
-          }
-          ListFooterComponent={!end && data.length ? <ActivityIndicator style={{ marginVertical: 18 }} color={t.sub} /> : null}
-        />
-      )}
+          )
+        }
+        ListFooterComponent={!end && data.length && !q ? <ActivityIndicator style={{ marginVertical: 18 }} color={t.sub} /> : null}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  seg: { flexDirection: 'row', borderRadius: 16, padding: 4 },
-  segItem: { flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 25, paddingHorizontal: 16 },
 });

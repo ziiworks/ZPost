@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from './src/auth';
 import { useTheme } from './src/theme';
 import TabBar from './src/components/TabBar';
@@ -23,7 +24,7 @@ const Messages = () => <Placeholder title="Messages" />;
 
 function Tabs() {
   return (
-    <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>
+    <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: 'fade' }}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Explore" component={Explore} />
       <Tab.Screen name="Add" component={Empty} />
@@ -61,11 +62,13 @@ function Root() {
 export default function App() {
   const t = useTheme();
   return (
-    <SafeAreaProvider>
-      <StatusBar style={t.name === 'black' ? 'light' : 'dark'} translucent />
-      <AuthProvider>
-        <Root />
-      </AuthProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
+      <SafeAreaProvider>
+        <StatusBar style={t.name === 'black' ? 'light' : 'dark'} translucent />
+        <AuthProvider>
+          <Root />
+        </AuthProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
