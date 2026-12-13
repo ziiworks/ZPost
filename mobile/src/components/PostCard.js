@@ -37,7 +37,7 @@ function palOf(post) {
   return post.detail && post.detail.noPalette ? [] : p;
 }
 
-function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter }) {
+function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, active }) {
   const t = useTheme();
   const dlg = useDialog();
   const nav = useNavigation();
@@ -79,7 +79,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter }) {
         <Pressable onPress={more} hitSlop={10} style={styles.more}><Icon name="more" size={21} color={t.text} /></Pressable>
       </View>
 
-      {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
+      {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} active={!!active} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
 
       {isArt ? (
         <View style={styles.label}>

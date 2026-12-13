@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import Icon from './Icon';
 import { useUnread } from '../unread';
+import { useDialog } from './Dialog';
 
 const ICONS = { Home: 'home', Explore: 'explore', Messages: 'chat', Profile: 'profile' };
 const SPRING = { stiffness: 260, damping: 30, mass: 0.9 };
@@ -56,8 +57,20 @@ export default function TabBar({ state, navigation }) {
     }
   }, [state.index, ready, lensOn]); // eslint-disable-line
 
+  const dlg = useDialog();
   const go = (route) => {
-    if (route.name === 'Add') return navigation.navigate('Compose');
+    if (route.name === 'Add') {
+      return dlg.actions({
+        title: 'Create',
+        items: [
+          { label: 'Photo post', onPress: () => navigation.navigate('Compose', { kind: 'photo' }) },
+          { label: 'Video post', onPress: () => navigation.navigate('Compose', { kind: 'video' }) },
+          { label: 'Story', onPress: () => navigation.navigate('StoryCompose') },
+          { label: 'Diary', onPress: () => navigation.navigate('Compose', { kind: 'diary' }) },
+          { label: 'Camera · coming soon', onPress: () => dlg.alert('Camera', 'Coming soon.') },
+        ],
+      });
+    }
     const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (!e.defaultPrevented) navigation.navigate(route.name);
   };

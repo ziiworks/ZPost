@@ -37,6 +37,20 @@ export default function StoryComposeScreen({ navigation, route }) {
     } catch (e) { dlg.alert('Could not open library', String(e.message || e)); }
   };
   const cycle = () => { const n = (layout + 1) % 3; setLayout(n); setHint('Style: ' + LAYOUT_NAMES[n]); setTimeout(() => setHint(''), 1100); };
+  const [count, setCount] = useState(0);
+  const next = async () => {
+    if (!asset && !caption.trim()) return dlg.alert('Add a photo, video or text first');
+    setBusy(true);
+    try {
+      await createStory({ asset, caption, layout, bg, ratio, sharedPostId: null });
+      setCount((n) => n + 1);
+      setAsset(null);
+      setCaption('');
+      setHint('Story added · add the next one');
+      setTimeout(() => setHint(''), 1400);
+    } catch (e) { dlg.alert('Could not share', String(e.message || e)); }
+    setBusy(false);
+  };
   const share = async () => {
     setBusy(true);
     try { await createStory({ asset, caption, layout, bg, ratio, sharedPostId: post ? post.id : null }); navigation.goBack(); }
@@ -50,7 +64,10 @@ export default function StoryComposeScreen({ navigation, route }) {
       <View style={styles.bar}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text></Pressable>
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{post ? 'Share to story' : 'New story'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          {!post ? <Pressable onPress={next} disabled={busy} hitSlop={10}><Text style={{ color: t.sub, fontSize: 15, fontWeight: '700' }}>Next{count ? ' (' + count + ')' : ''}</Text></Pressable> : null}
         <Pressable onPress={share} disabled={busy} hitSlop={10}>{busy ? <ActivityIndicator color={t.text} /> : <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Share</Text>}</Pressable>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Pressable onPress={cycle} style={[styles.preview, { width: PW, height: PH, borderColor: t.line }]}>

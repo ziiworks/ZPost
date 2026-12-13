@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { parseRatio } from '../util';
+import FeedVideo from './FeedVideo';
 
 const GUTTER = 34; // sama seperti web (stack-inner margin 0 34px)
 
@@ -53,7 +54,7 @@ function Dot({ i, pos, color }) {
   return <Animated.View style={[styles.dot, { backgroundColor: color }, s]} />;
 }
 
-function DeckMedia({ post, width, chip = '#333', dotColor = '#888' }) {
+function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = false }) {
   const media = post.media;
   const n = media.length;
   const first = media[0] || {};
@@ -63,10 +64,11 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888' }) {
   const gutter = n > 1 ? GUTTER : 14;
   const cw = width - gutter * 2;
   const ch = Math.round(cw / ratio);
-  const radius = typeof post.radius === 'number' ? post.radius : 22;
+  const radius = 0;
 
   const pos = useSharedValue(0);
   const start = useSharedValue(0);
+  const solo = n === 1 && first.type === 'video';
 
   const gesture = useMemo(() => {
     const W = width * 0.75;
@@ -104,6 +106,14 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888' }) {
       });
     return Gesture.Exclusive(pan, tap);
   }, [n, width]); // eslint-disable-line
+
+  if (solo) {
+    return (
+      <View style={{ width, alignItems: 'center', paddingVertical: 6 }}>
+        <FeedVideo uri={first.src} poster={first.poster} width={width} height={Math.round(width / ratio)} active={active} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ width, alignItems: 'center' }}>

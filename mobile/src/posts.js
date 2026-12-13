@@ -87,15 +87,20 @@ export async function setLike(postId, liked) {
 }
 
 /** assets: [{uri, mimeType, fileName}] dari image picker */
-export async function createArtPost({ assets, text }) {
+export async function createArtPost({ assets, text, ratio = '4/5' }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
   for (const a of assets) {
-    const mime = a.mimeType || 'image/jpeg';
-    const ext = (mime.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
+    const video = a.type === 'video';
+    const mime = a.mimeType || (video ? 'video/mp4' : 'image/jpeg');
+    const ext = (mime.split('/')[1] || (video ? 'mp4' : 'jpg')).replace(/[^a-z0-9]/gi, '') || 'jpg';
     const src = await uploadFile(a.uri, 'post.' + ext, mime);
-    media.push({ src, type: 'image', w: a.width, h: a.height });
+    if (video) {
+      let poster = null;
+      if (a.poster) { try { poster = await uploadFile(a.poster, 'poster.jpg', 'image/jpeg'); } catch {} }
+      media.push({ src, type: 'video', poster, w: a.width, h: a.height, duration: a.duration || null });
+    } else media.push({ src, type: 'image', w: a.width, h: a.height });
   }
   const row = {
     id: uuid(),
@@ -103,11 +108,30 @@ export async function createArtPost({ assets, text }) {
     type: 'art',
     body: escapeHtml(text || '').replace(/\n/g, '<br>'),
     media,
-    ratio: '4/5',
+    ratio,
     radius: null,
     privacy: 'public',
     for_sale: false,
     critique_on: true,
+    created_at: new Date().toISOString(),
+  };
+  await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  return row.id;
+}
+
+export async function createDiaryPost({ text }) {
+  const me = getSession();
+  if (!me) throw new Error('Sign in first');
+  const row = {
+    id: uuid(),
+    author_id: me.uid,
+    type: 'diary',
+    body: escapeHtml(text || '').replace(/\n/g, '<br>'),
+    media: [],
+    ratio: null,
+    privacy: 'public',
+    for_sale: false,
+    critique_on: false,
     created_at: new Date().toISOString(),
   };
   await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });

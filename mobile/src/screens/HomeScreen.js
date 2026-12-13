@@ -16,6 +16,12 @@ import { useActivityDot } from '../unread';
 
 export default function HomeScreen() {
   const t = useTheme();
+  const [activeId, setActiveId] = useState(null);
+  const viewCfg = useRef({ itemVisiblePercentThreshold: 60 }).current;
+  const onViewable = useRef(({ viewableItems }) => {
+    const v = viewableItems.find((x) => x.item && x.item.media && x.item.media[0] && x.item.media[0].type === 'video');
+    setActiveId(v ? v.item.id : null);
+  }).current;
   const nav = useNavigation();
   const focused = useIsFocused();
   const dot = useActivityDot(focused);
@@ -89,7 +95,7 @@ export default function HomeScreen() {
     });
   }, [items, tab, q]);
 
-  const renderItem = useCallback(({ item, index }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={index < 3 ? index + 1 : 0} />, [onLike, onRepost, onDelete]);
+  const renderItem = useCallback(({ item, index }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={index < 3 ? index + 1 : 0} active={focused && item.id === activeId} />, [onLike, onRepost, onDelete, focused, activeId]);
 
   const header = (
     <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12 }}>
@@ -121,6 +127,9 @@ export default function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <FlatList
         data={loading ? [] : data}
+        extraData={activeId + String(focused)}
+        viewabilityConfig={viewCfg}
+        onViewableItemsChanged={onViewable}
         keyExtractor={(p) => p.id}
         renderItem={renderItem}
         ListHeaderComponent={header}

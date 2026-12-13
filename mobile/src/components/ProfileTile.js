@@ -57,6 +57,7 @@ export default function ProfileTile({ item, width, onOpen }) {
     <Thumb onOpen={onOpen} style={[styles.tile, { width, height: Math.round(width / ar), backgroundColor: t.chip }]}>
       {isVideo ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#111' }]}>
+          {m.poster ? <Image source={{ uri: m.poster }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
           <View style={styles.play}><Icon name="play" size={22} color="#fff" /></View>
         </View>
       ) : (
@@ -69,8 +70,8 @@ export default function ProfileTile({ item, width, onOpen }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 12, overflow: 'hidden', marginBottom: 6 },
-  card: { position: 'absolute', borderRadius: 10, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, elevation: 3 },
+  tile: { borderRadius: 0, overflow: 'hidden', marginBottom: 6 },
+  card: { position: 'absolute', borderRadius: 0, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, elevation: 3 },
   date: { position: 'absolute', top: 8, left: 8, minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   lock: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   count: { position: 'absolute', bottom: 8, right: 8, minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

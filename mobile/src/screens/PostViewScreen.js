@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
+import { useIsFocused } from '@react-navigation/native';
 import PostCard from '../components/PostCard';
 import { fetchPost, setLike, setRepost, deletePost } from '../posts';
 
@@ -18,6 +19,13 @@ export default function PostViewScreen({ route, navigation }) {
   const closing = useRef(false);
   const EASE = Easing.bezier(0.25, 0.8, 0.25, 1);
   const t = useTheme();
+  const focused = useIsFocused();
+  const [activeId, setActiveId] = useState(null);
+  const viewCfg = useRef({ itemVisiblePercentThreshold: 60 }).current;
+  const onViewable = useRef(({ viewableItems }) => {
+    const v = viewableItems.find((x) => x.item && x.item.media && x.item.media[0] && x.item.media[0].type === 'video');
+    setActiveId(v ? v.item.id : null);
+  }).current;
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState(posts ? posts.slice(index) : null);
   useEffect(() => {
@@ -121,8 +129,11 @@ export default function PostViewScreen({ route, navigation }) {
       </View>
       <FlatList
         data={items || []}
+        extraData={activeId + String(focused)}
+        viewabilityConfig={viewCfg}
+        onViewableItemsChanged={onViewable}
         keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} />}
+        renderItem={({ item }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} active={focused && item.id === activeId} />}
         onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: 40 }}
