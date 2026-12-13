@@ -242,6 +242,7 @@ export default function ProfileScreen() {
       <View pointerEvents="box-none" style={[styles.topbar, { paddingTop: insets.top + 10 }]}>
         {other ? <RoundBtn icon="back" onPress={() => nav.goBack()} /> : <Text style={styles.title}>Profile</Text>}
         <View style={{ flexDirection: 'row', gap: 6 }}>
+          {other ? null : <RoundBtn icon="bookmark" onPress={() => nav.navigate('Saved')} />}
           {other ? null : <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />}
         </View>
       </View>

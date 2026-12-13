@@ -2,6 +2,7 @@ import React, { memo, useState } from 'react';
 import {View, Text, Share, Linking, StyleSheet, useWindowDimensions} from 'react-native';
 import Pressable from './Press';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { setSave } from '../posts';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import Avatar from './Avatar';
@@ -44,6 +45,12 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
   const { width: sw } = useWindowDimensions();
   const inner = sw;
   const [detail, setDetail] = useState(false);
+  const [saved, setSaved] = useState(!!post.saved);
+  const toggleSave = () => {
+    const n = !saved;
+    setSaved(n);
+    setSave(post.id, n).catch(() => setSaved(!n));
+  };
   const [palOpen, setPalOpen] = useState(false);
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
@@ -123,6 +130,9 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         <Pressable hitSlop={8} style={styles.act} onPress={() => onRepost && onRepost(post)}>
           <Icon name="repost" size={21} color={post.reposted ? t.text : t.sub} />
         </Pressable>
+        <Pressable hitSlop={8} style={[styles.act, { marginLeft: 'auto' }]} onPress={toggleSave}>
+          <Icon name="bookmark" size={21} color={saved ? t.text : t.sub} fill={saved ? t.text : 'none'} />
+        </Pressable>
         {post.forSale ? (
           <Pressable style={[styles.buy, { backgroundColor: t.chip }]} onPress={() => post.buyLink && Linking.openURL(/^https?:/i.test(post.buyLink) ? post.buyLink : 'https://' + post.buyLink).catch(() => {})}>
             <Icon name="cart" size={15} color={t.text} />
@@ -148,7 +158,7 @@ const styles = StyleSheet.create({
   sw: { width: 28, height: 28, borderRadius: 14, borderWidth: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 2, paddingBottom: 8 },
   act: { height: 38, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  buy: { marginLeft: 'auto', height: 32, paddingHorizontal: 12, borderRadius: 99, flexDirection: 'row', alignItems: 'center', marginRight: 6 },
+  buy: { marginLeft: 8, height: 32, paddingHorizontal: 12, borderRadius: 99, flexDirection: 'row', alignItems: 'center', marginRight: 6 },
   paper: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
   paperDate: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 10 },
   paperDay: { fontSize: 34, fontWeight: '800' },

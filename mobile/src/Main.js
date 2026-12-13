@@ -13,6 +13,7 @@ import { useTheme } from './theme';
 import TabBar from './components/TabBar';
 import AuthScreen from './screens/AuthScreen';
 import Welcome from './components/Welcome';
+import SavedScreen from './screens/SavedScreen';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -81,6 +82,7 @@ function Root() {
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="Saved" component={SavedScreen} />
         <Stack.Screen name="PostView" component={PostViewScreen} options={({ route }) => ({ animation: route.params && route.params.origin ? 'none' : 'ios_from_right', contentStyle: { backgroundColor: 'transparent' }, presentation: 'transparentModal' })} />
         <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'ios_from_right' }} />
         <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />

@@ -9,13 +9,15 @@ async function decorate(rows) {
   const me = getSession();
   const aids = [...new Set(rows.map((r) => r.author_id))].join(',');
   const pids = rows.map((r) => r.id).join(',');
-  const [authors, likes, mine, myRep, cmts] = await Promise.all([
+  const [authors, likes, mine, myRep, cmts, mySaves] = await Promise.all([
     rest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids})`).catch(() => []),
     rest(`likes?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`likes?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     me ? rest(`reposts?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     rest(`comments?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
+    me ? rest(`saves?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
   ]);
+  const saveSet = new Set((mySaves || []).map((x) => x.post_id));
   const ccnt = {};
   (cmts || []).forEach((x) => (ccnt[x.post_id] = (ccnt[x.post_id] || 0) + 1));
   const repSet = new Set((myRep || []).map((x) => x.post_id));
@@ -43,6 +45,7 @@ async function decorate(rows) {
       likes: cnt[r.id] || 0,
       liked: likedSet.has(r.id),
       reposted: repSet.has(r.id),
+      saved: saveSet.has(r.id),
       comments: ccnt[r.id] || 0,
       mine: !!me && r.author_id === me.uid,
       detail: r.detail || {},
@@ -154,6 +157,25 @@ export async function fetchReposts(uid) {
   if (!ids.length) return [];
   const posts = await rest(`posts?select=*&id=in.(${ids.join(',')})`);
   return decorate(posts || []);
+}
+
+export async function setSave(postId, on) {
+  const me = getSession();
+  if (!me) throw new Error('Sign in first');
+  if (on) await rest('saves', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' }, body: JSON.stringify({ post_id: postId, user_id: me.uid }) });
+  else await rest(`saves?post_id=eq.${postId}&user_id=eq.${me.uid}`, { method: 'DELETE' });
+}
+
+export async function fetchSaved() {
+  const me = getSession();
+  if (!me) return [];
+  const rows = await rest(`saves?select=post_id,created_at&user_id=eq.${me.uid}&order=created_at.desc&limit=200`);
+  const ids = (rows || []).map((r) => r.post_id).filter(isUuid);
+  if (!ids.length) return [];
+  const posts = await rest(`posts?select=*&id=in.(${ids.join(',')})`);
+  const dec = await decorate(posts || []);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return dec.sort((a, b) => order.get(a.id) - order.get(b.id));
 }
 
 export async function updateProfile(uid, fields) {
