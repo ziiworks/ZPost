@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { Modal, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import DragSheet from './DragSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 
@@ -43,8 +44,9 @@ export function DialogProvider({ children }) {
       <Modal visible={!!d} transparent animationType="fade" onRequestClose={() => { next.current = null; close(); }} statusBarTranslucent navigationBarTranslucent>
         <Pressable style={styles.scrim} onPress={() => { next.current = null; close(); }} />
         {d ? (
-          <View pointerEvents="box-none" style={styles.wrap}>
-            <Animated.View entering={SlideInDown.duration(280)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 12 }]}>
+          <GestureHandlerRootView pointerEvents="box-none" style={styles.wrap}>
+            <DragSheet onClose={() => { next.current = null; close(); }} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 12 }]} header={(
+              <View>
               <View style={[styles.grab, { backgroundColor: t.s3 }]} />
               {d.title ? <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', paddingHorizontal: 20, paddingTop: 6 }}>{d.title}</Text> : null}
               {d.message ? <Text style={{ color: t.sub, fontSize: 14, lineHeight: 20, paddingHorizontal: 20, paddingTop: 6 }}>{d.message}</Text> : null}
@@ -61,8 +63,9 @@ export function DialogProvider({ children }) {
                   </Pressable>
                 ) : null}
               </View>
-            </Animated.View>
-          </View>
+              </View>
+            )} />
+          </GestureHandlerRootView>
         ) : null}
       </Modal>
     </Ctx.Provider>

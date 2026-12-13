@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, View, Text, Pressable, ScrollView, StyleSheet, ToastAndroid, Platform } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import DragSheet from './DragSheet';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,13 +25,16 @@ export default function DetailSheet({ post, visible, onClose }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={styles.scrim} onPress={onClose} />
-      <View pointerEvents="box-none" style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' }}>
-      <Animated.View entering={SlideInDown.duration(280)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]}>
+      <GestureHandlerRootView pointerEvents="box-none" style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' }}>
+      <DragSheet onClose={onClose} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]} header={(
+        <View>
         <View style={[styles.grab, { backgroundColor: t.s3 }]} />
         <View style={styles.head}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }} numberOfLines={1}>{d.title || 'Details'}</Text>
           <Pressable onPress={onClose} hitSlop={10} style={[styles.x, { backgroundColor: t.chip }]}><Icon name="close" size={16} color={t.text} /></Pressable>
         </View>
+        </View>
+      )}>
         <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 6 }}>
           {img ? <Image source={{ uri: img.src }} style={{ width: '100%', height: 260, borderRadius: 12 }} contentFit="contain" /> : null}
           <Text style={{ color: t.sub, fontSize: 12.5, fontWeight: '700', marginTop: 10 }}>{post.name}</Text>
@@ -52,8 +56,8 @@ export default function DetailSheet({ post, visible, onClose }) {
             </View>
           ) : null}
         </ScrollView>
-      </Animated.View>
-      </View>
+      </DragSheet>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

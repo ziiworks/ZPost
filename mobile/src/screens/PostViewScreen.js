@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { View, Text, FlatList, Pressable, ActivityIndicator, useWindowDimensions, Vibration } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, cancelAnimation, Easing } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,12 +26,24 @@ export default function PostViewScreen({ route, navigation }) {
   useEffect(() => {
     p.value = withTiming(1, { duration: 320, easing: EASE });
   }, []); // eslint-disable-line
-  const close = () => {
+  const timer = useRef(null);
+  const SP = { stiffness: 300, damping: 36, mass: 1, overshootClamping: true };
+  const close = (v = 0) => {
     if (closing.current) return;
     closing.current = true;
-    if (origin) p.value = withTiming(0, { duration: 260, easing: EASE });
-    else dy.value = withTiming(H, { duration: 240, easing: EASE });
-    setTimeout(() => navigation.goBack(), origin ? 250 : 230);
+    if (origin) {
+      p.value = withSpring(0, SP);
+      dy.value = withSpring(0, SP);
+    } else dy.value = withSpring(H, { ...SP, velocity: v });
+    timer.current = setTimeout(() => navigation.goBack(), 240);
+  };
+  // Boleh dipegang lagi saat sedang menutup: batalkan dan ikuti jari dari posisi saat ini.
+  const grab = () => {
+    if (!closing.current) return;
+    clearTimeout(timer.current);
+    closing.current = false;
+    cancelAnimation(p);
+    cancelAnimation(dy);
   };
   useEffect(() => {
     const off = navigation.addListener('beforeRemove', (e) => {
@@ -42,7 +54,8 @@ export default function PostViewScreen({ route, navigation }) {
     return off;
   }, [navigation]); // eslint-disable-line
   const pan = useMemo(() => {
-    let sx = 0, sy = 0;
+    let sx = 0, sy = 0, base = 0;
+    const proj = (v) => (v / 1000) * 0.99 / 0.01;
     return Gesture.Pan()
       .runOnJS(true)
       .manualActivation(true)
@@ -50,13 +63,21 @@ export default function PostViewScreen({ route, navigation }) {
       .onTouchesMove((e, sm) => {
         const f = e.allTouches[0];
         const mx = f.absoluteX - sx, my = f.absoluteY - sy;
-        if (scrollY.current <= 0 && my > 12 && Math.abs(mx) < my) sm.activate();
+        if (closing.current) { grab(); sm.activate(); }
+        else if (scrollY.current <= 0 && (my > 10 || dy.value > 2) && Math.abs(mx) < Math.max(my, 1)) sm.activate();
         else if (Math.abs(mx) > 12 || my < -8) sm.fail();
       })
-      .onUpdate((e) => { dy.value = Math.max(0, e.translationY); })
+      .onStart(() => { base = dy.value; })
+      .onUpdate((e) => {
+        const y = base + e.translationY;
+        dy.value = y > 0 ? y : 0;
+      })
       .onEnd((e) => {
-        if (e.translationY > 120 || e.velocityY > 900) { Vibration.vibrate(8); close(); }
-        else dy.value = withTiming(0, { duration: 220, easing: EASE });
+        if (dy.value + proj(e.velocityY) > 150) { Vibration.vibrate(8); close(e.velocityY); }
+        else {
+          dy.value = withSpring(0, { ...SP, velocity: e.velocityY });
+          p.value = withSpring(1, SP);
+        }
       });
   }, []); // eslint-disable-line
   const wrap = useAnimatedStyle(() => {
@@ -95,7 +116,7 @@ export default function PostViewScreen({ route, navigation }) {
     <GestureDetector gesture={pan}>
     <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, wrap]}>
       <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10 }}>
-        <Pressable onPress={close} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
+        <Pressable onPress={() => close()} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', marginLeft: 6 }}>Post</Text>
       </View>
       <FlatList
