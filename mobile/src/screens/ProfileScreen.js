@@ -1,4 +1,6 @@
 import Thumb from '../components/Thumb';
+import IconTabs from '../components/IconTabs';
+import ProfileTile, { ratioOf } from '../components/ProfileTile';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {View, Text, FlatList, Share, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
@@ -73,7 +75,7 @@ export default function ProfileScreen() {
   const [posts, setPosts] = useState([]);
   const [reposts, setReposts] = useState([]);
   const [followers, setFollowers] = useState(0);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('art');
   const cell = Math.floor((width - 24 - 4) / 3);
 
   const load = useCallback(async () => {
@@ -91,9 +93,8 @@ export default function ProfileScreen() {
   const streak = useMemo(() => calcStreak(live), [live]);
   const data = useMemo(() => {
     if (filter === 'repost') return reposts;
-    return live.filter((p) =>
-      filter === 'all' ? true : filter === 'art' ? p.type === 'art' : filter === 'diary' ? p.type !== 'art' : p.privacy === 'private'
-    );
+    const vid = (p) => p.type === 'art' && p.media[0] && p.media[0].type === 'video';
+    return live.filter((p) => (filter === 'video' ? vid(p) : filter === 'diary' ? p.type !== 'art' : p.type === 'art' && !vid(p)));
   }, [live, reposts, filter]);
 
   const name = (profile && profile.name) || '—';
@@ -185,8 +186,8 @@ export default function ProfileScreen() {
           }}
         />
       ) : null}
-      <Segmented
-        items={other ? [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary']] : [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary'], ['private', 'Private'], ['repost', 'Repost']]}
+      <IconTabs
+        items={other ? [['art', 'photo'], ['video', 'video'], ['diary', 'diary']] : [['art', 'photo'], ['video', 'video'], ['diary', 'diary'], ['repost', 'repost']]}
         value={filter}
         onChange={setFilter}
         style={{ marginHorizontal: 16, marginTop: 14, marginBottom: 12 }}
@@ -194,56 +195,49 @@ export default function ProfileScreen() {
     </View>
   );
 
-  const renderItem = ({ item, index }) => {
-    const m = item.media[0];
-    const img = m && m.type !== 'video';
-    const d = new Date(item.createdAt);
-    return (
-      <Thumb onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip, borderRadius: 6, overflow: 'hidden' }}>
-        {img ? (
-          <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={m.src} />
-        ) : (
-          <View style={{ flex: 1, padding: 8, justifyContent: 'center' }}>
-            <Text style={{ color: t.sub, fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'center' }} numberOfLines={4}>{stripHtml(item.text) || '—'}</Text>
-          </View>
-        )}
-        {item.type !== 'art' ? (
-          <View style={[styles.date, { backgroundColor: t.card }]}>
-            <Text style={{ color: t.text, fontSize: 13, fontWeight: '700' }}>{d.getDate()}</Text>
-          </View>
-        ) : null}
-        {item.privacy === 'private' ? (
-          <View style={styles.lock}><Ionicons name="lock-closed" size={11} color="#fff" /></View>
-        ) : null}
-        {item.media.length > 1 ? (
-          <View style={styles.multi}>
-            {item.media.slice(0, 5).map((_, i) => <View key={i} style={styles.mdot} />)}
-          </View>
-        ) : null}
-      </Thumb>
-    );
-  };
+  const colW = Math.floor((width - 32 - 8) / 2);
+  const cols = useMemo(() => {
+    const c = [[], []], h = [0, 0];
+    data.forEach((item, index) => {
+      const ar = ratioOf(item);
+      const stack = item.type === 'art' && item.media[0] && item.media[0].type !== 'video' && item.media.filter((x) => x.type !== 'video').length > 2;
+      const th = item.type !== 'art' ? colW * 1.1 : stack ? Math.round(colW * 0.74 / ar) + 26 : colW / ar;
+      const k = h[0] <= h[1] ? 0 : 1;
+      c[k].push({ item, index });
+      h[k] += th + 6;
+    });
+    return c;
+  }, [data, colW]);
+  const renderItem = () => (
+    <View style={{ flexDirection: 'row', paddingHorizontal: 16, gap: 8 }}>
+      {cols.map((col, ci) => (
+        <View key={ci} style={{ width: colW }}>
+          {col.map(({ item, index }) => (
+            <ProfileTile key={item.id} item={item} width={colW} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Animated.FlatList
         onScroll={onScroll}
         scrollEventThrottle={16}
-        data={data}
-        keyExtractor={(p) => p.id}
-        numColumns={3}
+        data={[1]}
+        keyExtractor={() => 'grid'}
         ListHeaderComponent={header}
-        columnWrapperStyle={{ paddingHorizontal: 11 }}
         renderItem={renderItem}
         contentContainerStyle={{ paddingBottom: 130 }}
         initialNumToRender={12}
         windowSize={7}
-        ListEmptyComponent={
+        ListFooterComponent={data.length ? null : (
           <View style={{ alignItems: 'center', paddingTop: 30 }}>
             <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>{locked ? 'This account is private' : 'Nothing yet'}</Text>
             <Text style={{ color: t.sub, marginTop: 4 }}>{locked ? 'Follow to see their posts.' : other ? '' : 'Tap + to start.'}</Text>
           </View>
-        }
+        )}
       />
       <View pointerEvents="box-none" style={[styles.topbar, { paddingTop: insets.top + 10 }]}>
         {other ? <RoundBtn icon="back" onPress={() => nav.goBack()} /> : <Text style={styles.title}>Profile</Text>}
