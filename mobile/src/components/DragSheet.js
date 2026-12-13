@@ -1,34 +1,55 @@
-import React, { useMemo } from 'react';
-import { View, useWindowDimensions, Vibration } from 'react-native';
-import Animated, { SlideInDown, useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import React, { useMemo, useRef, useCallback } from 'react';
+import { View, useWindowDimensions } from 'react-native';
+import Animated, { SlideInDown, useSharedValue, useAnimatedStyle, withSpring, cancelAnimation } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { light } from '../haptics';
 
-// Spring tanpa pantulan; kecepatan jari diteruskan saat dilepas.
-const SP = { stiffness: 320, damping: 38, mass: 1, overshootClamping: true };
-const project = (v, d = 0.99) => (v / 1000) * d / (1 - d);
-const rubber = (o, dim, c = 0.55) => (o * dim * c) / (dim + c * Math.abs(o));
+function project(v, d = 0.99) {
+  'worklet';
+  return ((v / 1000) * d) / (1 - d);
+}
+function rubber(o, dim, c = 0.55) {
+  'worklet';
+  return (o * dim * c) / (dim + c * Math.abs(o));
+}
 
-/** Sheet bawah yang bisa ditarik turun. `header` ikut menjadi area tarik; `children` tidak (aman untuk ScrollView). */
+/** Sheet bawah yang bisa ditarik turun (semua di thread UI). `header` jadi area tarik; `children` tidak, jadi ScrollView aman. */
 export default function DragSheet({ onClose, style, header, children }) {
   const { height: H } = useWindowDimensions();
   const ty = useSharedValue(0);
+  const base = useSharedValue(0);
+  const cb = useRef(onClose);
+  cb.current = onClose;
+  const fire = useCallback(() => {
+    light();
+    if (cb.current) cb.current();
+  }, []);
   const pan = useMemo(
     () =>
       Gesture.Pan()
-        .runOnJS(true)
         .activeOffsetY([-1000, 8])
         .failOffsetX([-24, 24])
-        .onUpdate((e) => { ty.value = e.translationY > 0 ? e.translationY : -rubber(-e.translationY, 300); })
+        .onStart(() => {
+          cancelAnimation(ty);
+          base.set(ty.get());
+        })
+        .onUpdate((e) => {
+          const n = base.get() + e.translationY;
+          ty.set(n > 0 ? n : -rubber(-n, 300));
+        })
         .onEnd((e) => {
-          if (e.translationY + project(e.velocityY) > 110) {
-            Vibration.vibrate(6);
-            ty.value = withSpring(H, { ...SP, velocity: e.velocityY });
-            setTimeout(onClose, 180);
-          } else ty.value = withSpring(0, { ...SP, velocity: e.velocityY });
+          if (ty.get() + project(e.velocityY) > 110) {
+            ty.set(withSpring(H, { duration: 300, dampingRatio: 1, velocity: e.velocityY, overshootClamping: true }, (finished) => {
+              if (finished) scheduleOnRN(fire);
+            }));
+          } else {
+            ty.set(withSpring(0, { duration: 300, dampingRatio: 1, velocity: e.velocityY }));
+          }
         }),
-    [onClose] // eslint-disable-line
+    [H, fire] // eslint-disable-line
   );
-  const st = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: ty.get() }] }));
   return (
     <Animated.View entering={SlideInDown.duration(280)} style={[style, st]}>
       <GestureDetector gesture={pan}>

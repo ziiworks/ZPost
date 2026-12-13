@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform, StyleSheet, Vibration } from 'react-native';
+import { View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform, StyleSheet, } from 'react-native';
 import Animated, { FadeInDown, FadeOutUp, FadeIn, FadeOut, LinearTransition, useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth';
+import * as haptic from '../haptics';
 import { useDialog } from '../components/Dialog';
 
 const HANDLE_RE = /^[a-z0-9_]{3,8}$/;
@@ -70,7 +71,7 @@ export default function AuthScreen() {
 
   function fail(m) {
     setErr(m);
-    Vibration.vibrate(30);
+    haptic.error();
     shake.value = withSequence(withTiming(-9, { duration: 50 }), withTiming(9, { duration: 70 }), withTiming(-6, { duration: 60 }), withTiming(0, { duration: 60 }));
   }
 

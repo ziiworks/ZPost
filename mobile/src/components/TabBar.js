@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet, Vibration } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { tick } from '../haptics';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,11 +93,11 @@ export default function TabBar({ state, navigation }) {
       scale.value = withSpring(1.035, SPRING);
       const b = nearest(e.x);
       hover.value = b;
-      try { Vibration.vibrate(8); } catch {}
+      try { tick(); } catch {}
     })
     .onUpdate((e) => {
       const b = nearest(e.x);
-      if (b !== hover.value) { hover.value = b; try { Vibration.vibrate(8); } catch {} }
+      if (b !== hover.value) { hover.value = b; try { tick(); } catch {} }
       const w = lensW.value || 52;
       lensX.value = withSpring(Math.max(4, e.x - w / 2), { stiffness: 500, damping: 40 });
     })
