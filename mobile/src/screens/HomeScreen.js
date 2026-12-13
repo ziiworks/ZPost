@@ -9,6 +9,8 @@ import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
+import StoriesRow from '../components/StoriesRow';
+import { fetchStoryGroups } from '../stories';
 import { useActivityDot } from '../unread';
 
 export default function HomeScreen() {
@@ -16,6 +18,8 @@ export default function HomeScreen() {
   const nav = useNavigation();
   const focused = useIsFocused();
   const dot = useActivityDot(focused);
+  const [groups, setGroups] = useState([]);
+  useEffect(() => { if (focused) fetchStoryGroups().then(setGroups).catch(() => {}); }, [focused]);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
@@ -107,6 +111,7 @@ export default function HomeScreen() {
           {dot ? <View style={styles.dot} /> : null}
         </Pressable>
       </View>
+      {!q ? <View style={{ marginHorizontal: -16, marginTop: 12 }}><StoriesRow groups={groups} /></View> : null}
       <Segmented items={[['art', 'Photo'], ['diary', 'Diary']]} value={tab} onChange={setTab} style={{ marginTop: 12 }} />
     </View>
   );

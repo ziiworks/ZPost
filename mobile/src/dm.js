@@ -36,12 +36,12 @@ export async function fetchThread(other) {
   return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at }));
 }
 
-export async function sendMessage(other, text, imgUri) {
+export async function sendMessage(other, text, imgUri, storyId) {
   const me = getSession();
   const id = uuid();
   let img = null;
   if (imgUri) img = await uploadFile(imgUri, 'dm.jpg', 'image/jpeg');
-  await rest('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img }) });
+  await rest('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img, story_id: storyId || null }) });
   return { id, mine: true, text: text || '', img, at: Date.now(), read: false };
 }
 

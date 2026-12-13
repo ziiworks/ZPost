@@ -1,0 +1,150 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, TextInput, StyleSheet, useWindowDimensions, StatusBar } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../theme';
+import { useDialog } from '../components/Dialog';
+import Avatar from '../components/Avatar';
+import Icon from '../components/Icon';
+import StoryCanvas from '../components/StoryCanvas';
+import { markViewed, setStoryLike, deleteStory, fetchViewers } from '../stories';
+import { sendMessage } from '../dm';
+import { timeAgo } from '../util';
+
+const IMG_MS = 5500;
+
+export default function StoryViewerScreen({ route, navigation }) {
+  const { groups, gi: gi0 = 0 } = route.params;
+  const t = useTheme();
+  const dlg = useDialog();
+  const insets = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
+  const [gi, setGi] = useState(gi0);
+  const [si, setSi] = useState(() => {
+    const g = groups[gi0];
+    const i = g.stories.findIndex((s) => !s.seen);
+    return g.mine || i < 0 ? 0 : i;
+  });
+  const [prog, setProg] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [text, setText] = useState('');
+  const [likes, setLikes] = useState({});
+  const [focus, setFocus] = useState(false);
+  const [viewerN, setViewerN] = useState(null);
+  const press = useRef({ t: 0, held: false });
+
+  const g = groups[gi];
+  const s = g.stories[si];
+  const isVideo = s.media[0] && s.media[0].type === 'video';
+  const dur = isVideo ? Math.max(3000, ((s.media[0].dur || 8) * 1000)) : IMG_MS;
+  const liked = likes[s.id] !== undefined ? likes[s.id] : s.liked;
+
+  const next = useCallback(() => {
+    setProg(0);
+    if (si < g.stories.length - 1) setSi(si + 1);
+    else if (gi < groups.length - 1) { setGi(gi + 1); setSi(0); }
+    else navigation.goBack();
+  }, [si, gi, g, groups, navigation]);
+  const prev = useCallback(() => {
+    setProg(0);
+    if (si > 0) setSi(si - 1);
+    else if (gi > 0) { setGi(gi - 1); setSi(0); }
+  }, [si, gi]);
+
+  useEffect(() => { if (!s.mine) markViewed(s.id); setViewerN(null); if (s.mine) fetchViewers(s.id).then((v) => setViewerN(v)); }, [s.id]); // eslint-disable-line
+  useEffect(() => {
+    if (paused || focus) return undefined;
+    const t0 = Date.now() - prog * dur;
+    const id = setInterval(() => {
+      const p = (Date.now() - t0) / dur;
+      if (p >= 1) { clearInterval(id); next(); } else setProg(p);
+    }, 60);
+    return () => clearInterval(id);
+  }, [paused, focus, s.id, dur]); // eslint-disable-line
+
+  const swipe = Gesture.Pan().runOnJS(true).activeOffsetY([-1000, 10]).failOffsetX([-30, 30]).onEnd((e) => { if (e.translationY > 110) navigation.goBack(); });
+
+  const like = async () => {
+    const n = !liked;
+    setLikes((l) => ({ ...l, [s.id]: n }));
+    try { await setStoryLike(s.id, n); } catch { setLikes((l) => ({ ...l, [s.id]: !n })); }
+  };
+  const reply = async () => {
+    const body = text.trim();
+    if (!body) return;
+    setText('');
+    try { await sendMessage(g.authorId, body, null, s.id); dlg.alert('Sent', 'Your reply was sent as a message.'); } catch (e) { setText(body); dlg.alert('Could not send', String(e.message || e)); }
+  };
+  const del = () => { setPaused(true); dlg.confirm({ title: 'Delete this story?', confirmText: 'Delete', danger: true, onConfirm: async () => { try { await deleteStory(s.id); } catch {} navigation.goBack(); } }); };
+  const showViewers = () => dlg.actions({ title: `${(viewerN || []).length} viewers`, items: (viewerN || []).slice(0, 30).map((v) => ({ label: v.name })) });
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <StatusBar hidden={false} barStyle="light-content" />
+      <GestureDetector gesture={swipe}>
+        <View style={{ flex: 1 }}>
+          <StoryCanvas key={s.id} story={s} width={W} height={H} active={!paused && !focus} onVideoEnd={next} />
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPressIn={() => { press.current = { t: Date.now(), held: false }; setTimeout(() => { if (press.current.t) { press.current.held = true; setPaused(true); } }, 220); }}
+              onPressOut={() => { const held = press.current.held; press.current.t = 0; if (held) setPaused(false); }}
+              onPress={(e) => { if (press.current.held) return; if (focus) return setFocus(false); e.nativeEvent.locationX < W * 0.32 ? prev() : next(); }}
+            />
+          </View>
+        </View>
+      </GestureDetector>
+
+      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.bars}>
+          {g.stories.map((x, i) => (
+            <View key={x.id} style={styles.bar}><View style={{ height: 2, borderRadius: 1, backgroundColor: '#fff', width: (i < si ? 1 : i === si ? prog : 0) * 100 + '%' }} /></View>
+          ))}
+        </View>
+        <View style={styles.head}>
+          <Pressable onPress={() => navigation.replace('UserProfile', { uid: g.authorId })} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Avatar uri={g.avatar} name={g.name} size={32} />
+            <Text style={styles.name} numberOfLines={1}>{g.name}</Text>
+            <Text style={styles.time}>{timeAgo(s.createdAt)}</Text>
+          </Pressable>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ padding: 6 }}><Icon name="close" size={22} color="#fff" /></Pressable>
+        </View>
+      </View>
+
+      <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+        {s.mine ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
+            <Pressable onPress={showViewers} style={styles.pill}><Text style={styles.pillT}>{viewerN === null ? '…' : viewerN.length} viewers</Text></Pressable>
+            <Pressable onPress={del} style={styles.pill}><Text style={[styles.pillT, { color: '#FF6369' }]}>Delete</Text></Pressable>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 10 }}>
+            <TextInput
+              value={text} onChangeText={setText} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+              placeholder={'Reply to ' + g.name + '…'} placeholderTextColor="rgba(255,255,255,0.6)" style={styles.input} returnKeyType="send" onSubmitEditing={reply}
+            />
+            {text.trim() ? (
+              <Pressable onPress={reply} style={styles.round}><Icon name="share" size={20} color="#fff" /></Pressable>
+            ) : (
+              <Pressable onPress={like} style={styles.round}><Icon name="heart" size={22} color={liked ? '#FF4D6D' : '#fff'} fill={liked ? '#FF4D6D' : 'none'} /></Pressable>
+            )}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12 },
+  bars: { flexDirection: 'row', gap: 4 },
+  bar: { flex: 1, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+  name: { color: '#fff', fontWeight: '700', fontSize: 14, marginLeft: 9, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 4, flexShrink: 1 },
+  time: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginLeft: 8 },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  input: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 18, color: '#fff', fontSize: 15, backgroundColor: 'rgba(0,0,0,0.25)' },
+  round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
+  pill: { height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center' },
+  pillT: { color: '#fff', fontWeight: '700', fontSize: 13.5 },
+});

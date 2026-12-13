@@ -39,7 +39,7 @@ export default function SettingsScreen({ navigation }) {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         <Text style={[styles.h, { color: t.sub }]}>COLOR THEME</Text>
-        <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['black', 'Black']]} value={pref} onChange={setPref} />
+        <Segmented items={[['system', 'System'], ['light', 'Light'], ['black', 'Black']]} value={pref} onChange={setPref} />
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>NOTIFICATIONS</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>

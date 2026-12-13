@@ -25,6 +25,8 @@ import ActivityScreen from './screens/ActivityScreen';
 import ExploreScreen from './screens/ExploreScreen';
 import CommentsScreen from './screens/CommentsScreen';
 import PostViewScreen from './screens/PostViewScreen';
+import StoryViewerScreen from './screens/StoryViewerScreen';
+import StoryComposeScreen from './screens/StoryComposeScreen';
 import { autoPush, watchToken } from './push';
 
 const Tab = createBottomTabNavigator();
@@ -71,6 +73,8 @@ function Root() {
         <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="StoryCompose" component={StoryComposeScreen} options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'slide_from_right' }} />
