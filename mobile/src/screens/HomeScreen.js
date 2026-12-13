@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import {View, Text, TextInput, FlatList, RefreshControl, ActivityIndicator, StyleSheet} from 'react-native';
+import Pressable from '../components/Press';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
@@ -88,7 +89,7 @@ export default function HomeScreen() {
     });
   }, [items, tab, q]);
 
-  const renderItem = useCallback(({ item }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} />, [onLike, onRepost, onDelete]);
+  const renderItem = useCallback(({ item, index }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={index < 3 ? index + 1 : 0} />, [onLike, onRepost, onDelete]);
 
   const header = (
     <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12 }}>

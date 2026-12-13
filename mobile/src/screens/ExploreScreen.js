@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, FlatList, Pressable, ActivityIndicator, RefreshControl, useWindowDimensions, StyleSheet } from 'react-native';
+import {View, Text, TextInput, FlatList, ActivityIndicator, RefreshControl, useWindowDimensions, StyleSheet} from 'react-native';
+import Pressable from '../components/Press';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

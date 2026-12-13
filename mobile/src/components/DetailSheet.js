@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, View, Text, Pressable, ScrollView, StyleSheet, ToastAndroid, Platform } from 'react-native';
+import Animated, { SlideInDown } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,9 +22,10 @@ export default function DetailSheet({ post, visible, onClose }) {
     if (Platform.OS === 'android') ToastAndroid.show(h + ' copied', ToastAndroid.SHORT);
   };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={styles.scrim} onPress={onClose} />
-      <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]}>
+      <View pointerEvents="box-none" style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' }}>
+      <Animated.View entering={SlideInDown.springify().damping(22).stiffness(190).mass(0.9)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]}>
         <View style={[styles.grab, { backgroundColor: t.s3 }]} />
         <View style={styles.head}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }} numberOfLines={1}>{d.title || 'Details'}</Text>
@@ -50,6 +52,7 @@ export default function DetailSheet({ post, visible, onClose }) {
             </View>
           ) : null}
         </ScrollView>
+      </Animated.View>
       </View>
     </Modal>
   );

@@ -1,6 +1,7 @@
 import React, { memo, useState } from 'react';
-import { View, Text, Pressable, Share, Linking, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import {View, Text, Share, Linking, StyleSheet, useWindowDimensions} from 'react-native';
+import Pressable from './Press';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import Avatar from './Avatar';
@@ -36,7 +37,7 @@ function palOf(post) {
   return post.detail && post.detail.noPalette ? [] : p;
 }
 
-function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
+function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter }) {
   const t = useTheme();
   const dlg = useDialog();
   const nav = useNavigation();
@@ -59,7 +60,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
   };
 
   return (
-    <View style={styles.card}>
+    <Animated.View style={styles.card} entering={enter ? FadeInDown.delay(enter * 70).springify().damping(20).stiffness(160) : undefined}>
       <View style={styles.head}>
         <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => nav.navigate('UserProfile', { uid: post.authorId })}>
           <Avatar uri={post.avatar} name={post.name} size={38} />
@@ -112,7 +113,10 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
           {post.comments ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{post.comments}</Text> : null}
         </Pressable>
         {post.privacy !== 'private' ? (
-          <Pressable hitSlop={8} style={styles.act} onPress={() => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
+          <Pressable hitSlop={8} style={styles.act} onPress={() => dlg.actions({ title: 'Share', items: [
+              ...(isArt && post.media.some((m) => m.type === 'image') ? [{ label: 'Add to your story', onPress: () => nav.navigate('StoryCompose', { post }) }] : []),
+              { label: 'Share link', onPress: () => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {}) },
+            ] })}>
             <Icon name="share" size={21} color={t.sub} />
           </Pressable>
         ) : null}
@@ -127,7 +131,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile }) {
         ) : null}
       </View>
       <DetailSheet post={post} visible={detail} onClose={() => setDetail(false)} />
-    </View>
+    </Animated.View>
   );
 }
 

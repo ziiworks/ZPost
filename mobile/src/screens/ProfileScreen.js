@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { View, Text, FlatList, Pressable, Share, useWindowDimensions, StyleSheet } from 'react-native';
+import {View, Text, FlatList, Share, useWindowDimensions, StyleSheet} from 'react-native';
+import Pressable from '../components/Press';
 import { Image } from 'expo-image';
+import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
+import { useDialog } from '../components/Dialog';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Icon from '../components/Icon';
@@ -14,6 +17,7 @@ import { fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProf
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
 import { WEB_URL } from '../api';
+import { fetchHighlights, deleteHighlight } from '../stories';
 
 const BANNER_H = 300;
 
@@ -40,6 +44,11 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const route = useRoute();
+  const dlg = useDialog();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
+  const bannerAnim = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scrollY.value) * 0.45 }, { scale: 1 + Math.max(0, -scrollY.value) / 300 }] }));
+  const [hls, setHls] = useState([]);
   const { uid: myUid, profile: myProfile } = useAuth();
   const pu = route.params && route.params.uid;
   const other = !!pu && pu !== myUid;
@@ -71,6 +80,7 @@ export default function ProfileScreen() {
     try { setPosts(await fetchUserPosts(uid)); } catch {}
     if (!other) { try { setReposts(await fetchReposts(uid)); } catch {} }
     setFollowers(await fetchFollowerCount(uid));
+    try { setHls(await fetchHighlights(uid)); } catch {}
   }, [uid, other]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onFeedChanged(load), [load]);
@@ -91,13 +101,13 @@ export default function ProfileScreen() {
 
   const header = (
     <View>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: BANNER_H, backgroundColor: '#6b6b72' }}>
+      <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: BANNER_H, backgroundColor: '#6b6b72' }, bannerAnim]}>
         {profile && profile.banner_url ? <Image source={{ uri: profile.banner_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
           <LinearGradient colors={['#8d8d93', '#5b5b61', t.bg]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
         )}
         <LinearGradient colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)']} locations={[0, 0.26]} style={StyleSheet.absoluteFill} pointerEvents="none" />
         <LinearGradient colors={[hexA(0), hexA(0.62), hexA(1)]} locations={[0.3, 0.58, 0.97]} style={[StyleSheet.absoluteFill, { bottom: -1 }]} pointerEvents="none" />
-      </View>
+      </Animated.View>
 
       <View style={[styles.top, { marginTop: 104 }]}>
         <View style={styles.avatarWrap}>
@@ -147,6 +157,33 @@ export default function ProfileScreen() {
         )}
       </View>
 
+      {hls.length ? (
+        <FlatList
+          horizontal
+          data={hls}
+          keyExtractor={(h) => h.id}
+          showsHorizontalScrollIndicator={false}
+          style={{ marginTop: 16 }}
+          contentContainerStyle={{ paddingHorizontal: 16 }}
+          renderItem={({ item: h }) => {
+            const m = h.stories[0] && h.stories[0].media[0];
+            return (
+              <Pressable
+                style={{ width: 74, alignItems: 'center', marginRight: 6 }}
+                onPress={() => nav.navigate('StoryViewer', { groups: [{ authorId: uid, name, avatar: profile && profile.avatar_url, mine: !other, hl: true, stories: h.stories }], gi: 0 })}
+                onLongPress={() => { if (!other) dlg.confirm({ title: 'Delete highlight?', message: 'The stories inside are not deleted from the app.', confirmText: 'Delete', danger: true, onConfirm: async () => { try { await deleteHighlight(h.id); setHls((c) => c.filter((x) => x.id !== h.id)); } catch {} } }); }}
+              >
+                <View style={{ width: 66, height: 66, borderRadius: 33, borderWidth: 1.5, borderColor: t.line, padding: 3 }}>
+                  <View style={{ flex: 1, borderRadius: 30, overflow: 'hidden', backgroundColor: h.stories[0] && h.stories[0].bg ? h.stories[0].bg : t.chip }}>
+                    {m && m.type === 'image' ? <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                  </View>
+                </View>
+                <Text style={{ color: t.text, fontSize: 11.5, fontWeight: '600', marginTop: 5, maxWidth: 70 }} numberOfLines={1}>{h.title}</Text>
+              </Pressable>
+            );
+          }}
+        />
+      ) : null}
       <Segmented
         items={other ? [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary']] : [['all', 'All'], ['art', 'Photo'], ['diary', 'Diary'], ['private', 'Private'], ['repost', 'Repost']]}
         value={filter}
@@ -188,7 +225,9 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList
+      <Animated.FlatList
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={data}
         keyExtractor={(p) => p.id}
         numColumns={3}

@@ -3,6 +3,16 @@ import { uuid } from './util';
 
 const HOURS = 24;
 
+const mapRow = (r, seen, liked, me) => {
+  const m = r.meta || {};
+  return {
+    id: r.id, authorId: r.author_id, media: Array.isArray(r.media) ? r.media : [], caption: r.caption || '',
+    bg: m.bg || null, layout: m.layout || 0, ratio: m.ratio || '4/5', sharedPostId: r.shared_post_id || null,
+    createdAt: +new Date(r.created_at), expiresAt: +new Date(r.expires_at),
+    seen: seen.has(r.id), liked: liked.has(r.id), mine: !!me && r.author_id === me.uid,
+  };
+};
+
 export async function fetchStoryGroups() {
   const me = getSession();
   const now = encodeURIComponent(new Date().toISOString());
@@ -20,13 +30,7 @@ export async function fetchStoryGroups() {
   const liked = new Set((likes || []).map((v) => v.story_id));
   const groups = new Map();
   for (const r of rows) {
-    const m = r.meta || {};
-    const st = {
-      id: r.id, authorId: r.author_id, media: Array.isArray(r.media) ? r.media : [], caption: r.caption || '',
-      bg: m.bg || null, layout: m.layout || 0, ratio: m.ratio || '4/5',
-      createdAt: +new Date(r.created_at), expiresAt: +new Date(r.expires_at),
-      seen: seen.has(r.id), liked: liked.has(r.id), mine: !!me && r.author_id === me.uid,
-    };
+    const st = mapRow(r, seen, liked, me);
     let g = groups.get(r.author_id);
     if (!g) {
       const p = pm.get(r.author_id) || {};
@@ -62,11 +66,13 @@ export async function setStoryLike(id, on) {
 
 export const deleteStory = (id) => rest(`stories?id=eq.${id}`, { method: 'DELETE' });
 
-export async function createStory({ asset, caption, layout, bg, ratio }) {
+export async function createStory({ asset, caption, layout, bg, ratio, sharedPostId }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
-  if (asset) {
+  if (asset && asset.remote) {
+    media.push({ src: asset.uri, type: 'image', w: asset.width, h: asset.height });
+  } else if (asset) {
     const video = asset.type === 'video' || /^video\//.test(asset.mimeType || '');
     const mime = asset.mimeType || (video ? 'video/mp4' : 'image/jpeg');
     const ext = (mime.split('/')[1] || (video ? 'mp4' : 'jpg')).replace(/[^a-z0-9]/gi, '');
@@ -79,9 +85,31 @@ export async function createStory({ asset, caption, layout, bg, ratio }) {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
     body: JSON.stringify({
-      id: uuid(), author_id: me.uid, media, caption: (caption || '').trim().slice(0, 300), comments_on: true,
+      id: uuid(), author_id: me.uid, media, caption: (caption || '').trim().slice(0, 300), comments_on: true, shared_post_id: sharedPostId || null,
       expires_at: new Date(now + HOURS * 3600 * 1000).toISOString(), audience: 'public',
       meta: { bg: bg || null, t: { x: 0, y: 0, s: 1 }, layout: layout || 0, drawing: null, ratio: ratio || '4/5' },
     }),
   });
 }
+
+export async function fetchHighlights(ownerId) {
+  const rows = (await rest(`highlights?select=*&owner_id=eq.${ownerId}&order=created_at.asc`).catch(() => [])) || [];
+  if (!rows.length) return [];
+  const ids = [...new Set(rows.flatMap((r) => r.story_ids || []))];
+  const srows = ids.length ? (await rest(`stories?select=*&id=in.(${ids.join(',')})`).catch(() => [])) || [] : [];
+  const me = getSession();
+  const map = new Map(srows.map((r) => [r.id, mapRow(r, new Set(), new Set(), me)]));
+  return rows.map((r) => {
+    const list = (r.story_ids || []).map((i) => map.get(i)).filter(Boolean);
+    return { id: r.id, title: r.title || 'Highlights', stories: list, ids: r.story_ids || [] };
+  }).filter((h) => h.stories.length);
+}
+export async function createHighlight(title, storyId) {
+  const me = getSession();
+  await rest('highlights', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: uuid(), owner_id: me.uid, title: (title || 'Highlights').slice(0, 30), story_ids: [storyId] }) });
+}
+export async function addToHighlight(h, storyId) {
+  if ((h.ids || []).includes(storyId)) return;
+  await rest(`highlights?id=eq.${h.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ story_ids: [...(h.ids || []), storyId] }) });
+}
+export const deleteHighlight = (id) => rest(`highlights?id=eq.${id}`, { method: 'DELETE' });

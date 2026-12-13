@@ -10,16 +10,20 @@ import { createStory } from '../stories';
 
 const RATIOS = ['4/5', '1/1', '3/4', '9/16'];
 
-export default function StoryComposeScreen({ navigation }) {
+export default function StoryComposeScreen({ navigation, route }) {
+  const post = route.params && route.params.post;
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
   const { width: sw } = useWindowDimensions();
-  const [asset, setAsset] = useState(null);
+  const [asset, setAsset] = useState(() => {
+    const m = post && post.media.find((x) => x.type === 'image');
+    return m ? { uri: m.src, type: 'image', width: m.w, height: m.h, remote: true } : null;
+  });
   const [caption, setCaption] = useState('');
   const [layout, setLayout] = useState(0);
   const [bg, setBg] = useState(STORY_BGS[0]);
-  const [ratio, setRatio] = useState('4/5');
+  const [ratio, setRatio] = useState(post && post.ratio && /^\d+\/\d+$/.test(post.ratio) ? post.ratio : '4/5');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
 
@@ -35,7 +39,7 @@ export default function StoryComposeScreen({ navigation }) {
   const cycle = () => { const n = (layout + 1) % 3; setLayout(n); setHint('Style: ' + LAYOUT_NAMES[n]); setTimeout(() => setHint(''), 1100); };
   const share = async () => {
     setBusy(true);
-    try { await createStory({ asset, caption, layout, bg, ratio }); navigation.goBack(); }
+    try { await createStory({ asset, caption, layout, bg, ratio, sharedPostId: post ? post.id : null }); navigation.goBack(); }
     catch (e) { dlg.alert('Could not share', String(e.message || e)); }
     setBusy(false);
   };
@@ -45,7 +49,7 @@ export default function StoryComposeScreen({ navigation }) {
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <View style={styles.bar}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text></Pressable>
-        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>New story</Text>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{post ? 'Share to story' : 'New story'}</Text>
         <Pressable onPress={share} disabled={busy} hitSlop={10}>{busy ? <ActivityIndicator color={t.text} /> : <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Share</Text>}</Pressable>
       </View>
       <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 40 }} keyboardShouldPersistTaps="handled">

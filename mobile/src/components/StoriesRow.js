@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import {View, Text, FlatList, StyleSheet} from 'react-native';
+import Pressable from './Press';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth';

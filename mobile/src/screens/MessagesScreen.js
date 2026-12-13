@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, FlatList, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import {View, Text, TextInput, FlatList, ActivityIndicator, StyleSheet} from 'react-native';
+import Pressable from '../components/Press';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -32,7 +33,7 @@ export default function MessagesScreen() {
   const data = q.trim() ? found : list || [];
 
   const renderItem = ({ item }) => (
-    <Pressable onPress={() => open(item)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable onPress={() => open(item)} style={styles.row} scaleTo={0.97}>
       <Avatar uri={item.avatar} name={item.name} size={52} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>

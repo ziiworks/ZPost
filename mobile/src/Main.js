@@ -36,7 +36,7 @@ const Empty = () => null;
 
 function Tabs() {
   return (
-    <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: 'fade' }}>
+    <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: 'shift' }}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Add" component={Empty} />
@@ -70,15 +70,15 @@ function Root() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
-        <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="StoryCompose" component={StoryComposeScreen} options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="StoryCompose" component={StoryComposeScreen} options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
+        <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ animation: 'ios_from_right' }} />
         <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>

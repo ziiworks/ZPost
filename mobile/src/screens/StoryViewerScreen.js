@@ -7,7 +7,7 @@ import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import StoryCanvas from '../components/StoryCanvas';
-import { markViewed, setStoryLike, deleteStory, fetchViewers } from '../stories';
+import { markViewed, setStoryLike, deleteStory, fetchViewers, fetchHighlights, createHighlight, addToHighlight } from '../stories';
 import { sendMessage } from '../dm';
 import { timeAgo } from '../util';
 
@@ -51,7 +51,7 @@ export default function StoryViewerScreen({ route, navigation }) {
     else if (gi > 0) { setGi(gi - 1); setSi(0); }
   }, [si, gi]);
 
-  useEffect(() => { if (!s.mine) markViewed(s.id); setViewerN(null); if (s.mine) fetchViewers(s.id).then((v) => setViewerN(v)); }, [s.id]); // eslint-disable-line
+  useEffect(() => { if (!s.mine && !g.hl) markViewed(s.id); setViewerN(null); if (s.mine && !g.hl) fetchViewers(s.id).then((v) => setViewerN(v)); }, [s.id]); // eslint-disable-line
   useEffect(() => {
     if (paused || focus) return undefined;
     const t0 = Date.now() - prog * dur;
@@ -76,6 +76,14 @@ export default function StoryViewerScreen({ route, navigation }) {
     try { await sendMessage(g.authorId, body, null, s.id); dlg.alert('Sent', 'Your reply was sent as a message.'); } catch (e) { setText(body); dlg.alert('Could not send', String(e.message || e)); }
   };
   const del = () => { setPaused(true); dlg.confirm({ title: 'Delete this story?', confirmText: 'Delete', danger: true, onConfirm: async () => { try { await deleteStory(s.id); } catch {} navigation.goBack(); } }); };
+  const addHl = async () => {
+    setPaused(true);
+    let list = [];
+    try { list = await fetchHighlights(s.authorId); } catch {}
+    const items = list.map((h) => ({ label: 'Add to “' + h.title + '”', onPress: async () => { try { await addToHighlight(h, s.id); dlg.alert('Added', 'Saved to your highlight.'); } catch (e) { dlg.alert('Could not add', String(e.message || e)); } } }));
+    items.push({ label: 'New highlight…', onPress: () => dlg.prompt({ title: 'Name your highlight', placeholder: 'e.g. Sketches', confirmText: 'Create', onSubmit: async (v) => { try { await createHighlight(v || 'Highlights', s.id); dlg.alert('Created', 'Find it on your profile.'); } catch (e) { dlg.alert('Could not create', String(e.message || e)); } } }) });
+    dlg.actions({ title: 'Highlights', items });
+  };
   const showViewers = () => dlg.actions({ title: `${(viewerN || []).length} viewers`, items: (viewerN || []).slice(0, 30).map((v) => ({ label: v.name })) });
 
   return (
@@ -111,11 +119,17 @@ export default function StoryViewerScreen({ route, navigation }) {
         </View>
       </View>
 
+      {s.sharedPostId ? (
+        <Pressable onPress={() => navigation.navigate('PostView', { id: s.sharedPostId })} style={[styles.viewPost, { bottom: insets.bottom + 70 }]}><Text style={styles.pillT}>View post ›</Text></Pressable>
+      ) : null}
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-        {s.mine ? (
+        {g.hl ? null : s.mine ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
             <Pressable onPress={showViewers} style={styles.pill}><Text style={styles.pillT}>{viewerN === null ? '…' : viewerN.length} viewers</Text></Pressable>
-            <Pressable onPress={del} style={styles.pill}><Text style={[styles.pillT, { color: '#FF6369' }]}>Delete</Text></Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={addHl} style={styles.pill}><Text style={styles.pillT}>Highlight</Text></Pressable>
+              <Pressable onPress={del} style={styles.pill}><Text style={[styles.pillT, { color: '#FF6369' }]}>Delete</Text></Pressable>
+            </View>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 10 }}>
@@ -145,6 +159,7 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   input: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 18, color: '#fff', fontSize: 15, backgroundColor: 'rgba(0,0,0,0.25)' },
   round: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
+  viewPost: { position: 'absolute', alignSelf: 'center', height: 34, paddingHorizontal: 16, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center' },
   pill: { height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center' },
   pillT: { color: '#fff', fontWeight: '700', fontSize: 13.5 },
 });
