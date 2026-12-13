@@ -8,13 +8,15 @@ const H = Dimensions.get('screen').height;
 export default function Welcome({ onDone }) {
   const up = useSharedValue(0);
   const txt = useSharedValue(0);
+  const cover = useSharedValue(0);
   useEffect(() => {
-    txt.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) });
-    up.value = withDelay(750, withTiming(1, { duration: 520, easing: Easing.bezier(0.5, 0, 0.2, 1) }));
-    const id = setTimeout(onDone, 1350);
+    cover.value = withTiming(1, { duration: 140 });
+    txt.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) });
+    up.value = withDelay(520, withTiming(1, { duration: 520, easing: Easing.bezier(0.5, 0, 0.2, 1) }));
+    const id = setTimeout(onDone, 1100);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line
-  const wrap = useAnimatedStyle(() => ({ transform: [{ translateY: -H * up.value }], borderBottomLeftRadius: 36 * up.value, borderBottomRightRadius: 36 * up.value }));
+  const wrap = useAnimatedStyle(() => ({ opacity: cover.value, transform: [{ translateY: -H * up.value }], borderBottomLeftRadius: 36 * up.value, borderBottomRightRadius: 36 * up.value }));
   const text = useAnimatedStyle(() => ({ opacity: txt.value * (1 - up.value * 1.4), transform: [{ scale: 0.88 + txt.value * 0.12 + up.value * 0.1 }, { translateY: (1 - txt.value) * 16 }] }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.wrap, wrap]} pointerEvents="auto">

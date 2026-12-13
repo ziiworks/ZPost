@@ -56,15 +56,13 @@ function Root() {
     return watchToken();
   }, [session && session.uid]); // eslint-disable-line
   const wasOut = useRef(false);
-  const [welcome, setWelcome] = useState(false);
-  useEffect(() => {
-    if (!ready) return;
-    if (!session) wasOut.current = true;
-    else if (wasOut.current) {
-      wasOut.current = false;
-      setWelcome(true);
-    }
-  }, [ready, session]);
+  const welcomeRef = useRef(false);
+  const [, force] = useState(0);
+  if (ready && !session) wasOut.current = true;
+  if (ready && session && wasOut.current) {
+    wasOut.current = false;
+    welcomeRef.current = true;
+  }
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator color={t.sub} /></View>;
   if (!session) return <AuthScreen />;
   const navTheme = {
@@ -94,7 +92,7 @@ function Root() {
         <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>
-    {welcome ? <Welcome onDone={() => setWelcome(false)} /> : null}
+    {welcomeRef.current ? <Welcome onDone={() => { welcomeRef.current = false; force((n) => n + 1); }} /> : null}
     </View>
   );
 }
