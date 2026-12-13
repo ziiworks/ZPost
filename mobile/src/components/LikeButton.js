@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, Vibration } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming, withSpring } from 'react-native-reanimated';
 import Icon from './Icon';
 import { useTheme } from '../theme';
@@ -13,7 +13,8 @@ export default function LikeButton({ liked, count, onPress }) {
     <Pressable
       hitSlop={8}
       onPress={() => {
-        s.value = withSequence(withTiming(0.6, { duration: 60 }), withSpring(1, { damping: 7, stiffness: 240 }));
+        s.value = withSequence(withTiming(0.6, { duration: 60 }), withSpring(1, { damping: 16, stiffness: 260 }));
+        if (!liked) Vibration.vibrate(8);
         onPress();
       }}
       style={{ flexDirection: 'row', alignItems: 'center', height: 38, paddingHorizontal: 10 }}

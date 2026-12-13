@@ -44,7 +44,7 @@ export function DialogProvider({ children }) {
         <Pressable style={styles.scrim} onPress={() => { next.current = null; close(); }} />
         {d ? (
           <View pointerEvents="box-none" style={styles.wrap}>
-            <Animated.View entering={SlideInDown.springify().damping(22).stiffness(190).mass(0.9)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 12 }]}>
+            <Animated.View entering={SlideInDown.duration(280)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 12 }]}>
               <View style={[styles.grab, { backgroundColor: t.s3 }]} />
               {d.title ? <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', paddingHorizontal: 20, paddingTop: 6 }}>{d.title}</Text> : null}
               {d.message ? <Text style={{ color: t.sub, fontSize: 14, lineHeight: 20, paddingHorizontal: 20, paddingTop: 6 }}>{d.message}</Text> : null}

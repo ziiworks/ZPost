@@ -1,3 +1,4 @@
+import Thumb from '../components/Thumb';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {View, Text, FlatList, Share, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
@@ -198,7 +199,7 @@ export default function ProfileScreen() {
     const img = m && m.type !== 'video';
     const d = new Date(item.createdAt);
     return (
-      <Pressable onPress={() => nav.navigate('PostView', { posts: data, index })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip, borderRadius: 6, overflow: 'hidden' }}>
+      <Thumb onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip, borderRadius: 6, overflow: 'hidden' }}>
         {img ? (
           <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={m.src} />
         ) : (
@@ -219,7 +220,7 @@ export default function ProfileScreen() {
             {item.media.slice(0, 5).map((_, i) => <View key={i} style={styles.mdot} />)}
           </View>
         ) : null}
-      </Pressable>
+      </Thumb>
     );
   };
 

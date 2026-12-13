@@ -83,7 +83,7 @@ function Root() {
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'ios_from_right' }} />
-        <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'ios_from_right' }} />
+        <Stack.Screen name="PostView" component={PostViewScreen} options={({ route }) => ({ animation: route.params && route.params.origin ? 'none' : 'ios_from_right', contentStyle: { backgroundColor: 'transparent' }, presentation: 'transparentModal' })} />
         <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'ios_from_right' }} />
         <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="StoryCompose" component={StoryComposeScreen} options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />

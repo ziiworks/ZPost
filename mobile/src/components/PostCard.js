@@ -60,7 +60,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter }) {
   };
 
   return (
-    <Animated.View style={styles.card} entering={enter ? FadeInDown.delay(enter * 70).springify().damping(20).stiffness(160) : undefined}>
+    <Animated.View style={styles.card} entering={enter ? FadeInDown.delay(enter * 70).duration(300) : undefined}>
       <View style={styles.head}>
         <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => nav.navigate('UserProfile', { uid: post.authorId })}>
           <Avatar uri={post.avatar} name={post.name} size={38} />
@@ -99,7 +99,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter }) {
       {isArt && palOpen && pal.length ? (
         <View style={styles.palRow}>
           {pal.map((h, i) => (
-            <Animated.View key={h} entering={ZoomIn.delay(i * 40).springify().damping(14)} style={[styles.sw, { backgroundColor: h, borderColor: t.line }]} />
+            <Animated.View key={h} entering={ZoomIn.delay(i * 40).duration(220)} style={[styles.sw, { backgroundColor: h, borderColor: t.line }]} />
           ))}
         </View>
       ) : null}

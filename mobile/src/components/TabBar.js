@@ -8,7 +8,7 @@ import Icon from './Icon';
 import { useUnread } from '../unread';
 
 const ICONS = { Home: 'home', Explore: 'explore', Messages: 'chat', Profile: 'profile' };
-const SPRING = { stiffness: 260, damping: 24, mass: 0.9 };
+const SPRING = { stiffness: 260, damping: 30, mass: 0.9 };
 
 function Item({ i, hover, name, focused, color, onPress, onLayout, badge }) {
   const st = useAnimatedStyle(() => {

@@ -25,7 +25,7 @@ export default function DetailSheet({ post, visible, onClose }) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={styles.scrim} onPress={onClose} />
       <View pointerEvents="box-none" style={{ ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' }}>
-      <Animated.View entering={SlideInDown.springify().damping(22).stiffness(190).mass(0.9)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]}>
+      <Animated.View entering={SlideInDown.duration(280)} style={[styles.sheet, { backgroundColor: t.card, borderColor: t.line, paddingBottom: insets.bottom + 14 }]}>
         <View style={[styles.grab, { backgroundColor: t.s3 }]} />
         <View style={styles.head}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }} numberOfLines={1}>{d.title || 'Details'}</Text>

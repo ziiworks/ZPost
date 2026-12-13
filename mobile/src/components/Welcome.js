@@ -9,7 +9,7 @@ export default function Welcome({ onDone }) {
   const up = useSharedValue(0);
   const txt = useSharedValue(0);
   useEffect(() => {
-    txt.value = withSpring(1, { damping: 16, stiffness: 140 });
+    txt.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) });
     up.value = withDelay(750, withTiming(1, { duration: 520, easing: Easing.bezier(0.5, 0, 0.2, 1) }));
     const id = setTimeout(onDone, 1350);
     return () => clearTimeout(id);

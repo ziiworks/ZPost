@@ -4,7 +4,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 
 const AP = Animated.createAnimatedComponent(Pressable);
 
-/** Pressable dengan efek menekan ala iOS: mengecil sedikit lalu memantul kembali. */
+/** Pressable dengan efek menekan ala iOS: mengecil sedikit lalu kembali halus. */
 export default function Press({ style, onPressIn, onPressOut, scaleTo = 0.95, ...rest }) {
   const s = useSharedValue(1);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
@@ -13,7 +13,7 @@ export default function Press({ style, onPressIn, onPressOut, scaleTo = 0.95, ..
       {...rest}
       style={[style, a]}
       onPressIn={(e) => { s.value = withSpring(scaleTo, { stiffness: 420, damping: 26 }); onPressIn && onPressIn(e); }}
-      onPressOut={(e) => { s.value = withSpring(1, { stiffness: 300, damping: 14 }); onPressOut && onPressOut(e); }}
+      onPressOut={(e) => { s.value = withSpring(1, { stiffness: 320, damping: 30, overshootClamping: true }); onPressOut && onPressOut(e); }}
     />
   );
 }

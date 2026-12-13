@@ -1,3 +1,4 @@
+import Thumb from '../components/Thumb';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {View, Text, TextInput, FlatList, ActivityIndicator, RefreshControl, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
@@ -87,10 +88,10 @@ export default function ExploreScreen() {
       renderItem={({ item, index }) => {
         const m = item.media.find((x) => x.type === 'image');
         return (
-          <Pressable onPress={() => nav.navigate('PostView', { posts: shown, index })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip }}>
+          <Thumb onOpen={(origin) => nav.navigate('PostView', { posts: shown, index, origin })} style={{ width: cell, height: Math.round(cell * 1.25), margin: 1, backgroundColor: t.chip }}>
             <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={m.src} />
             {item.media.length > 1 ? <View style={styles.multi} /> : null}
-          </Pressable>
+          </Thumb>
         );
       }}
       ListEmptyComponent={loading ? <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 50 }}>Nothing to show</Text>}

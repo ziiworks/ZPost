@@ -7,8 +7,8 @@ import { useAuth } from '../auth';
 import { useDialog } from '../components/Dialog';
 
 const HANDLE_RE = /^[a-z0-9_]{3,8}$/;
-const SPRING = { damping: 20, stiffness: 220 };
-const LAYOUT = LinearTransition.springify().damping(20).stiffness(200);
+const SPRING = { damping: 30, stiffness: 260, overshootClamping: true };
+const LAYOUT = LinearTransition.duration(260);
 
 function Field({ label, value, onChangeText, placeholder, t, right, delay = 0, ...rest }) {
   const f = useSharedValue(0);
@@ -16,7 +16,7 @@ function Field({ label, value, onChangeText, placeholder, t, right, delay = 0, .
   return (
     <Animated.View
       layout={LAYOUT}
-      entering={FadeInDown.delay(delay).springify().damping(18)}
+      entering={FadeInDown.delay(delay).duration(260)}
       exiting={FadeOutUp.duration(140)}
       style={styles.field}
     >
@@ -129,12 +129,12 @@ export default function AuthScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <View style={[styles.head, { paddingTop: insets.top }]}>
-        <Animated.Text key={mode} entering={FadeInDown.springify().damping(16)} exiting={FadeOut.duration(120)} style={styles.title}>
+        <Animated.Text key={mode} entering={FadeInDown.duration(280)} exiting={FadeOut.duration(120)} style={styles.title}>
           {up ? 'Sign up' : 'Welcome back'}
         </Animated.Text>
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Animated.View entering={FadeInDown.delay(80).springify().damping(20)} style={[styles.sheet, { backgroundColor: sheetBg }]}>
+        <Animated.View entering={FadeInDown.delay(60).duration(320)} style={[styles.sheet, { backgroundColor: sheetBg }]}>
           <ScrollView contentContainerStyle={[styles.pad, { paddingBottom: insets.bottom + 28 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={[styles.toggle, { backgroundColor: t.name === 'light' ? '#ececec' : '#262626' }]} onLayout={(e) => setTw(e.nativeEvent.layout.width - 8)}>
               {tw ? <Animated.View style={[styles.ind, { width: tw / 2, backgroundColor: t.name === 'light' ? '#000' : '#fff' }, ind]} /> : null}
@@ -162,7 +162,7 @@ export default function AuthScreen() {
               <Pressable
                 disabled={busy}
                 onPress={submit}
-                onPressIn={() => (press.value = withSpring(0.96, SPRING))}
+                onPressIn={() => (press.value = withSpring(0.97, SPRING))}
                 onPressOut={() => (press.value = withSpring(1, SPRING))}
                 style={[styles.cta, { backgroundColor: t.name === 'light' ? '#000' : '#fff' }]}
               >
