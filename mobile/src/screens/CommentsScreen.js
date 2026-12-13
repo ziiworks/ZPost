@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, FlatList, Pressable, ActivityIndicator, StyleSheet, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
@@ -14,6 +15,8 @@ export default function CommentsScreen({ route, navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const kbStyle = useAnimatedStyle(() => ({ paddingBottom: keyboard.height.value }));
   const [list, setList] = useState(null);
   const [text, setText] = useState('');
   const [reply, setReply] = useState(null);
@@ -58,7 +61,7 @@ export default function CommentsScreen({ route, navigation }) {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+    <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
       <View style={styles.bar}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', marginLeft: 6 }}>Comments</Text>
@@ -87,7 +90,7 @@ export default function CommentsScreen({ route, navigation }) {
           <Icon name="share" size={19} color={text.trim() ? t.onAccent : t.text3} />
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

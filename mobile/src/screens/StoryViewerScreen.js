@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, useWindowDimensions, StatusBar } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle as useAS } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
@@ -18,6 +19,8 @@ export default function StoryViewerScreen({ route, navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const footKb = useAS(() => ({ transform: [{ translateY: -keyboard.height.value }] }));
   const { width: W, height: H } = useWindowDimensions();
   const [gi, setGi] = useState(gi0);
   const [si, setSi] = useState(() => {
@@ -122,7 +125,7 @@ export default function StoryViewerScreen({ route, navigation }) {
       {s.sharedPostId ? (
         <Pressable onPress={() => navigation.navigate('PostView', { id: s.sharedPostId })} style={[styles.viewPost, { bottom: insets.bottom + 70 }]}><Text style={styles.pillT}>View post ›</Text></Pressable>
       ) : null}
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+      <Animated.View style={[styles.foot, { paddingBottom: insets.bottom + 12 }, footKb]} pointerEvents="box-none">
         {g.hl ? null : s.mine ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
             <Pressable onPress={showViewers} style={styles.pill}><Text style={styles.pillT}>{viewerN === null ? '…' : viewerN.length} viewers</Text></Pressable>
@@ -144,7 +147,7 @@ export default function StoryViewerScreen({ route, navigation }) {
             )}
           </View>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }

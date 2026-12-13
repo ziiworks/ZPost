@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
@@ -17,6 +18,8 @@ export default function ChatScreen({ route, navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const kbStyle = useAnimatedStyle(() => ({ paddingBottom: keyboard.height.value }));
   const [msgs, setMsgs] = useState([]); // terbaru di indeks 0 (FlatList terbalik)
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,7 +95,7 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+    <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
       <View style={[styles.bar, { borderBottomColor: t.line }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
         <Avatar uri={avatar} name={name} size={36} />
@@ -122,7 +125,7 @@ export default function ChatScreen({ route, navigation }) {
           <Icon name="share" size={19} color={text.trim() ? t.onAccent : t.text3} />
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
