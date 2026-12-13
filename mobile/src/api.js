@@ -86,6 +86,10 @@ export async function signUp({ email, password, name, handle }) {
   return { confirmed: false };
 }
 
+export async function resetPassword(email) {
+  await authCall('recover?redirect_to=' + encodeURIComponent(WEB_URL), { email });
+}
+
 export async function signOut() {
   try {
     if (session)

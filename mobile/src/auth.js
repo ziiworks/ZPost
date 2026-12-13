@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { loadSession, onSession, getSession, signIn, signUp, signOut } from './api';
+import { loadSession, onSession, getSession, signIn, signUp, signOut, resetPassword } from './api';
 import { fetchProfile } from './posts';
 
 const Ctx = createContext(null);
@@ -32,6 +32,6 @@ export function AuthProvider({ children }) {
     return () => off();
   }, [loadProfile]);
 
-  const value = { ready, session, profile, uid: session ? session.uid : null, signIn, signUp, signOut, refreshProfile: () => loadProfile(getSession()) };
+  const value = { ready, session, profile, uid: session ? session.uid : null, signIn, signUp, signOut, resetPassword, refreshProfile: () => loadProfile(getSession()) };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import * as SystemUI from 'expo-system-ui';
 
 import { View, ActivityIndicator } from 'react-native';
@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from './auth';
 import { useTheme } from './theme';
 import TabBar from './components/TabBar';
 import AuthScreen from './screens/AuthScreen';
+import Welcome from './components/Welcome';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -54,6 +55,16 @@ function Root() {
     autoPush();
     return watchToken();
   }, [session && session.uid]); // eslint-disable-line
+  const wasOut = useRef(false);
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (!session) wasOut.current = true;
+    else if (wasOut.current) {
+      wasOut.current = false;
+      setWelcome(true);
+    }
+  }, [ready, session]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator color={t.sub} /></View>;
   if (!session) return <AuthScreen />;
   const navTheme = {
@@ -67,6 +78,7 @@ function Root() {
     },
   };
   return (
+    <View style={{ flex: 1 }}>
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
@@ -82,6 +94,8 @@ function Root() {
         <Stack.Screen name="Compose" component={ComposeScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
     </NavigationContainer>
+    {welcome ? <Welcome onDone={() => setWelcome(false)} /> : null}
+    </View>
   );
 }
 
