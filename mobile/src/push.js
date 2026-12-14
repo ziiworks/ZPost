@@ -47,6 +47,13 @@ export async function disablePush() {
   await AsyncStorage.setItem(FLAG, 'off').catch(() => {});
 }
 
+/** Dipanggil sebelum sign out: lepaskan token HP dari akun ini (tanpa mematikan pengaturan). */
+export async function unregisterPush() {
+  const tok = await AsyncStorage.getItem(TOK).catch(() => null);
+  if (tok) await rest('push_subs?endpoint=eq.' + encodeURIComponent('fcm:' + tok), { method: 'DELETE' }).catch(() => {});
+  await AsyncStorage.removeItem(TOK).catch(() => {});
+}
+
 /** Dipanggil setelah masuk: aktifkan otomatis kecuali pengguna mematikannya sendiri. */
 export async function autoPush() {
   const f = await AsyncStorage.getItem(FLAG).catch(() => null);

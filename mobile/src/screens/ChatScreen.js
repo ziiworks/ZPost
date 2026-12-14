@@ -9,7 +9,7 @@ import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
-import { fetchThread, sendMessage, markRead, deleteMessage } from '../dm';
+import { fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
 
 const hhmm = (t) => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
 
@@ -25,6 +25,15 @@ export default function ChatScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [kb, setKb] = useState(0);
   const pending = useRef(new Set());
+  const [blocked, setBlocked] = useState(false);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => { relations().then((r) => { setBlocked(r.blocked.has(uid)); setMuted(r.muted.has(uid)); }).catch(() => {}); }, [uid]);
+
+  const menu = () => dlg.actions({ title: name, items: [
+    { label: muted ? 'Unmute' : 'Mute', onPress: async () => { try { muted ? await unmuteUser(uid) : await muteUser(uid); setMuted(!muted); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } },
+    { label: blocked ? 'Unblock' : 'Block', danger: !blocked, onPress: () => dlg.confirm({ title: blocked ? 'Unblock ' + name + '?' : 'Block ' + name + '?', message: blocked ? 'They can message you again.' : 'They will not be able to message you.', confirmText: blocked ? 'Unblock' : 'Block', danger: !blocked, onConfirm: async () => { try { blocked ? await unblockUser(uid) : await blockUser(uid); setBlocked(!blocked); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } }) },
+    { label: 'Report', danger: true, onPress: () => dlg.actions({ title: 'Report ' + name, items: ['Spam', 'Harassment', 'Inappropriate content', 'Other'].map((r) => ({ label: r, onPress: async () => { try { await reportUser(uid, r); dlg.alert('Thanks', 'Your report was sent.'); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } })) }) },
+  ] });
 
   const pull = useCallback(async () => {
     try {
@@ -72,11 +81,15 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   const onLong = (m) => {
-    if (!m.mine) return;
-    dlg.actions({ items: [{ label: 'Delete message', danger: true, onPress: async () => {
+    const items = [{ label: 'Delete for me', onPress: async () => {
+      setMsgs((cur) => cur.filter((x) => x.id !== m.id));
+      try { await hideMessage(m.id); } catch { pull(); }
+    } }];
+    if (m.mine) items.push({ label: 'Delete for everyone', danger: true, onPress: async () => {
       setMsgs((cur) => cur.filter((x) => x.id !== m.id));
       try { await deleteMessage(m.id); } catch { pull(); }
-    } }] });
+    } });
+    dlg.actions({ items });
   };
 
   const renderItem = ({ item, index }) => {
@@ -99,7 +112,8 @@ export default function ChatScreen({ route, navigation }) {
       <View style={[styles.bar, { borderBottomColor: t.line }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
         <Avatar uri={avatar} name={name} size={36} />
-        <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700', marginLeft: 10, flex: 1 }} numberOfLines={1}>{name}</Text>
+        <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700', marginLeft: 10, flex: 1 }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
+        <Pressable onPress={menu} hitSlop={10} style={{ padding: 8 }}><Ionicons name="ellipsis-horizontal" size={22} color={t.text} /></Pressable>
       </View>
       <FlatList
         inverted
@@ -110,6 +124,11 @@ export default function ChatScreen({ route, navigation }) {
         contentContainerStyle={{ paddingVertical: 10 }}
         ListEmptyComponent={<Text style={{ color: t.sub, textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] }}>Say hi 👋</Text>}
       />
+      {blocked ? (
+        <View style={[styles.inputBar, { borderTopColor: t.line, backgroundColor: t.bg, paddingBottom: insets.bottom + 12, justifyContent: 'center' }]}>
+          <Text style={{ color: t.sub }}>You blocked this account. Use the menu to unblock.</Text>
+        </View>
+      ) : (
       <View style={[styles.inputBar, { borderTopColor: t.line, backgroundColor: t.bg, paddingBottom: kb ? 8 : insets.bottom + 8, marginBottom: 0 }]}>
         <Pressable onPress={pickImage} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
         <TextInput
@@ -125,6 +144,7 @@ export default function ChatScreen({ route, navigation }) {
           <Icon name="share" size={19} color={text.trim() ? t.onAccent : t.text3} />
         </Pressable>
       </View>
+      )}
     </Animated.View>
   );
 }

@@ -16,6 +16,7 @@ export default function MessagesScreen() {
   const [list, setList] = useState(null);
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
+  const [tab, setTab] = useState('chats');
 
   const load = useCallback(async () => { try { setList(await fetchConversations()); } catch { setList((l) => l || []); } }, []);
   useFocusEffect(useCallback(() => {
@@ -30,7 +31,9 @@ export default function MessagesScreen() {
   }, [q]);
 
   const open = (c) => nav.navigate('Chat', { uid: c.uid, name: c.name, handle: c.handle, avatar: c.avatar });
-  const data = q.trim() ? found : list || [];
+  const reqs = (list || []).filter((c) => c.request);
+  const chats = (list || []).filter((c) => !c.request);
+  const data = q.trim() ? found : tab === 'requests' ? reqs : chats;
 
   const renderItem = ({ item }) => (
     <Pressable onPress={() => open(item)} style={styles.row} scaleTo={0.97}>
@@ -58,6 +61,15 @@ export default function MessagesScreen() {
         <TextInput value={q} onChangeText={setQ} placeholder="Search accounts to message" placeholderTextColor={t.sub} style={{ flex: 1, marginLeft: 10, color: t.text, fontSize: 15, paddingVertical: 0 }} autoCorrect={false} autoCapitalize="none" />
         {q ? <Ionicons name="close-circle" size={19} color={t.sub} onPress={() => setQ('')} /> : null}
       </View>
+      {!q.trim() ? (
+        <View style={{ flexDirection: 'row', paddingHorizontal: 18, marginBottom: 4 }}>
+          {[['chats', 'Chats'], ['requests', reqs.length ? 'Requests (' + reqs.length + ')' : 'Requests']].map(([k, l]) => (
+            <Pressable key={k} onPress={() => setTab(k)} style={{ marginRight: 22, paddingVertical: 6 }}>
+              <Text style={{ color: tab === k ? t.text : t.text3, fontWeight: '700', fontSize: 15 }}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <FlatList
         data={data}
         keyExtractor={(c) => c.uid}
@@ -67,8 +79,8 @@ export default function MessagesScreen() {
         ListEmptyComponent={
           list === null && !q ? <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} /> : (
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 30 }}>
-              <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{q ? 'No accounts found' : 'No chats yet'}</Text>
-              <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>{q ? 'Try another name.' : 'Search an account above to start a chat.'}</Text>
+              <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{q ? 'No accounts found' : tab === 'requests' ? 'No requests' : 'No chats yet'}</Text>
+              <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>{q ? 'Try another name.' : tab === 'requests' ? 'Messages from people you do not follow show up here.' : 'Search an account above to start a chat.'}</Text>
             </View>
           )
         }

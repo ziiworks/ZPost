@@ -8,31 +8,56 @@ const prof = async (ids) => {
 };
 export const previewOf = (m) => (m.body ? m.body : m.image_url ? '📷 Photo' : '');
 
+export async function relations() {
+  const me = getSession();
+  if (!me) return { blocked: new Set(), muted: new Set(), following: new Set() };
+  const [b, m, f] = await Promise.all([
+    rest(`blocks?select=blocked_id&blocker_id=eq.${me.uid}`).catch(() => []),
+    rest(`mutes?select=muted_id&user_id=eq.${me.uid}`).catch(() => []),
+    rest(`follows?select=followee_id&follower_id=eq.${me.uid}&status=eq.accepted&limit=2000`).catch(() => []),
+  ]);
+  return { blocked: new Set((b || []).map((x) => x.blocked_id)), muted: new Set((m || []).map((x) => x.muted_id)), following: new Set((f || []).map((x) => x.followee_id)) };
+}
+export const blockUser = (id) => rest('blocks?on_conflict=blocker_id,blocked_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ blocker_id: getSession().uid, blocked_id: id }) });
+export const unblockUser = (id) => rest(`blocks?blocker_id=eq.${getSession().uid}&blocked_id=eq.${id}`, { method: 'DELETE' });
+export const muteUser = (id) => rest('mutes?on_conflict=user_id,muted_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, muted_id: id }) });
+export const unmuteUser = (id) => rest(`mutes?user_id=eq.${getSession().uid}&muted_id=eq.${id}`, { method: 'DELETE' });
+export const reportUser = (id, reason, messageId) => rest('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ reporter_id: getSession().uid, target_id: id, message_id: messageId || null, reason: String(reason || '').slice(0, 500) }) });
+export const hideMessage = (id) => rest('message_hidden?on_conflict=user_id,message_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, message_id: id }) });
+
 export async function fetchConversations() {
   const me = getSession();
   if (!me) return [];
+  const rel = await relations();
   const rows = (await rest(`messages?select=id,sender_id,recipient_id,body,image_url,read_at,created_at&or=(sender_id.eq.${me.uid},recipient_id.eq.${me.uid})&order=created_at.desc&limit=500`)) || [];
   const map = new Map();
   for (const m of rows) {
     const other = m.sender_id === me.uid ? m.recipient_id : m.sender_id;
+    if (rel.blocked.has(other)) continue;
     let c = map.get(other);
     if (!c) {
-      c = { uid: other, last: previewOf(m), lastAt: new Date(m.created_at).getTime(), lastMine: m.sender_id === me.uid, unread: 0 };
+      c = { uid: other, last: previewOf(m), lastAt: new Date(m.created_at).getTime(), lastMine: m.sender_id === me.uid, unread: 0, iSent: false, muted: rel.muted.has(other) };
       map.set(other, c);
     }
+    if (m.sender_id === me.uid) c.iSent = true;
     if (m.recipient_id === me.uid && !m.read_at) c.unread++;
   }
   const pm = await prof([...map.keys()]);
   return [...map.values()].map((c) => {
     const p = pm.get(c.uid) || {};
-    return { ...c, name: p.name || (p.handle ? '@' + p.handle : 'User'), handle: p.handle || '', avatar: p.avatar_url || null };
+    return { ...c, request: !c.iSent && !rel.following.has(c.uid), name: p.name || (p.handle ? '@' + p.handle : 'User'), handle: p.handle || '', avatar: p.avatar_url || null };
   });
 }
 
 export async function fetchThread(other) {
   const me = getSession();
   const f = `and(sender_id.eq.${me.uid},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me.uid})`;
-  const rows = (await rest(`messages?select=*&or=(${f})&order=created_at.desc&limit=150`)) || [];
+  const [rows0, hid] = await Promise.all([
+    rest(`messages?select=*&or=(${f})&order=created_at.desc&limit=150`),
+    rest(`message_hidden?select=message_id&user_id=eq.${me.uid}&limit=1000`).catch(() => []),
+  ]);
+  const hidden = new Set((hid || []).map((h) => h.message_id));
+  const rows = (rows0 || []).filter((m) => !hidden.has(m.id));
   return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at }));
 }
 
@@ -41,7 +66,10 @@ export async function sendMessage(other, text, imgUri, storyId) {
   const id = uuid();
   let img = null;
   if (imgUri) img = await uploadFile(imgUri, 'dm.jpg', 'image/jpeg');
-  await rest('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img, story_id: storyId || null }) });
+  // id dibuat di perangkat = kunci idempotensi: kirim ulang dengan id yang sama tidak membuat pesan ganda.
+  const payload = JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img, story_id: storyId || null });
+  const post = () => rest('messages?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: payload });
+  try { await post(); } catch (e) { await new Promise((r) => setTimeout(r, 800)); await post(); }
   return { id, mine: true, text: text || '', img, at: Date.now(), read: false };
 }
 
