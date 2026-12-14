@@ -55,7 +55,7 @@ export default function PostViewScreen({ route, navigation }) {
       p.set(withSpring(0, { duration: 300, dampingRatio: 1, overshootClamping: true }));
       dy.set(withSpring(0, { duration: 300, dampingRatio: 1, overshootClamping: true }));
     } else dy.set(withSpring(H, { duration: 300, dampingRatio: 1, velocity: v, overshootClamping: true }));
-    timer.current = setTimeout(() => navigation.goBack(), 260);
+    timer.current = setTimeout(() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs')), 260);
   };
   // Dipegang lagi saat sedang menutup: batalkan penutupan, ikuti jari dari posisi saat ini.
   const ungrab = () => {

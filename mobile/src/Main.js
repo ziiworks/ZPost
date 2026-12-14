@@ -79,7 +79,7 @@ function Root() {
   };
   return (
     <View style={{ flex: 1 }}>
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={LINKING}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="UserProfile" component={ProfileScreen} options={{ animation: 'ios_from_right' }} />
@@ -100,6 +100,11 @@ function Root() {
     </View>
   );
 }
+
+const LINKING = {
+  prefixes: ['zpost://'],
+  config: { initialRouteName: 'Tabs', screens: { PostView: 'p/:id', UserProfile: 'u/:uid' } },
+};
 
 export default function Main() {
   const t = useTheme();
