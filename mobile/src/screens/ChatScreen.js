@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, FlatList, Pressable, StyleSheet, Keyboard } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,12 +10,14 @@ import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import ChatThemeSheet from '../components/ChatThemeSheet';
+import { WALLPAPERS, onColor, loadChatTheme, saveChatTheme, keepWallpaper, dropWallpaper } from '../chatTheme';
 import { fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
 
 const hhmm = (t) => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
 
 export default function ChatScreen({ route, navigation }) {
-  const { uid, name, avatar } = route.params;
+  const { uid, name, avatar, handle } = route.params;
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
@@ -28,6 +31,29 @@ export default function ChatScreen({ route, navigation }) {
   const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(false);
   useEffect(() => { relations().then((r) => { setBlocked(r.blocked.has(uid)); setMuted(r.muted.has(uid)); }).catch(() => {}); }, [uid]);
+
+  const [cth, setCth] = useState({});
+  const [themeOpen, setThemeOpen] = useState(false);
+  useEffect(() => { loadChatTheme(uid).then(setCth); }, [uid]);
+  const applyTheme = (n) => { setCth(n); saveChatTheme(uid, n); };
+  const pickWallPhoto = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (r.canceled) return;
+      const kept = await keepWallpaper(uid, r.assets[0].uri);
+      if (cth.photo && cth.photo !== kept) dropWallpaper(cth.photo);
+      applyTheme({ ...cth, wall: 'photo', photo: kept });
+    } catch (e) { dlg.alert('Could not set wallpaper', String(e.message || e)); }
+  };
+  const resetTheme = () => { dropWallpaper(cth.photo); applyTheme({}); };
+  const wp = WALLPAPERS.find((w) => w.id === cth.wall);
+  const hasWall = (wp && wp.colors) || (cth.wall === 'photo' && cth.photo);
+  const wallDark = cth.wall === 'photo' ? true : wp && wp.colors ? wp.dark : t.name !== 'light';
+  const mineBg = cth.bubble || t.accent;
+  const mineFg = cth.bubble ? onColor(cth.bubble) : t.onAccent;
+  const theirBg = hasWall ? (wallDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)') : t.chip;
+  const theirFg = hasWall ? (wallDark ? '#FFFFFF' : '#111111') : t.text;
+  const metaFg = hasWall ? (wallDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)') : t.text3;
 
   const menu = () => dlg.actions({ title: name, items: [
     { label: muted ? 'Unmute' : 'Mute', onPress: async () => { try { muted ? await unmuteUser(uid) : await muteUser(uid); setMuted(!muted); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } },
@@ -80,6 +106,15 @@ export default function ChatScreen({ route, navigation }) {
     } catch (e) { dlg.alert('Could not open photos', String(e.message || e)); }
   };
 
+  const takePhoto = async () => {
+    try {
+      const p = await ImagePicker.requestCameraPermissionsAsync();
+      if (!p.granted) return dlg.alert('Camera permission needed', 'Allow the camera in Android settings to send a photo.');
+      const r = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+      if (!r.canceled) send(r.assets[0].uri);
+    } catch (e) { dlg.alert('Could not open camera', String(e.message || e)); }
+  };
+
   const onLong = (m) => {
     const items = [{ label: 'Delete for me', onPress: async () => {
       setMsgs((cur) => cur.filter((x) => x.id !== m.id));
@@ -98,22 +133,30 @@ export default function ChatScreen({ route, navigation }) {
     const gap = !older || older.mine !== mine ? 10 : 3;
     return (
       <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
-        <Pressable onLongPress={() => onLong(item)} style={[styles.bubble, { backgroundColor: mine ? t.accent : t.chip }, item.img && !item.text ? { padding: 3 } : null]}>
+        <Pressable onLongPress={() => onLong(item)} style={[styles.bubble, { backgroundColor: mine ? mineBg : theirBg }, item.img && !item.text ? { padding: 3 } : null]}>
           {item.img ? <Image source={{ uri: item.img }} style={{ width: 210, height: 210, borderRadius: 14, marginBottom: item.text ? 6 : 0 }} contentFit="cover" /> : null}
-          {item.text ? <Text style={{ color: mine ? t.onAccent : t.text, fontSize: 15.5, lineHeight: 21 }}>{item.text}</Text> : null}
+          {item.text ? <Text style={{ color: mine ? mineFg : theirFg, fontSize: 15.5, lineHeight: 21 }}>{item.text}</Text> : null}
         </Pressable>
-        <Text style={{ color: t.text3, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{hhmm(item.at)}{mine ? (item.read ? ' · Seen' : '') : ''}</Text>
+        <Text style={{ color: metaFg, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{hhmm(item.at)}{mine ? (item.read ? ' · Seen' : '') : ''}</Text>
       </View>
     );
   };
 
   return (
     <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
-      <View style={[styles.bar, { borderBottomColor: t.line }]}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={26} color={t.text} /></Pressable>
-        <Avatar uri={avatar} name={name} size={36} />
-        <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700', marginLeft: 10, flex: 1 }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
-        <Pressable onPress={menu} hitSlop={10} style={{ padding: 8 }}><Ionicons name="ellipsis-horizontal" size={22} color={t.text} /></Pressable>
+      {wp && wp.colors ? <LinearGradient colors={wp.colors} style={StyleSheet.absoluteFill} /> : null}
+      {cth.wall === 'photo' && cth.photo ? (<><Image source={{ uri: cth.photo }} style={StyleSheet.absoluteFill} contentFit="cover" /><View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} /></>) : null}
+      <View style={styles.bar}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>
+        <Pressable onPress={() => navigation.navigate('UserProfile', { uid })} style={[styles.pill, { backgroundColor: t.chip }]}>
+          <Avatar uri={avatar} name={name} size={36} />
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '800' }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
+            {handle ? <Text style={{ color: t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>@{handle}</Text> : null}
+          </View>
+        </Pressable>
+        <Pressable onPress={() => setThemeOpen(true)} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="color-palette-outline" size={21} color={t.text} /></Pressable>
+        <Pressable onPress={menu} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="menu" size={24} color={t.text} /></Pressable>
       </View>
       <FlatList
         inverted
@@ -125,35 +168,42 @@ export default function ChatScreen({ route, navigation }) {
         ListEmptyComponent={<Text style={{ color: t.sub, textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] }}>Say hi 👋</Text>}
       />
       {blocked ? (
-        <View style={[styles.inputBar, { borderTopColor: t.line, backgroundColor: t.bg, paddingBottom: insets.bottom + 12, justifyContent: 'center' }]}>
-          <Text style={{ color: t.sub }}>You blocked this account. Use the menu to unblock.</Text>
+        <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12 }}>
+          <Text style={{ color: hasWall ? theirFg : t.sub }}>You blocked this account. Use the menu to unblock.</Text>
         </View>
       ) : (
-      <View style={[styles.inputBar, { borderTopColor: t.line, backgroundColor: t.bg, paddingBottom: kb ? 8 : insets.bottom + 8, marginBottom: 0 }]}>
-        <Pressable onPress={pickImage} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder="Write a message..."
-          placeholderTextColor={t.sub}
-          multiline
-          maxLength={2000}
-          style={[styles.input, { backgroundColor: t.chip, color: t.text }]}
-        />
-        <Pressable onPress={() => send()} disabled={busy || !text.trim()} style={[styles.send, { backgroundColor: text.trim() ? t.accent : t.chip }]}>
-          <Icon name="share" size={19} color={text.trim() ? t.onAccent : t.text3} />
-        </Pressable>
-      </View>
+        <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: kb ? 8 : insets.bottom + 8 }}>
+          <View style={[styles.composer, { backgroundColor: t.chip }]}>
+            <Pressable onPress={takePhoto} hitSlop={6} style={[styles.cam, { backgroundColor: t.accent }]}><Ionicons name="camera" size={19} color={t.onAccent} /></Pressable>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder="Send a message..."
+              placeholderTextColor={t.sub}
+              multiline
+              maxLength={2000}
+              style={[styles.input, { color: t.text }]}
+            />
+            {text.trim() ? (
+              <Pressable onPress={() => send()} disabled={busy} hitSlop={6} style={[styles.cam, { backgroundColor: mineBg }]}><Icon name="share" size={18} color={mineFg} /></Pressable>
+            ) : (
+              <Pressable onPress={pickImage} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
+            )}
+          </View>
+        </View>
       )}
+      <ChatThemeSheet visible={themeOpen} onClose={() => setThemeOpen(false)} value={cth} onChange={applyTheme} onPickPhoto={pickWallPhoto} onReset={resetTheme} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', height: 56, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
+  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pill: { flex: 1, height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 14 },
   bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
-  inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  iconBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, maxHeight: 120, minHeight: 42, borderRadius: 21, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 15.5, marginHorizontal: 4 },
-  send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, paddingHorizontal: 6, paddingVertical: 6 },
+  cam: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, maxHeight: 120, minHeight: 38, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 9, fontSize: 15.5 },
 });
