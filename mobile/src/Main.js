@@ -31,6 +31,7 @@ import PostViewScreen from './screens/PostViewScreen';
 import StoryViewerScreen from './screens/StoryViewerScreen';
 import StoryComposeScreen from './screens/StoryComposeScreen';
 import { autoPush, watchToken } from './push';
+import { startPresence } from './presence';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -55,7 +56,9 @@ function Root() {
   useEffect(() => {
     if (!session) return undefined;
     autoPush();
-    return watchToken();
+    const offTok = watchToken();
+    const offPres = startPresence();
+    return () => { offTok(); offPres(); };
   }, [session && session.uid]); // eslint-disable-line
   const wasOut = useRef(false);
   const welcomeRef = useRef(false);

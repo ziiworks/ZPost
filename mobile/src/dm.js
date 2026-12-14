@@ -58,19 +58,28 @@ export async function fetchThread(other) {
   ]);
   const hidden = new Set((hid || []).map((h) => h.message_id));
   const rows = (rows0 || []).filter((m) => !hidden.has(m.id));
-  return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at }));
+  const ids = rows.map((m) => m.id);
+  const rx = ids.length ? (await rest(`message_reactions?select=message_id,user_id,emoji&message_id=in.(${ids.join(',')})`).catch(() => [])) || [] : [];
+  const by = new Map();
+  for (const r of rx) {
+    const l = by.get(r.message_id) || new Map();
+    const e = l.get(r.emoji) || { emoji: r.emoji, count: 0, mine: false };
+    e.count++; if (r.user_id === me.uid) e.mine = true;
+    l.set(r.emoji, e); by.set(r.message_id, l);
+  }
+  return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at, replyTo: m.reply_to || null, reactions: by.has(m.id) ? [...by.get(m.id).values()] : [] }));
 }
 
-export async function sendMessage(other, text, imgUri, storyId) {
+export async function sendMessage(other, text, imgUri, storyId, replyTo) {
   const me = getSession();
   const id = uuid();
   let img = null;
   if (imgUri) img = await uploadFile(imgUri, 'dm.jpg', 'image/jpeg');
   // id dibuat di perangkat = kunci idempotensi: kirim ulang dengan id yang sama tidak membuat pesan ganda.
-  const payload = JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img, story_id: storyId || null });
+  const payload = JSON.stringify({ id, sender_id: me.uid, recipient_id: other, body: (text || '').slice(0, 2000), image_url: img, story_id: storyId || null, reply_to: replyTo || null });
   const post = () => rest('messages?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: payload });
   try { await post(); } catch (e) { await new Promise((r) => setTimeout(r, 800)); await post(); }
-  return { id, mine: true, text: text || '', img, at: Date.now(), read: false };
+  return { id, mine: true, text: text || '', img, at: Date.now(), read: false, replyTo: replyTo || null, reactions: [] };
 }
 
 export async function markRead(other) {
@@ -96,4 +105,11 @@ export async function unreadTotal() {
     const n = +(r.headers.get('content-range') || '').split('/')[1];
     return Number.isFinite(n) ? n : 0;
   } catch { return 0; }
+}
+
+/** Satu reaksi per orang per pesan; emoji null = hapus. */
+export async function setReaction(messageId, emoji) {
+  const me = getSession();
+  if (!emoji) return rest(`message_reactions?message_id=eq.${messageId}&user_id=eq.${me.uid}`, { method: 'DELETE' });
+  return rest('message_reactions?on_conflict=message_id,user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ message_id: messageId, user_id: me.uid, emoji }) });
 }

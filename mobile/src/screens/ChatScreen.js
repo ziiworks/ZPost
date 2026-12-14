@@ -12,7 +12,11 @@ import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import ChatThemeSheet from '../components/ChatThemeSheet';
 import { WALLPAPERS, onColor, loadChatTheme, saveChatTheme, keepWallpaper, dropWallpaper } from '../chatTheme';
-import { fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
+import * as Clipboard from 'expo-clipboard';
+import MessageMenu from '../components/MessageMenu';
+import { fetchPresence, presenceLabel } from '../presence';
+import { medium } from '../haptics';
+import { setReaction, fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
 
 const hhmm = (t) => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
 
@@ -32,6 +36,17 @@ export default function ChatScreen({ route, navigation }) {
   const [muted, setMuted] = useState(false);
   useEffect(() => { relations().then((r) => { setBlocked(r.blocked.has(uid)); setMuted(r.muted.has(uid)); }).catch(() => {}); }, [uid]);
 
+  const [menuItem, setMenuItem] = useState(null);
+  const [replyTo, setReplyTo] = useState(null);
+  const [seen, setSeen] = useState(null);
+  useEffect(() => {
+    let on = true;
+    const go = () => fetchPresence(uid).then((v) => { if (on) setSeen(v); });
+    go();
+    const id = setInterval(go, 30000);
+    return () => { on = false; clearInterval(id); };
+  }, [uid]);
+  const pres = presenceLabel(seen);
   const [cth, setCth] = useState({});
   const [themeOpen, setThemeOpen] = useState(false);
   useEffect(() => { loadChatTheme(uid).then(setCth); }, [uid]);
@@ -90,7 +105,8 @@ export default function ChatScreen({ route, navigation }) {
     setText('');
     setBusy(true);
     try {
-      const m = await sendMessage(uid, body, imgUri);
+      const m = await sendMessage(uid, body, imgUri, null, replyTo && replyTo.id);
+      setReplyTo(null);
       setMsgs((cur) => [m, ...cur]);
     } catch (e) {
       if (body) setText(body);
@@ -115,28 +131,42 @@ export default function ChatScreen({ route, navigation }) {
     } catch (e) { dlg.alert('Could not open camera', String(e.message || e)); }
   };
 
-  const onLong = (m) => {
-    const items = [{ label: 'Delete for me', onPress: async () => {
-      setMsgs((cur) => cur.filter((x) => x.id !== m.id));
-      try { await hideMessage(m.id); } catch { pull(); }
-    } }];
-    if (m.mine) items.push({ label: 'Delete for everyone', danger: true, onPress: async () => {
-      setMsgs((cur) => cur.filter((x) => x.id !== m.id));
-      try { await deleteMessage(m.id); } catch { pull(); }
-    } });
-    dlg.actions({ items });
-  };
+  const onLong = (m) => { medium(); setMenuItem(m); };
+  const hideMe = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await hideMessage(m.id); } catch { pull(); } };
+  const delAll = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await deleteMessage(m.id); } catch { pull(); } };
+  const react = async (m, emoji) => { try { await setReaction(m.id, emoji); } catch (e) { dlg.alert('Could not react', String(e.message || e)); } pull(); };
+  const quoteOf = (m) => (m ? (m.text ? m.text : m.img ? '📷 Photo' : '') : 'Original message');
 
   const renderItem = ({ item, index }) => {
     const mine = item.mine;
     const older = msgs[index + 1];
     const gap = !older || older.mine !== mine ? 10 : 3;
+    const q = item.replyTo ? msgs.find((x) => x.id === item.replyTo) : null;
     return (
       <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
-        <Pressable onLongPress={() => onLong(item)} style={[styles.bubble, { backgroundColor: mine ? mineBg : theirBg }, item.img && !item.text ? { padding: 3 } : null]}>
-          {item.img ? <Image source={{ uri: item.img }} style={{ width: 210, height: 210, borderRadius: 14, marginBottom: item.text ? 6 : 0 }} contentFit="cover" /> : null}
-          {item.text ? <Text style={{ color: mine ? mineFg : theirFg, fontSize: 15.5, lineHeight: 21 }}>{item.text}</Text> : null}
+        <Pressable onLongPress={() => onLong(item)} delayLongPress={260} style={{ maxWidth: '80%', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+          {item.replyTo ? (
+            <View style={[styles.quote, { backgroundColor: theirBg, borderLeftColor: mineBg }]}>
+              <Text style={{ color: theirFg, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{q ? (q.mine ? 'You' : name) : 'Reply'}</Text>
+              <Text style={{ color: theirFg, opacity: 0.8, fontSize: 13 }} numberOfLines={1}>{quoteOf(q)}</Text>
+            </View>
+          ) : null}
+          {item.img ? <Image source={{ uri: item.img }} style={styles.photo} contentFit="cover" /> : null}
+          {item.text ? (
+            <View style={[styles.bubble, { backgroundColor: mine ? mineBg : theirBg, marginTop: item.img ? 4 : 0 }]}>
+              <Text style={{ color: mine ? mineFg : theirFg, fontSize: 15.5, lineHeight: 21 }}>{item.text}</Text>
+            </View>
+          ) : null}
         </Pressable>
+        {item.reactions && item.reactions.length ? (
+          <View style={{ flexDirection: 'row', marginTop: 3, gap: 4 }}>
+            {item.reactions.map((r) => (
+              <Pressable key={r.emoji} onPress={() => react(item, r.mine ? null : r.emoji)} style={[styles.chipRx, { backgroundColor: theirBg }, r.mine ? { borderColor: mineBg, borderWidth: 1.5 } : null]}>
+                <Text style={{ fontSize: 13 }}>{r.emoji}{r.count > 1 ? ' ' + r.count : ''}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <Text style={{ color: metaFg, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{hhmm(item.at)}{mine ? (item.read ? ' · Seen' : '') : ''}</Text>
       </View>
     );
@@ -152,8 +182,9 @@ export default function ChatScreen({ route, navigation }) {
           <Avatar uri={avatar} name={name} size={36} />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '800' }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
-            {handle ? <Text style={{ color: t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>@{handle}</Text> : null}
+            {pres ? <Text style={{ color: pres.online ? '#30D158' : t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>{pres.text}</Text> : null}
           </View>
+          {pres && pres.online ? <View style={styles.onDot} /> : null}
         </Pressable>
         <Pressable onPress={() => setThemeOpen(true)} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="color-palette-outline" size={21} color={t.text} /></Pressable>
         <Pressable onPress={menu} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="menu" size={24} color={t.text} /></Pressable>
@@ -173,6 +204,15 @@ export default function ChatScreen({ route, navigation }) {
         </View>
       ) : (
         <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: kb ? 8 : insets.bottom + 8 }}>
+          {replyTo ? (
+            <View style={[styles.replyBar, { backgroundColor: t.chip, borderLeftColor: mineBg }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>Replying to {replyTo.mine ? 'yourself' : name}</Text>
+                <Text style={{ color: t.sub, fontSize: 13 }} numberOfLines={1}>{quoteOf(replyTo)}</Text>
+              </View>
+              <Pressable onPress={() => setReplyTo(null)} hitSlop={10}><Ionicons name="close" size={20} color={t.sub} /></Pressable>
+            </View>
+          ) : null}
           <View style={[styles.composer, { backgroundColor: t.chip }]}>
             <Pressable onPress={takePhoto} hitSlop={6} style={[styles.cam, { backgroundColor: t.accent }]}><Ionicons name="camera" size={19} color={t.onAccent} /></Pressable>
             <TextInput
@@ -192,6 +232,15 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         </View>
       )}
+      <MessageMenu
+        item={menuItem}
+        onClose={() => setMenuItem(null)}
+        onReact={(e) => react(menuItem, e)}
+        onReply={() => setReplyTo(menuItem)}
+        onCopy={() => Clipboard.setStringAsync(menuItem.text)}
+        onDeleteMe={() => hideMe(menuItem)}
+        onDeleteAll={() => delAll(menuItem)}
+      />
       <ChatThemeSheet visible={themeOpen} onClose={() => setThemeOpen(false)} value={cth} onChange={applyTheme} onPickPhoto={pickWallPhoto} onReset={resetTheme} />
     </Animated.View>
   );
@@ -205,5 +254,10 @@ const styles = StyleSheet.create({
   composer: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, paddingHorizontal: 6, paddingVertical: 6 },
   cam: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  photo: { width: 230, height: 230, borderRadius: 16 },
+  quote: { borderLeftWidth: 3, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 3, maxWidth: 240 },
+  chipRx: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  replyBar: { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6 },
+  onDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#30D158' },
   input: { flex: 1, maxHeight: 120, minHeight: 38, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 9, fontSize: 15.5 },
 });

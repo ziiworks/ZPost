@@ -7,12 +7,18 @@ import { useAuth } from '../auth';
 import { useDialog } from '../components/Dialog';
 import { pushEnabled, enablePush, disablePush } from '../push';
 import Segmented from '../components/Segmented';
+import { myVisibility, setMyVisibility } from '../presence';
 
 export default function SettingsScreen({ navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const [push, setPush] = useState(false);
-  useEffect(() => { pushEnabled().then(setPush); }, []);
+  const [showAct, setShowAct] = useState(true);
+  useEffect(() => { pushEnabled().then(setPush); myVisibility().then(setShowAct); }, []);
+  const toggleAct = async (v) => {
+    setShowAct(v);
+    try { await setMyVisibility(v); } catch (e) { setShowAct(!v); dlg.alert('Could not change', String(e.message || e)); }
+  };
   const togglePush = async (v) => {
     setPush(v);
     try { if (v) await enablePush(); else await disablePush(); }
@@ -49,6 +55,17 @@ export default function SettingsScreen({ navigation }) {
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Likes, reposts, followers, and messages</Text>
             </View>
             <Switch value={push} onValueChange={togglePush} />
+          </View>
+        </View>
+        <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>PRIVACY</Text>
+        <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
+          <View style={[styles.row, { borderBottomWidth: 0 }]}>
+            <Ionicons name="radio-button-on-outline" size={21} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Show online status</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Let others see when you are online or last seen</Text>
+            </View>
+            <Switch value={showAct} onValueChange={toggleAct} />
           </View>
         </View>
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>ACCOUNT</Text>
