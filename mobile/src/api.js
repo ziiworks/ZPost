@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const SB_URL = 'https://jwuuaxblxxsrizlfeymu.supabase.co';
 export const SB_KEY = 'sb_publishable_Zlv9mW0_xOgSVjdTGMdNyQ_bE2LgGxe';
 export const WEB_URL = 'https://ziiworks.github.io/ZPost/';
+export const postUrl = (id) => WEB_URL + '?p=' + id;
+export const profileUrl = (h) => WEB_URL + '?u=' + encodeURIComponent(String(h || '').replace('@', ''));
 const KEY = 'zpost_rn_session';
 
 let session = null;

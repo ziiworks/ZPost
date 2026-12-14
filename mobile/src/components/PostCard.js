@@ -11,7 +11,8 @@ import LikeButton from './LikeButton';
 import Icon from './Icon';
 import DetailSheet, { artSub } from './DetailSheet';
 import { stripHtml, timeAgo } from '../util';
-import { WEB_URL } from '../api';
+import { postUrl } from '../api';
+import * as Clipboard from 'expo-clipboard';
 import { useDialog } from './Dialog';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -61,7 +62,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
 
   const more = () => {
     const items = [];
-    items.push({ label: 'Share', onPress: () => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {}) });
+    items.push({ label: 'Share', onPress: () => Share.share({ message: `${post.name} on ZPost\n${postUrl(post.id)}` }).catch(() => {}) });
     if (post.mine) items.push({ label: 'Delete post', danger: true, onPress: () => dlg.confirm({ title: 'Delete this post?', message: 'This cannot be undone.', confirmText: 'Delete', danger: true, onConfirm: () => onDelete && onDelete(post) }) });
     dlg.actions({ title: post.name, items });
   };
@@ -122,7 +123,9 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         {post.privacy !== 'private' ? (
           <Pressable hitSlop={8} style={styles.act} onPress={() => dlg.actions({ title: 'Share', items: [
               ...(isArt && post.media.some((m) => m.type === 'image') ? [{ label: 'Add to your story', onPress: () => nav.navigate('StoryCompose', { post }) }] : []),
-              { label: 'Share link', onPress: () => Share.share({ message: `${post.name} on ZPost — ${WEB_URL}` }).catch(() => {}) },
+              { label: 'Share as image', onPress: () => nav.navigate('ShareCard', { kind: 'post', post }) },
+              { label: 'Share link', onPress: () => Share.share({ message: `${post.name} on ZPost\n${postUrl(post.id)}` }).catch(() => {}) },
+              { label: 'Copy link', onPress: () => Clipboard.setStringAsync(postUrl(post.id)).catch(() => {}) },
             ] })}>
             <Icon name="share" size={21} color={t.sub} />
           </Pressable>

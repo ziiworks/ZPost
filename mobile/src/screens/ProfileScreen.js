@@ -152,7 +152,7 @@ export default function ProfileScreen() {
             <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('EditProfile')}>
               <Text style={[styles.btnText, { color: t.text }]}>Edit Profile</Text>
             </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => Share.share({ message: `${name} on ZPost — ${WEB_URL}` }).catch(() => {})}>
+            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('ShareCard', { kind: 'profile', profile, stats: { posts: live.length, followers, likes: totalLikes } })}>
               <Text style={[styles.btnText, { color: t.text }]}>Share Profile</Text>
             </Pressable>
           </>
