@@ -18,6 +18,11 @@ export default function EditProfileScreen({ navigation }) {
   const { uid, profile, refreshProfile } = useAuth();
   const [name, setName] = useState((profile && profile.name) || '');
   const [bio, setBio] = useState((profile && profile.bio) || '');
+  const [job, setJob] = useState((profile && profile.job) || '');
+  const [place, setPlace] = useState((profile && profile.location) || '');
+  const isoToDmy = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+  const [bday, setBday] = useState(isoToDmy(profile && profile.birthday));
+  const fmtDmy = (v) => { const d = v.replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
   const [avatar, setAvatar] = useState(null);
   const [banner, setBanner] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +38,14 @@ export default function EditProfileScreen({ navigation }) {
     if (!name.trim()) return dlg.alert('Name is required');
     setBusy(true);
     try {
-      const f = { name: name.trim(), bio: bio.trim() };
+      const f = { name: name.trim(), bio: bio.trim(), job: job.trim() || null, location: place.trim() || null };
+      if (!bday) f.birthday = null;
+      else {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(bday);
+        const dt = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+        if (!m || dt.getDate() !== Number(m[1]) || dt.getMonth() !== Number(m[2]) - 1 || dt.getFullYear() < 1900 || dt > new Date()) { setBusy(false); return dlg.alert('Check the birthday', 'Use DD/MM/YYYY, for example 21/03/2000.'); }
+        f.birthday = m[3] + '-' + m[2] + '-' + m[1];
+      }
       if (avatar) f.avatar_url = await uploadFile(avatar.uri, 'avatar.jpg', avatar.mimeType || 'image/jpeg');
       if (banner) f.banner_url = await uploadFile(banner.uri, 'banner.jpg', banner.mimeType || 'image/jpeg');
       await updateProfile(uid, f);
@@ -64,6 +76,13 @@ export default function EditProfileScreen({ navigation }) {
         <TextInput value={name} onChangeText={setName} maxLength={40} style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
         <Text style={[styles.l, { color: t.sub }]}>Bio</Text>
         <TextInput value={bio} onChangeText={setBio} maxLength={160} multiline style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text, height: 110, textAlignVertical: 'top', paddingTop: 12 }]} placeholderTextColor={t.sub} />
+        <Text style={[styles.l, { color: t.sub }]}>Job</Text>
+        <TextInput value={job} onChangeText={setJob} maxLength={60} placeholder="e.g. Illustrator" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
+        <Text style={[styles.l, { color: t.sub }]}>Location</Text>
+        <TextInput value={place} onChangeText={setPlace} maxLength={60} placeholder="e.g. Jakarta, Indonesia" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
+        <Text style={[styles.l, { color: t.sub }]}>Birthday</Text>
+        <TextInput value={bday} onChangeText={(v) => setBday(fmtDmy(v))} keyboardType="number-pad" maxLength={10} placeholder="DD/MM/YYYY" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
+        <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Job, location and birthday are optional and visible on your profile.</Text>
       </ScrollView>
     </View>
   );

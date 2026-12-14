@@ -33,10 +33,26 @@ function Stat({ n, label, t }) {
   );
 }
 
-function RoundBtn({ icon, onPress }) {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmtBirthday(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+  return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
+}
+
+function Meta({ ion, text, t }) {
+  if (!text) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 16, marginTop: 8 }}>
+      <Ionicons name={ion} size={15} color={t.text} />
+      <Text style={{ color: t.text, fontSize: 13.5, fontWeight: '600', marginLeft: 6 }}>{text}</Text>
+    </View>
+  );
+}
+
+function RoundBtn({ icon, ion, onPress }) {
   return (
     <Pressable onPress={onPress} style={styles.roundBtn} hitSlop={6}>
-      <Icon name={icon} size={21} color="#fff" />
+      {ion ? <Ionicons name={ion} size={20} color="#fff" /> : <Icon name={icon} size={21} color="#fff" />}
     </Pressable>
   );
 }
@@ -128,6 +144,11 @@ export default function ProfileScreen() {
           <Ionicons name="checkmark-circle" size={16} color="#7a5cff" style={{ marginLeft: 6 }} />
         </View>
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '500', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Meta ion="briefcase" text={profile && profile.job} t={t} />
+          <Meta ion="calendar" text={fmtBirthday(profile && profile.birthday)} t={t} />
+          <Meta ion="location" text={profile && profile.location} t={t} />
+        </View>
         {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '500', marginTop: 9 }}>{profile.bio}</Text> : null}
         <View style={[styles.streak, { backgroundColor: t.chip }]}>
           <Ionicons name={streak > 0 ? 'flame' : 'pencil'} size={14} color={streak > 0 ? '#ff7a1a' : t.sub} />
@@ -148,14 +169,7 @@ export default function ProfileScreen() {
             </Pressable>
           </>
         ) : (
-          <>
-            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('EditProfile')}>
-              <Text style={[styles.btnText, { color: t.text }]}>Edit Profile</Text>
-            </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: t.chip }]} onPress={() => nav.navigate('ShareCard', { kind: 'profile', profile, stats: { posts: live.length, followers, likes: totalLikes } })}>
-              <Text style={[styles.btnText, { color: t.text }]}>Share Profile</Text>
-            </Pressable>
-          </>
+          null
         )}
       </View>
 
@@ -242,6 +256,8 @@ export default function ProfileScreen() {
       <View pointerEvents="box-none" style={[styles.topbar, { paddingTop: insets.top + 10 }]}>
         {other ? <RoundBtn icon="back" onPress={() => nav.goBack()} /> : <Text style={styles.title}>Profile</Text>}
         <View style={{ flexDirection: 'row', gap: 6 }}>
+          <RoundBtn icon="share" onPress={() => nav.navigate('ShareCard', { kind: 'profile', profile, stats: { posts: live.length, followers, likes: totalLikes } })} />
+          {other ? null : <RoundBtn ion="pencil" onPress={() => nav.navigate('EditProfile')} />}
           {other ? null : <RoundBtn icon="bookmark" onPress={() => nav.navigate('Saved')} />}
           {other ? null : <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />}
         </View>
