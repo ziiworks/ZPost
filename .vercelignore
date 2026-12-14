@@ -4,3 +4,7 @@ tools
 .github
 capacitor.config.json
 package.json
+index.html
+sw.js
+manifest.webmanifest
+*.png

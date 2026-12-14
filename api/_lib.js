@@ -1,7 +1,8 @@
 // Halaman pratinjau link ZPost (dijalankan di Vercel). Hanya membaca data PUBLIK lewat kunci publik Supabase.
 const SB_URL = 'https://jwuuaxblxxsrizlfeymu.supabase.co';
 const SB_KEY = 'sb_publishable_Zlv9mW0_xOgSVjdTGMdNyQ_bE2LgGxe';
-const WEB = 'https://ziiworks.github.io/ZPost/';
+const DOWNLOAD = 'https://github.com/ziiworks/ZPost/releases/latest';
+const WEB = DOWNLOAD;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HANDLE = /^[a-z0-9_]{1,20}$/;
@@ -56,4 +57,4 @@ function send(res, html, status = 200) {
   res.end(html);
 }
 
-module.exports = { sb, esc, strip, clip, okUrl, page, send, UUID, HANDLE, WEB };
+module.exports = { DOWNLOAD, sb, esc, strip, clip, okUrl, page, send, UUID, HANDLE, WEB };

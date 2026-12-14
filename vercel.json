@@ -3,6 +3,7 @@
   "buildCommand": "true",
   "outputDirectory": ".",
   "rewrites": [
+    { "source": "/", "destination": "/api/home" },
     { "source": "/p/:id", "destination": "/api/p?id=:id" },
     { "source": "/u/:h", "destination": "/api/u?h=:h" }
   ]
