@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemePref } from '../theme';
 import { useAuth } from '../auth';
 import { useDialog } from '../components/Dialog';
-import { pushEnabled, enablePush, disablePush } from '../push';
+import { pushEnabled, enablePush, disablePush, remindersEnabled, setRemindersEnabled } from '../push';
 import Segmented from '../components/Segmented';
 import { myVisibility, setMyVisibility } from '../presence';
 import { getDmSettings, setDmSettings } from '../dm';
@@ -14,10 +14,11 @@ export default function SettingsScreen({ navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const [push, setPush] = useState(false);
+  const [remind, setRemind] = useState(true);
   const [showAct, setShowAct] = useState(true);
   const [who, setWho] = useState('everyone');
   const [rcpt, setRcpt] = useState(true);
-  useEffect(() => { pushEnabled().then(setPush); myVisibility().then(setShowAct); getDmSettings().then((d) => { setWho(d.who); setRcpt(d.receipts); }); }, []);
+  useEffect(() => { pushEnabled().then(setPush); remindersEnabled().then(setRemind); myVisibility().then(setShowAct); getDmSettings().then((d) => { setWho(d.who); setRcpt(d.receipts); }); }, []);
   const changeWho = async (v) => { const old = who; setWho(v); try { await setDmSettings({ who: v }); } catch (e) { setWho(old); dlg.alert('Could not change', String(e.message || e)); } };
   const toggleRcpt = async (v) => { setRcpt(v); try { await setDmSettings({ receipts: v }); } catch (e) { setRcpt(!v); dlg.alert('Could not change', String(e.message || e)); } };
   const toggleAct = async (v) => {
@@ -60,6 +61,14 @@ export default function SettingsScreen({ navigation }) {
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Likes, reposts, followers, and messages</Text>
             </View>
             <Switch value={push} onValueChange={togglePush} />
+          </View>
+          <View style={[styles.row, { borderBottomWidth: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+            <Ionicons name="flame-outline" size={21} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Daily streak reminders</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>At 12:00 and 18:00 if you haven't posted yet</Text>
+            </View>
+            <Switch value={remind} onValueChange={(v) => { setRemind(v); setRemindersEnabled(v).catch(() => {}); }} />
           </View>
         </View>
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>PRIVACY</Text>

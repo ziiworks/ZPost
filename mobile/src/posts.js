@@ -1,5 +1,6 @@
 import { rest, sb, getSession, uploadFile } from './api';
 import { uuid, escapeHtml, isUuid } from './util';
+import { scheduleReminders } from './push';
 
 const PAGE = 20;
 
@@ -119,6 +120,7 @@ export async function createArtPost({ assets, text, ratio = '4/5' }) {
     created_at: new Date().toISOString(),
   };
   await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  scheduleReminders().catch(() => {});
   return row.id;
 }
 
@@ -138,6 +140,7 @@ export async function createDiaryPost({ text }) {
     created_at: new Date().toISOString(),
   };
   await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  scheduleReminders().catch(() => {});
   return row.id;
 }
 

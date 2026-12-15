@@ -41,7 +41,8 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#000000"
+          "color": "#000000",
+          "sounds": ["./assets/zpost.mp3"]
         }
       ]
     ]
