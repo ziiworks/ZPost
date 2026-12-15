@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as SystemUI from 'expo-system-ui';
 
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -50,6 +51,18 @@ function Tabs() {
   );
 }
 
+// Tangkap error JS fatal; ditampilkan saat aplikasi dibuka lagi supaya penyebab force close bisa dilihat.
+try {
+  const eu = global.ErrorUtils;
+  if (eu) {
+    const prevH = eu.getGlobalHandler();
+    eu.setGlobalHandler((e, fatal) => {
+      try { AsyncStorage.setItem('zpost_crash', JSON.stringify({ m: String(e && e.message), s: String((e && e.stack) || '').slice(0, 800), f: !!fatal })); } catch {}
+      if (prevH) prevH(e, fatal);
+    });
+  }
+} catch {}
+
 function Root() {
   const t = useTheme();
   const { ready, session } = useAuth();
@@ -60,6 +73,13 @@ function Root() {
     const offPres = startPresence();
     return () => { offTok(); offPres(); };
   }, [session && session.uid]); // eslint-disable-line
+  useEffect(() => {
+    AsyncStorage.getItem('zpost_crash').then((v) => {
+      if (!v) return;
+      AsyncStorage.removeItem('zpost_crash').catch(() => {});
+      try { const c = JSON.parse(v); Alert.alert('The app closed unexpectedly last time', String(c.m) + '\n\n' + String(c.s)); } catch {}
+    }).catch(() => {});
+  }, []);
   const wasOut = useRef(false);
   const welcomeRef = useRef(false);
   const [, force] = useState(0);

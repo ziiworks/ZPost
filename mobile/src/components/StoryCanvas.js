@@ -40,6 +40,7 @@ export default function StoryCanvas({ story, width: W, height: H, active = true,
   let r = parseRatio(story.ratio, 0.8);
   if (media && story.ratio === 'original' && media.w && media.h) r = media.w / media.h;
 
+  // Dipanggil sebagai fungsi (bukan <Media/>) agar pemutar video tidak dibuat ulang tiap render.
   const Media = ({ w, h, radius, cover }) => (
     <View style={{ width: w, height: h, borderRadius: radius, overflow: 'hidden', backgroundColor: 'rgba(128,128,128,0.15)' }}>
       {media && media.type === 'video'
@@ -61,7 +62,7 @@ export default function StoryCanvas({ story, width: W, height: H, active = true,
   if (layout === 1) {
     return (
       <View style={{ width: W, height: H, backgroundColor: '#000' }}>
-        <Media w={W} h={H} radius={0} />
+        {Media({ w: W, h: H, radius: 0 })}
         {story.caption ? (
           <>
             <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 220 * k }} pointerEvents="none" />
@@ -79,7 +80,7 @@ export default function StoryCanvas({ story, width: W, height: H, active = true,
   return (
     <View style={{ width: W, height: H, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <View style={layout === 2 ? { padding: 5 * k, borderRadius: 18 * k, borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)' } : null}>
-        <Media w={cw} h={ch} radius={(layout === 2 ? 14 : 22) * k} />
+        {Media({ w: cw, h: ch, radius: (layout === 2 ? 14 : 22) * k })}
       </View>
       {story.caption ? (
         <Text style={{ color: layout === 2 ? sub : fg, fontSize: (layout === 2 ? 13 : 15.5) * k, lineHeight: (layout === 2 ? 19 : 22) * k, fontWeight: layout === 2 ? '500' : '600', textAlign: 'center', marginTop: 16 * k, paddingHorizontal: 40 * k }} numberOfLines={3}>{story.caption}</Text>
