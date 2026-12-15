@@ -10,7 +10,7 @@ import { light } from '../haptics';
 export const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 /** Menu tekan-lama ala Telegram: latar diburamkan, bar reaksi di atas, aksi di bawah pesan. */
-export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, onDeleteMe, onDeleteAll }) {
+export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, onEdit, canEdit, onDeleteMe, onDeleteAll }) {
   const t = useTheme();
   if (!item) return null;
   const mine = item.mine;
@@ -19,6 +19,7 @@ export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, o
   const rows = [
     { icon: 'arrow-undo-outline', label: 'Reply', fn: onReply },
     item.text ? { icon: 'copy-outline', label: 'Copy', fn: onCopy } : null,
+    canEdit ? { icon: 'create-outline', label: 'Edit', fn: onEdit } : null,
     { icon: 'eye-off-outline', label: 'Delete for me', fn: onDeleteMe },
     mine ? { icon: 'trash-outline', label: 'Delete for everyone', fn: onDeleteAll, danger: true } : null,
   ].filter(Boolean);

@@ -15,6 +15,7 @@ import { WALLPAPERS, onColor, loadChatTheme, saveChatTheme, keepWallpaper, dropW
 import * as Clipboard from 'expo-clipboard';
 import MessageMenu from '../components/MessageMenu';
 import MediaViewer from '../components/MediaViewer';
+import { getQuick, saveQuick } from '../quick';
 import * as DocumentPicker from 'expo-document-picker';
 import { Linking } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -22,7 +23,7 @@ import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { fetchPresence, presenceLabel } from '../presence';
 import { medium } from '../haptics';
-import { sendRich, searchThread, setReaction, fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
+import { setTyping, isTyping, peerReceipts, editMessage, getDmSettings, sendRich, searchThread, setReaction, fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
 
 const hhmm = (t) => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
 
@@ -111,9 +112,33 @@ export default function ChatScreen({ route, navigation }) {
   const plus = () => dlg.actions({ title: 'Send', items: [
     { label: 'Photo or video', onPress: sendVideoOrPhoto },
     { label: 'File (up to 25 MB)', onPress: sendFile },
+    { label: 'Quick replies', onPress: openQuick },
   ] });
+  const openQuick = async () => {
+    const list = await getQuick();
+    dlg.actions({ title: 'Quick replies', items: [
+      ...list.map((q) => ({ label: q.length > 48 ? q.slice(0, 48) + '…' : q, onPress: () => setText((cur) => (cur ? cur + ' ' : '') + q) })),
+      { label: 'Add a quick reply…', onPress: () => dlg.prompt({ title: 'New quick reply', placeholder: 'e.g. Thanks for your interest!', confirmText: 'Save', onSubmit: async (v) => { if (v && v.trim()) await saveQuick([...list, v.trim()]); } }) },
+      ...(list.length ? [{ label: 'Remove a quick reply…', danger: true, onPress: () => dlg.actions({ title: 'Remove which?', items: list.map((q, i) => ({ label: q.length > 48 ? q.slice(0, 48) + '…' : q, danger: true, onPress: () => saveQuick(list.filter((_, j) => j !== i)) })) }) }] : []),
+    ] });
+  };
   const [replyTo, setReplyTo] = useState(null);
   const [seen, setSeen] = useState(null);
+  const [typing, setTypingNow] = useState(false);
+  const [rcpt, setRcpt] = useState(true); // aku & lawan bicara sama-sama menyalakan read receipt
+  const [editing, setEditing] = useState(null);
+  const lastTyped = useRef(0);
+  useEffect(() => {
+    let on = true;
+    Promise.all([peerReceipts(uid), getDmSettings()]).then(([p, me]) => { if (on) setRcpt(p && me.receipts); });
+    const id = setInterval(() => isTyping(uid).then((v) => { if (on) setTypingNow(v); }), 2500);
+    return () => { on = false; clearInterval(id); };
+  }, [uid]);
+  const onType = (v) => {
+    setText(v);
+    const now = Date.now();
+    if (v && now - lastTyped.current > 3000) { lastTyped.current = now; setTyping(uid); }
+  };
   useEffect(() => {
     let on = true;
     const go = () => fetchPresence(uid).then((v) => { if (on) setSeen(v); });
@@ -178,6 +203,14 @@ export default function ChatScreen({ route, navigation }) {
   const send = async (imgUri) => {
     const body = text.trim();
     if (!body && !imgUri) return;
+    if (editing) {
+      const m0 = editing;
+      setText(''); setEditing(null);
+      if (body === m0.text) return;
+      setMsgs((cur) => cur.map((x) => (x.id === m0.id ? { ...x, text: body, edited: true } : x)));
+      try { await editMessage(m0.id, body); } catch (e) { dlg.alert('Could not edit', String(e.message || e)); pull(); }
+      return;
+    }
     setText('');
     setBusy(true);
     try {
@@ -277,7 +310,7 @@ export default function ChatScreen({ route, navigation }) {
             ))}
           </View>
         ) : null}
-        <Text style={{ color: metaFg, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{hhmm(item.at)}{mine ? (item.read ? ' · Seen' : '') : ''}</Text>
+        <Text style={{ color: metaFg, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{item.edited ? 'edited · ' : ''}{hhmm(item.at)}{mine && rcpt && item.read ? ' · Seen' : ''}</Text>
       </View>
     );
   };
@@ -298,7 +331,7 @@ export default function ChatScreen({ route, navigation }) {
           <Avatar uri={avatar} name={name} size={36} />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '800' }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
-            {pres ? <Text style={{ color: pres.online ? '#30D158' : t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>{pres.text}</Text> : null}
+            {typing ? <Text style={{ color: '#30D158', fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>typing…</Text> : pres ? <Text style={{ color: pres.online ? '#30D158' : t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>{pres.text}</Text> : null}
           </View>
           {pres && pres.online ? <View style={styles.onDot} /> : null}
         </Pressable>
@@ -338,7 +371,16 @@ export default function ChatScreen({ route, navigation }) {
         </View>
       ) : (
         <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: kb ? 8 : insets.bottom + 8 }}>
-          {replyTo ? (
+          {editing ? (
+            <View style={[styles.replyBar, { backgroundColor: t.chip, borderLeftColor: mineBg }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 12.5, fontWeight: '800' }}>Editing message</Text>
+                <Text style={{ color: t.sub, fontSize: 13 }} numberOfLines={1}>{editing.text}</Text>
+              </View>
+              <Pressable onPress={() => { setEditing(null); setText(''); }} hitSlop={10}><Ionicons name="close" size={20} color={t.sub} /></Pressable>
+            </View>
+          ) : null}
+          {replyTo && !editing ? (
             <View style={[styles.replyBar, { backgroundColor: t.chip, borderLeftColor: mineBg }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: t.text, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>Replying to {replyTo.mine ? 'yourself' : name}</Text>
@@ -352,7 +394,7 @@ export default function ChatScreen({ route, navigation }) {
             <Pressable onPress={plus} hitSlop={6} style={styles.iconBtn}><Ionicons name="add" size={26} color={t.text} /></Pressable>
             <TextInput
               value={text}
-              onChangeText={setText}
+              onChangeText={onType}
               placeholder="Send a message..."
               placeholderTextColor={t.sub}
               multiline
@@ -373,6 +415,8 @@ export default function ChatScreen({ route, navigation }) {
         onReact={(e) => react(menuItem, e)}
         onReply={() => setReplyTo(menuItem)}
         onCopy={() => Clipboard.setStringAsync(menuItem.text)}
+        onEdit={() => { setEditing(menuItem); setText(menuItem.text); }}
+        canEdit={!!menuItem && menuItem.mine && !!menuItem.text && !menuItem.kind && !menuItem.postId && Date.now() - menuItem.at < 48 * 3600 * 1000}
         onDeleteMe={() => hideMe(menuItem)}
         onDeleteAll={() => delAll(menuItem)}
       />

@@ -30,7 +30,12 @@ export const hideMessage = (id) => rest('message_hidden?on_conflict=user_id,mess
 export async function fetchConversations() {
   const me = getSession();
   if (!me) return [];
-  const rel = await relations();
+  const [rel, unread, prefsRows] = await Promise.all([
+    relations(),
+    unreadMap(),
+    rest(`chat_prefs?select=peer_id,pinned,archived,label&user_id=eq.${me.uid}`).catch(() => []),
+  ]);
+  const prefs = new Map((prefsRows || []).map((p) => [p.peer_id, p]));
   const rows = (await rest(`messages?select=id,sender_id,recipient_id,body,image_url,post_id,media_kind,file_name,read_at,created_at&or=(sender_id.eq.${me.uid},recipient_id.eq.${me.uid})&order=created_at.desc&limit=500`)) || [];
   const map = new Map();
   for (const m of rows) {
@@ -38,11 +43,10 @@ export async function fetchConversations() {
     if (rel.blocked.has(other)) continue;
     let c = map.get(other);
     if (!c) {
-      c = { uid: other, last: previewOf(m), lastAt: new Date(m.created_at).getTime(), lastMine: m.sender_id === me.uid, unread: 0, iSent: false, muted: rel.muted.has(other) };
+      c = { uid: other, last: previewOf(m), lastAt: new Date(m.created_at).getTime(), lastMine: m.sender_id === me.uid, unread: unread.get(other) || 0, iSent: false, pinned: !!(prefs.get(other) || {}).pinned, archived: !!(prefs.get(other) || {}).archived, label: (prefs.get(other) || {}).label || null, muted: rel.muted.has(other) };
       map.set(other, c);
     }
     if (m.sender_id === me.uid) c.iSent = true;
-    if (m.recipient_id === me.uid && !m.read_at) c.unread++;
   }
   const pm = await prof([...map.keys()]);
   return [...map.values()].map((c) => {
@@ -69,7 +73,7 @@ export async function fetchThread(other) {
     e.count++; if (r.user_id === me.uid) e.mine = true;
     l.set(r.emoji, e); by.set(r.message_id, l);
   }
-  const out = rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at, replyTo: m.reply_to || null, reactions: by.has(m.id) ? [...by.get(m.id).values()] : [], kind: m.media_kind || (m.image_url ? 'image' : null), fileUrl: m.file_url || null, fileName: m.file_name || '', fileSize: m.file_size || 0, postId: m.post_id || null }));
+  const out = rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at, replyTo: m.reply_to || null, reactions: by.has(m.id) ? [...by.get(m.id).values()] : [], kind: m.media_kind || (m.image_url ? 'image' : null), fileUrl: m.file_url || null, fileName: m.file_name || '', fileSize: m.file_size || 0, postId: m.post_id || null, edited: !!m.edited_at }));
   const pids = [...new Set(out.filter((m) => m.postId).map((m) => m.postId))];
   if (pids.length) {
     const cards = await fetchCards(pids);
@@ -139,7 +143,14 @@ export async function sendMessage(other, text, imgUri, storyId, replyTo) {
 
 export async function markRead(other) {
   const me = getSession();
+  rest('dm_reads?on_conflict=user_id,peer_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: me.uid, peer_id: other, last_read_at: new Date().toISOString() }) }).catch(() => {});
+  // read_at = tanda "Seen" untuk pengirim; server mengabaikannya bila kamu mematikan read receipt.
   await rest(`messages?recipient_id=eq.${me.uid}&sender_id=eq.${other}&read_at=is.null`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ read_at: new Date().toISOString() }) }).catch(() => {});
+}
+
+export async function unreadMap() {
+  const r = await rest('rpc/dm_unread', { method: 'POST', body: '{}' }).catch(() => []);
+  return new Map((r || []).map((x) => [x.peer, +x.n || 0]));
 }
 
 export const deleteMessage = (id) => rest(`messages?id=eq.${id}`, { method: 'DELETE' });
@@ -153,13 +164,8 @@ export async function searchProfiles(q) {
 }
 
 export async function unreadTotal() {
-  const me = getSession();
-  if (!me) return 0;
-  try {
-    const r = await sb(`/rest/v1/messages?recipient_id=eq.${me.uid}&read_at=is.null&select=id`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
-    const n = +(r.headers.get('content-range') || '').split('/')[1];
-    return Number.isFinite(n) ? n : 0;
-  } catch { return 0; }
+  if (!getSession()) return 0;
+  try { let n = 0; (await unreadMap()).forEach((v) => { n += v; }); return n; } catch { return 0; }
 }
 
 /** Satu reaksi per orang per pesan; emoji null = hapus. */
@@ -167,4 +173,48 @@ export async function setReaction(messageId, emoji) {
   const me = getSession();
   if (!emoji) return rest(`message_reactions?message_id=eq.${messageId}&user_id=eq.${me.uid}`, { method: 'DELETE' });
   return rest('message_reactions?on_conflict=message_id,user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ message_id: messageId, user_id: me.uid, emoji }) });
+}
+
+export const editMessage = (id, body) => rest(`messages?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ body: String(body).slice(0, 2000) }) });
+
+// --- indikator mengetik (waktu server, bukan jam HP) ---
+export const setTyping = (peer) => rest('typing?on_conflict=user_id,peer_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, peer_id: peer }) }).catch(() => {});
+export async function isTyping(peer) {
+  const r = await rest('rpc/typing_now', { method: 'POST', body: JSON.stringify({ peer }) }).catch(() => false);
+  return r === true;
+}
+export async function peerReceipts(peer) {
+  const r = await rest('rpc/peer_receipts', { method: 'POST', body: JSON.stringify({ peer }) }).catch(() => true);
+  return r !== false;
+}
+
+// --- pengaturan DM & preferensi chat ---
+export async function getDmSettings() {
+  const me = getSession();
+  const r = await rest(`dm_settings?select=who,read_receipts&user_id=eq.${me.uid}`).catch(() => []);
+  return { who: (r && r[0] && r[0].who) || 'everyone', receipts: r && r[0] ? r[0].read_receipts !== false : true };
+}
+export function setDmSettings(patch) {
+  const body = { user_id: getSession().uid };
+  if (patch.who) body.who = patch.who;
+  if (patch.receipts !== undefined) body.read_receipts = !!patch.receipts;
+  return rest('dm_settings?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(body) });
+}
+export function setChatPref(peer, patch) {
+  return rest('chat_prefs?on_conflict=user_id,peer_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: getSession().uid, peer_id: peer, ...patch }) });
+}
+
+/** Cari isi pesan di semua percakapanmu. */
+export async function searchAll(q) {
+  const me = getSession();
+  const s = String(q || '').trim().replace(/[*(),]/g, ' ');
+  if (!s) return [];
+  const rows = (await rest(`messages?select=id,sender_id,recipient_id,body,created_at&or=(sender_id.eq.${me.uid},recipient_id.eq.${me.uid})&body=ilike.*${encodeURIComponent(s)}*&order=created_at.desc&limit=30`).catch(() => [])) || [];
+  const peers = [...new Set(rows.map((m) => (m.sender_id === me.uid ? m.recipient_id : m.sender_id)))];
+  const pm = peers.length ? await prof(peers) : new Map();
+  return rows.map((m) => {
+    const uid = m.sender_id === me.uid ? m.recipient_id : m.sender_id;
+    const p = pm.get(uid) || {};
+    return { id: m.id, uid, mine: m.sender_id === me.uid, text: m.body, at: new Date(m.created_at).getTime(), name: p.name || (p.handle ? '@' + p.handle : 'User'), handle: p.handle || '', avatar: p.avatar_url || null };
+  });
 }

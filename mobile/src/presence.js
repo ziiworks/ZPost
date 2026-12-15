@@ -39,11 +39,11 @@ export async function setMyVisibility(v) {
   });
 }
 
-/** null jika orang itu menyembunyikan statusnya (atau belum pernah terlihat). */
+/** Umur "terakhir terlihat" dalam detik menurut jam server; null jika disembunyikan / belum pernah. */
 export async function fetchPresence(uid) {
-  const r = await rest(`presence?select=last_seen&user_id=eq.${uid}`).catch(() => null);
-  if (!r || !r[0]) return null;
-  return new Date(r[0].last_seen).getTime();
+  const r = await rest('rpc/presence_age', { method: 'POST', body: JSON.stringify({ peer: uid }) }).catch(() => null);
+  if (typeof r !== 'number') return null;
+  return Date.now() - r * 1000;
 }
 
 export function presenceLabel(ts) {

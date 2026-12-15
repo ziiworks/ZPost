@@ -8,13 +8,18 @@ import { useDialog } from '../components/Dialog';
 import { pushEnabled, enablePush, disablePush } from '../push';
 import Segmented from '../components/Segmented';
 import { myVisibility, setMyVisibility } from '../presence';
+import { getDmSettings, setDmSettings } from '../dm';
 
 export default function SettingsScreen({ navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const [push, setPush] = useState(false);
   const [showAct, setShowAct] = useState(true);
-  useEffect(() => { pushEnabled().then(setPush); myVisibility().then(setShowAct); }, []);
+  const [who, setWho] = useState('everyone');
+  const [rcpt, setRcpt] = useState(true);
+  useEffect(() => { pushEnabled().then(setPush); myVisibility().then(setShowAct); getDmSettings().then((d) => { setWho(d.who); setRcpt(d.receipts); }); }, []);
+  const changeWho = async (v) => { const old = who; setWho(v); try { await setDmSettings({ who: v }); } catch (e) { setWho(old); dlg.alert('Could not change', String(e.message || e)); } };
+  const toggleRcpt = async (v) => { setRcpt(v); try { await setDmSettings({ receipts: v }); } catch (e) { setRcpt(!v); dlg.alert('Could not change', String(e.message || e)); } };
   const toggleAct = async (v) => {
     setShowAct(v);
     try { await setMyVisibility(v); } catch (e) { setShowAct(!v); dlg.alert('Could not change', String(e.message || e)); }
@@ -67,7 +72,17 @@ export default function SettingsScreen({ navigation }) {
             </View>
             <Switch value={showAct} onValueChange={toggleAct} />
           </View>
+          <View style={[styles.row, { borderBottomWidth: 0 }]}>
+            <Ionicons name="checkmark-done-outline" size={21} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Read receipts</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Show "Seen" in chats. If off, you also won't see others' "Seen"</Text>
+            </View>
+            <Switch value={rcpt} onValueChange={toggleRcpt} />
+          </View>
         </View>
+        <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>WHO CAN MESSAGE YOU</Text>
+        <Segmented items={[['everyone', 'Everyone'], ['followers', 'Followers'], ['nobody', 'No one']]} value={who} onChange={changeWho} />
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>ACCOUNT</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <Row icon="person-outline" label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
