@@ -14,6 +14,7 @@ import { useTheme } from './theme';
 import TabBar from './components/TabBar';
 import AuthScreen from './screens/AuthScreen';
 import Welcome from './components/Welcome';
+import GetStarted from './components/GetStarted';
 import SavedScreen from './screens/SavedScreen';
 import ShareCardScreen from './screens/ShareCardScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -80,6 +81,10 @@ function Root() {
       try { const c = JSON.parse(v); Alert.alert('The app closed unexpectedly last time', String(c.m) + '\n\n' + String(c.s)); } catch {}
     }).catch(() => {});
   }, []);
+  const [intro, setIntro] = useState(null); // null = belum dibaca, true = tampilkan Get Started
+  useEffect(() => {
+    AsyncStorage.getItem('zpost_intro_done').then((v) => setIntro(!v)).catch(() => setIntro(false));
+  }, []);
   const wasOut = useRef(false);
   const welcomeRef = useRef(false);
   const [, force] = useState(0);
@@ -89,7 +94,11 @@ function Root() {
     welcomeRef.current = true;
   }
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator color={t.sub} /></View>;
-  if (!session) return <AuthScreen />;
+  if (!session) {
+    if (intro === null) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
+    if (intro) return <GetStarted onStart={() => { AsyncStorage.setItem('zpost_intro_done', '1').catch(() => {}); setIntro(false); }} />;
+    return <AuthScreen />;
+  }
   const navTheme = {
     dark: t.name !== 'light',
     colors: { primary: t.accent, background: t.bg, card: t.card, text: t.text, border: t.line, notification: t.danger },
