@@ -1,18 +1,10 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { Pressable } from 'react-native';
 
-/** Kotak grid: saat diketuk, kirim posisinya di layar supaya postingan bisa "tumbuh" dari situ. */
+/** Kotak grid: langsung buka tanpa mengukur posisi (transisi memakai animasi bawaan navigasi). */
 export default function Thumb({ onOpen, children, ...rest }) {
-  const ref = useRef(null);
   return (
-    <Pressable
-      ref={ref}
-      {...rest}
-      onPress={() => {
-        if (ref.current && ref.current.measureInWindow) ref.current.measureInWindow((x, y, w, h) => onOpen(w ? { x, y, w, h } : null));
-        else onOpen(null);
-      }}
-    >
+    <Pressable {...rest} onPress={() => onOpen(null)}>
       {children}
     </Pressable>
   );

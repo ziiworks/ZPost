@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, FlatList, Pressable, StyleSheet, Keyboard } from 'react-native';
+import { View, Text, TextInput, FlatList, Pressable, StyleSheet, Keyboard, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -31,6 +31,7 @@ const MAX_VIDEO = 50 * 1024 * 1024;
 const MAX_FILE = 25 * 1024 * 1024;
 const fmtSize = (n) => (!n ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
+const BUBBLE_MAX = Math.round(Dimensions.get('window').width * 0.8);
 function SwipeReply({ children, onReply, color }) {
   const x = useSharedValue(0);
   const pan = Gesture.Pan()
@@ -44,7 +45,7 @@ function SwipeReply({ children, onReply, color }) {
   const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const ic = useAnimatedStyle(() => ({ opacity: Math.min(1, -x.get() / 52), transform: [{ scale: 0.6 + Math.min(1, -x.get() / 52) * 0.4 }] }));
   return (
-    <View>
+    <View style={{ maxWidth: BUBBLE_MAX }}>
       <Animated.View style={[{ position: 'absolute', right: 18, top: 0, bottom: 0, justifyContent: 'center' }, ic]} pointerEvents="none">
         <Ionicons name="arrow-undo" size={20} color={color} />
       </Animated.View>
@@ -254,7 +255,7 @@ export default function ChatScreen({ route, navigation }) {
     return (
       <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
         <SwipeReply onReply={() => setReplyTo(item)} color={hasWall ? theirFg : t.sub}>
-        <Pressable onLongPress={() => onLong(item)} delayLongPress={260} style={{ maxWidth: '80%', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+        <Pressable onLongPress={() => onLong(item)} delayLongPress={260} style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
           {item.replyTo ? (
             <View style={[styles.quote, { backgroundColor: theirBg, borderLeftColor: mineBg }]}>
               <Text style={{ color: theirFg, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{q ? (q.mine ? 'You' : name) : 'Reply'}</Text>
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 14 },
-  bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
+  bubble: { maxWidth: BUBBLE_MAX, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, paddingHorizontal: 6, paddingVertical: 6 },
   cam: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },

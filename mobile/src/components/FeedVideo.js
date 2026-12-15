@@ -22,7 +22,7 @@ function Bar({ playing, delay }) {
   return <Animated.View style={[{ width: 3, borderRadius: 1.5, backgroundColor: '#fff', marginHorizontal: 1.5 }, st]} />;
 }
 
-export default function FeedVideo({ uri, poster, width, height, active }) {
+function LiveVideo({ uri, poster, width, height, active }) {
   const player = useVideoPlayer(uri, (p) => { p.loop = true; p.muted = true; p.timeUpdateEventInterval = 0.25; });
   const [muted, setMuted] = useState(true);
   const [fast, setFast] = useState(false);
@@ -94,3 +94,16 @@ const styles = StyleSheet.create({
   fast: { position: 'absolute', top: 12, alignSelf: 'center', height: 26, paddingHorizontal: 12, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.25)' },
 });
+
+// Pemutar hanya dibuat untuk video yang sedang aktif: banyak pemutar sekaligus (ditambah video story)
+// bisa menghabiskan decoder di HP kelas bawah dan membuat aplikasi keluar sendiri.
+export default function FeedVideo(props) {
+  if (!props.active) {
+    return (
+      <View style={{ width: props.width, height: props.height, backgroundColor: '#000', overflow: 'hidden' }}>
+        {props.poster ? <Image source={{ uri: props.poster }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      </View>
+    );
+  }
+  return <LiveVideo {...props} />;
+}
