@@ -12,18 +12,20 @@ export default function App() {
   const dark = true;
   const [Main, setMain] = useState(null);
   const [splash, setSplash] = useState(true);
+  // Sisa aplikasi baru dimuat setelah video splash mulai diputar, supaya pemuatan
+  // (yang memblokir JS) tidak menunda munculnya animasi.
+  const [go, setGo] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setGo(true), 2500); return () => clearTimeout(id); }, []); // pengaman
   useEffect(() => {
-    const id = setTimeout(() => {
-      const M = require('./src/Main').default;
-      setMain(() => M);
-    }, 30);
-    return () => clearTimeout(id);
-  }, []);
+    if (!go) return;
+    const M = require('./src/Main').default;
+    setMain(() => M);
+  }, [go]);
   return (
     <ThemeProvider>
       <View style={{ flex: 1, backgroundColor: dark ? '#000' : '#fff' }}>
         {Main ? <Main /> : null}
-        {splash ? <Splash onDone={() => setSplash(false)} /> : null}
+        {splash ? <Splash onDone={() => setSplash(false)} onStarted={() => setGo(true)} /> : null}
       </View>
     </ThemeProvider>
   );

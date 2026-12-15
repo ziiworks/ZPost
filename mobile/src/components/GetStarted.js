@@ -41,7 +41,7 @@ export default function GetStarted({ onStart }) {
 
 const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24 },
-  title: { color: '#fff', fontFamily: 'serif', fontStyle: 'italic', fontWeight: '700', fontSize: 34, lineHeight: 40, letterSpacing: -0.5 },
+  title: { color: '#fff', fontWeight: '800', fontSize: 34, lineHeight: 40, letterSpacing: -1 },
   sub: { color: 'rgba(255,255,255,0.7)', fontSize: 15, lineHeight: 22, marginTop: 12, marginBottom: 26 },
   btn: { height: 56, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   btnT: { color: '#000', fontSize: 16.5, fontWeight: '700' },
