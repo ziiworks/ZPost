@@ -1,4 +1,5 @@
 import { rest, sb, getSession, uploadFile } from './api';
+import * as VideoThumbnails from 'expo-video-thumbnails';
 import { uuid } from './util';
 
 const prof = async (ids) => {
@@ -6,7 +7,8 @@ const prof = async (ids) => {
   const r = await rest(`profiles?select=id,handle,name,avatar_url&id=in.(${ids.join(',')})`).catch(() => []);
   return new Map((r || []).map((p) => [p.id, p]));
 };
-export const previewOf = (m) => (m.body ? m.body : m.image_url ? '📷 Photo' : '');
+export const previewOf = (m) => (m.body ? m.body : m.post_id ? '🖼 Shared post' : m.media_kind === 'video' ? '🎬 Video' : m.media_kind === 'file' ? '📎 ' + (m.file_name || 'File') : m.image_url ? '📷 Photo' : '');
+const safeName = (n, fb) => String(n || fb).replace(/[^A-Za-z0-9._-]/g, '_').slice(-80) || fb;
 
 export async function relations() {
   const me = getSession();
@@ -29,7 +31,7 @@ export async function fetchConversations() {
   const me = getSession();
   if (!me) return [];
   const rel = await relations();
-  const rows = (await rest(`messages?select=id,sender_id,recipient_id,body,image_url,read_at,created_at&or=(sender_id.eq.${me.uid},recipient_id.eq.${me.uid})&order=created_at.desc&limit=500`)) || [];
+  const rows = (await rest(`messages?select=id,sender_id,recipient_id,body,image_url,post_id,media_kind,file_name,read_at,created_at&or=(sender_id.eq.${me.uid},recipient_id.eq.${me.uid})&order=created_at.desc&limit=500`)) || [];
   const map = new Map();
   for (const m of rows) {
     const other = m.sender_id === me.uid ? m.recipient_id : m.sender_id;
@@ -67,10 +69,63 @@ export async function fetchThread(other) {
     e.count++; if (r.user_id === me.uid) e.mine = true;
     l.set(r.emoji, e); by.set(r.message_id, l);
   }
-  return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at, replyTo: m.reply_to || null, reactions: by.has(m.id) ? [...by.get(m.id).values()] : [] }));
+  const out = rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body || '', img: m.image_url || null, at: new Date(m.created_at).getTime(), read: !!m.read_at, replyTo: m.reply_to || null, reactions: by.has(m.id) ? [...by.get(m.id).values()] : [], kind: m.media_kind || (m.image_url ? 'image' : null), fileUrl: m.file_url || null, fileName: m.file_name || '', fileSize: m.file_size || 0, postId: m.post_id || null }));
+  const pids = [...new Set(out.filter((m) => m.postId).map((m) => m.postId))];
+  if (pids.length) {
+    const cards = await fetchCards(pids);
+    out.forEach((m) => { if (m.postId) m.card = cards.get(m.postId) || { missing: true }; });
+  }
+  return out;
+}
+
+export async function fetchCards(ids) {
+  const rows = (await rest(`posts?select=id,type,body,media,author_id&id=in.(${ids.join(',')})`).catch(() => [])) || [];
+  const pm = await prof([...new Set(rows.map((r) => r.author_id))]);
+  return new Map(rows.map((r) => {
+    const m0 = Array.isArray(r.media) ? r.media[0] : null;
+    const a = pm.get(r.author_id) || {};
+    return [r.id, { id: r.id, thumb: m0 ? (m0.type === 'video' ? m0.poster : m0.src) || null : null, title: (r.body || '').slice(0, 80), by: a.name || (a.handle ? '@' + a.handle : ''), diary: r.type === 'diary' }];
+  }));
+}
+
+/** Pesan kaya: teks, foto, video (dengan poster), file, atau kartu postingan. id dibuat di perangkat = idempotensi. */
+export async function sendRich(other, { text = '', replyTo = null, postId = null, image = null, video = null, file = null } = {}) {
+  const me = getSession();
+  const id = uuid();
+  const row = { id, sender_id: me.uid, recipient_id: other, body: String(text).slice(0, 2000), reply_to: replyTo, post_id: postId };
+  const local = { id, mine: true, text: row.body, img: null, at: Date.now(), read: false, replyTo, reactions: [], kind: null, postId };
+  if (image) {
+    row.image_url = await uploadFile(image, 'dm.jpg', 'image/jpeg'); row.media_kind = 'image';
+    local.img = row.image_url; local.kind = 'image';
+  } else if (video) {
+    let thumb = null;
+    try { const t = await VideoThumbnails.getThumbnailAsync(video.uri, { time: 0 }); thumb = await uploadFile(t.uri, 'thumb.jpg', 'image/jpeg'); } catch {}
+    const ext = (String(video.mime || 'video/mp4').split('/')[1] || 'mp4').replace(/[^a-z0-9]/gi, '') || 'mp4';
+    row.file_url = await uploadFile(video.uri, 'video.' + ext, video.mime || 'video/mp4');
+    row.image_url = thumb; row.media_kind = 'video'; row.file_size = video.size || null;
+    Object.assign(local, { img: thumb, kind: 'video', fileUrl: row.file_url });
+  } else if (file) {
+    row.file_url = await uploadFile(file.uri, safeName(file.name, 'file'), file.mime || 'application/octet-stream');
+    row.media_kind = 'file'; row.file_name = String(file.name || 'File').slice(0, 200); row.file_size = file.size || null;
+    Object.assign(local, { kind: 'file', fileUrl: row.file_url, fileName: row.file_name, fileSize: row.file_size || 0 });
+  }
+  const payload = JSON.stringify(row);
+  const post = () => rest('messages?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: payload });
+  try { await post(); } catch (e) { await new Promise((r) => setTimeout(r, 800)); await post(); }
+  return local;
+}
+
+export async function searchThread(other, q) {
+  const me = getSession();
+  const s = String(q || '').trim().replace(/[*(),]/g, ' ');
+  if (!s) return [];
+  const f = `and(sender_id.eq.${me.uid},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me.uid})`;
+  const rows = (await rest(`messages?select=id,sender_id,body,created_at&or=(${f})&body=ilike.*${encodeURIComponent(s)}*&order=created_at.desc&limit=50`).catch(() => [])) || [];
+  return rows.map((m) => ({ id: m.id, mine: m.sender_id === me.uid, text: m.body, at: new Date(m.created_at).getTime() }));
 }
 
 export async function sendMessage(other, text, imgUri, storyId, replyTo) {
+  if (!storyId) return sendRich(other, { text, replyTo, image: imgUri || null });
   const me = getSession();
   const id = uuid();
   let img = null;

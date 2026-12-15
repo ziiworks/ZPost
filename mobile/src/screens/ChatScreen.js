@@ -14,11 +14,43 @@ import ChatThemeSheet from '../components/ChatThemeSheet';
 import { WALLPAPERS, onColor, loadChatTheme, saveChatTheme, keepWallpaper, dropWallpaper } from '../chatTheme';
 import * as Clipboard from 'expo-clipboard';
 import MessageMenu from '../components/MessageMenu';
+import MediaViewer from '../components/MediaViewer';
+import * as DocumentPicker from 'expo-document-picker';
+import { Linking } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { fetchPresence, presenceLabel } from '../presence';
 import { medium } from '../haptics';
-import { setReaction, fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
+import { sendRich, searchThread, setReaction, fetchThread, sendMessage, markRead, deleteMessage, hideMessage, relations, blockUser, unblockUser, muteUser, unmuteUser, reportUser } from '../dm';
 
 const hhmm = (t) => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
+
+const MAX_VIDEO = 50 * 1024 * 1024;
+const MAX_FILE = 25 * 1024 * 1024;
+const fmtSize = (n) => (!n ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
+function SwipeReply({ children, onReply, color }) {
+  const x = useSharedValue(0);
+  const pan = Gesture.Pan()
+    .activeOffsetX([-14, 14])
+    .failOffsetY([-12, 12])
+    .onUpdate((e) => { x.set(Math.max(-72, Math.min(0, e.translationX))); })
+    .onEnd(() => {
+      if (x.get() < -52) scheduleOnRN(onReply);
+      x.set(withTiming(0, { duration: 180 }));
+    });
+  const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const ic = useAnimatedStyle(() => ({ opacity: Math.min(1, -x.get() / 52), transform: [{ scale: 0.6 + Math.min(1, -x.get() / 52) * 0.4 }] }));
+  return (
+    <View>
+      <Animated.View style={[{ position: 'absolute', right: 18, top: 0, bottom: 0, justifyContent: 'center' }, ic]} pointerEvents="none">
+        <Ionicons name="arrow-undo" size={20} color={color} />
+      </Animated.View>
+      <GestureDetector gesture={pan}><Animated.View style={st}>{children}</Animated.View></GestureDetector>
+    </View>
+  );
+}
 
 export default function ChatScreen({ route, navigation }) {
   const { uid, name, avatar, handle } = route.params;
@@ -37,6 +69,49 @@ export default function ChatScreen({ route, navigation }) {
   useEffect(() => { relations().then((r) => { setBlocked(r.blocked.has(uid)); setMuted(r.muted.has(uid)); }).catch(() => {}); }, [uid]);
 
   const [menuItem, setMenuItem] = useState(null);
+  const [viewer, setViewer] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [sq, setSq] = useState('');
+  const [sres, setSres] = useState([]);
+  useEffect(() => {
+    if (!searching || !sq.trim()) { setSres([]); return undefined; }
+    const id = setTimeout(() => searchThread(uid, sq).then(setSres), 300);
+    return () => clearTimeout(id);
+  }, [sq, searching, uid]);
+  const openMedia = (m) => {
+    const all = [...msgs].reverse().filter((x) => x.kind === 'image' || x.kind === 'video').map((x) => (x.kind === 'video' ? { type: 'video', uri: x.fileUrl, id: x.id } : { type: 'image', uri: x.img, id: x.id }));
+    const i = Math.max(0, all.findIndex((x) => x.id === m.id));
+    setViewer({ items: all, index: i });
+  };
+  const sendFile = async () => {
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+      if (r.canceled) return;
+      const a = r.assets[0];
+      if (a.size && a.size > MAX_FILE) return dlg.alert('File too large', 'Files can be up to 25 MB.');
+      setBusy(true);
+      const m = await sendRich(uid, { replyTo: replyTo && replyTo.id, file: { uri: a.uri, name: a.name, size: a.size, mime: a.mimeType } });
+      setReplyTo(null); setMsgs((cur) => [m, ...cur.filter((x) => x.id !== m.id)]);
+    } catch (e) { dlg.alert('Could not send file', String(e.message || e)); } finally { setBusy(false); }
+  };
+  const sendVideoOrPhoto = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.8 });
+      if (r.canceled) return;
+      const a = r.assets[0];
+      setBusy(true);
+      let m;
+      if (a.type === 'video') {
+        if (a.fileSize && a.fileSize > MAX_VIDEO) { setBusy(false); return dlg.alert('Video too large', 'Videos can be up to 50 MB.'); }
+        m = await sendRich(uid, { replyTo: replyTo && replyTo.id, video: { uri: a.uri, mime: a.mimeType, size: a.fileSize } });
+      } else m = await sendRich(uid, { replyTo: replyTo && replyTo.id, image: a.uri });
+      setReplyTo(null); setMsgs((cur) => [m, ...cur.filter((x) => x.id !== m.id)]);
+    } catch (e) { dlg.alert('Could not send', String(e.message || e)); } finally { setBusy(false); }
+  };
+  const plus = () => dlg.actions({ title: 'Send', items: [
+    { label: 'Photo or video', onPress: sendVideoOrPhoto },
+    { label: 'File (up to 25 MB)', onPress: sendFile },
+  ] });
   const [replyTo, setReplyTo] = useState(null);
   const [seen, setSeen] = useState(null);
   useEffect(() => {
@@ -71,6 +146,7 @@ export default function ChatScreen({ route, navigation }) {
   const metaFg = hasWall ? (wallDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)') : t.text3;
 
   const menu = () => dlg.actions({ title: name, items: [
+    { label: 'Search in chat', onPress: () => { setSq(''); setSearching(true); } },
     { label: muted ? 'Unmute' : 'Mute', onPress: async () => { try { muted ? await unmuteUser(uid) : await muteUser(uid); setMuted(!muted); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } },
     { label: blocked ? 'Unblock' : 'Block', danger: !blocked, onPress: () => dlg.confirm({ title: blocked ? 'Unblock ' + name + '?' : 'Block ' + name + '?', message: blocked ? 'They can message you again.' : 'They will not be able to message you.', confirmText: blocked ? 'Unblock' : 'Block', danger: !blocked, onConfirm: async () => { try { blocked ? await unblockUser(uid) : await blockUser(uid); setBlocked(!blocked); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } }) },
     { label: 'Report', danger: true, onPress: () => dlg.actions({ title: 'Report ' + name, items: ['Spam', 'Harassment', 'Inappropriate content', 'Other'].map((r) => ({ label: r, onPress: async () => { try { await reportUser(uid, r); dlg.alert('Thanks', 'Your report was sent.'); } catch (e) { dlg.alert('Failed', String(e.message || e)); } } })) }) },
@@ -135,7 +211,7 @@ export default function ChatScreen({ route, navigation }) {
   const hideMe = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await hideMessage(m.id); } catch { pull(); } };
   const delAll = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await deleteMessage(m.id); } catch { pull(); } };
   const react = async (m, emoji) => { try { await setReaction(m.id, emoji); } catch (e) { dlg.alert('Could not react', String(e.message || e)); } pull(); };
-  const quoteOf = (m) => (m ? (m.text ? m.text : m.img ? '📷 Photo' : '') : 'Original message');
+  const quoteOf = (m) => (m ? (m.text ? m.text : m.postId ? '🖼 Shared post' : m.kind === 'video' ? '🎬 Video' : m.kind === 'file' ? '📎 ' + (m.fileName || 'File') : m.img ? '📷 Photo' : '') : 'Original message');
 
   const renderItem = ({ item, index }) => {
     const mine = item.mine;
@@ -144,6 +220,7 @@ export default function ChatScreen({ route, navigation }) {
     const q = item.replyTo ? msgs.find((x) => x.id === item.replyTo) : null;
     return (
       <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
+        <SwipeReply onReply={() => setReplyTo(item)} color={hasWall ? theirFg : t.sub}>
         <Pressable onLongPress={() => onLong(item)} delayLongPress={260} style={{ maxWidth: '80%', alignItems: mine ? 'flex-end' : 'flex-start' }}>
           {item.replyTo ? (
             <View style={[styles.quote, { backgroundColor: theirBg, borderLeftColor: mineBg }]}>
@@ -151,13 +228,46 @@ export default function ChatScreen({ route, navigation }) {
               <Text style={{ color: theirFg, opacity: 0.8, fontSize: 13 }} numberOfLines={1}>{quoteOf(q)}</Text>
             </View>
           ) : null}
-          {item.img ? <Image source={{ uri: item.img }} style={styles.photo} contentFit="cover" /> : null}
+          {item.kind === 'image' || (!item.kind && item.img) ? (
+            <Pressable onPress={() => openMedia({ ...item, kind: 'image' })} onLongPress={() => onLong(item)} delayLongPress={260}>
+              <Image source={{ uri: item.img }} style={styles.photo} contentFit="cover" />
+            </Pressable>
+          ) : null}
+          {item.kind === 'video' ? (
+            <Pressable onPress={() => openMedia(item)} onLongPress={() => onLong(item)} delayLongPress={260} style={styles.photo}>
+              {item.img ? <Image source={{ uri: item.img }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: t.chip }]} />}
+              <View style={styles.play}><Ionicons name="play" size={26} color="#fff" /></View>
+            </Pressable>
+          ) : null}
+          {item.kind === 'file' ? (
+            <Pressable onPress={() => item.fileUrl && Linking.openURL(item.fileUrl).catch(() => {})} onLongPress={() => onLong(item)} delayLongPress={260} style={[styles.file, { backgroundColor: mine ? mineBg : theirBg }]}>
+              <Ionicons name="document-text-outline" size={26} color={mine ? mineFg : theirFg} />
+              <View style={{ marginLeft: 10, flexShrink: 1 }}>
+                <Text style={{ color: mine ? mineFg : theirFg, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>{item.fileName || 'File'}</Text>
+                <Text style={{ color: mine ? mineFg : theirFg, opacity: 0.7, fontSize: 12 }}>{fmtSize(item.fileSize)}{item.fileSize ? ' · ' : ''}Tap to open</Text>
+              </View>
+            </Pressable>
+          ) : null}
+          {item.postId ? (
+            item.card && !item.card.missing ? (
+              <Pressable onPress={() => navigation.navigate('PostView', { id: item.postId })} onLongPress={() => onLong(item)} delayLongPress={260} style={[styles.postCard, { backgroundColor: theirBg }]}>
+                {item.card.thumb ? <Image source={{ uri: item.card.thumb }} style={{ width: 230, height: 230 }} contentFit="cover" /> : <View style={{ width: 230, height: 120, backgroundColor: t.s3, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="book-outline" size={30} color={t.sub} /></View>}
+                <View style={{ padding: 10 }}>
+                  <Text style={{ color: theirFg, fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>{item.card.by}</Text>
+                  {item.card.title ? <Text style={{ color: theirFg, opacity: 0.8, fontSize: 13, marginTop: 2 }} numberOfLines={2}>{item.card.title}</Text> : null}
+                </View>
+              </Pressable>
+            ) : (
+              <View style={[styles.bubble, { backgroundColor: theirBg }]}><Text style={{ color: theirFg, fontStyle: 'italic' }}>Post unavailable</Text></View>
+            )
+          ) : null}
           {item.text ? (
             <View style={[styles.bubble, { backgroundColor: mine ? mineBg : theirBg, marginTop: item.img ? 4 : 0 }]}>
               <Text style={{ color: mine ? mineFg : theirFg, fontSize: 15.5, lineHeight: 21 }}>{item.text}</Text>
             </View>
           ) : null}
         </Pressable>
+        </SwipeReply>
         {item.reactions && item.reactions.length ? (
           <View style={{ flexDirection: 'row', marginTop: 3, gap: 4 }}>
             {item.reactions.map((r) => (
@@ -176,6 +286,12 @@ export default function ChatScreen({ route, navigation }) {
     <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
       {wp && wp.colors ? <LinearGradient colors={wp.colors} style={StyleSheet.absoluteFill} /> : null}
       {cth.wall === 'photo' && cth.photo ? (<><Image source={{ uri: cth.photo }} style={StyleSheet.absoluteFill} contentFit="cover" /><View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} /></>) : null}
+      {searching ? (
+        <View style={styles.bar}>
+          <Pressable onPress={() => { setSearching(false); setSq(''); }} hitSlop={8} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>
+          <TextInput autoFocus value={sq} onChangeText={setSq} placeholder="Search messages" placeholderTextColor={t.sub} style={[styles.pill, { backgroundColor: t.chip, color: t.text, paddingHorizontal: 16 }]} />
+        </View>
+      ) : (
       <View style={styles.bar}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>
         <Pressable onPress={() => navigation.navigate('UserProfile', { uid })} style={[styles.pill, { backgroundColor: t.chip }]}>
@@ -189,6 +305,22 @@ export default function ChatScreen({ route, navigation }) {
         <Pressable onPress={() => setThemeOpen(true)} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="color-palette-outline" size={21} color={t.text} /></Pressable>
         <Pressable onPress={menu} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="menu" size={24} color={t.text} /></Pressable>
       </View>
+      )}
+      {searching ? (
+        <FlatList
+          data={sres}
+          keyExtractor={(m) => m.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 14 }}
+          ListEmptyComponent={<Text style={{ color: hasWall ? theirFg : t.sub, textAlign: 'center', marginTop: 40 }}>{sq.trim() ? 'No messages found' : 'Type to search this chat'}</Text>}
+          renderItem={({ item }) => (
+            <View style={[styles.hit, { backgroundColor: theirBg }]}>
+              <Text style={{ color: theirFg, fontWeight: '700', fontSize: 12.5 }}>{item.mine ? 'You' : name} · {new Date(item.at).toLocaleDateString()} {hhmm(item.at)}</Text>
+              <Text style={{ color: theirFg, fontSize: 15, marginTop: 3 }}>{item.text}</Text>
+            </View>
+          )}
+        />
+      ) : (
       <FlatList
         inverted
         data={msgs}
@@ -198,6 +330,8 @@ export default function ChatScreen({ route, navigation }) {
         contentContainerStyle={{ paddingVertical: 10 }}
         ListEmptyComponent={<Text style={{ color: t.sub, textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] }}>Say hi 👋</Text>}
       />
+      )}
+      {searching ? null : null}
       {blocked ? (
         <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12 }}>
           <Text style={{ color: hasWall ? theirFg : t.sub }}>You blocked this account. Use the menu to unblock.</Text>
@@ -215,6 +349,7 @@ export default function ChatScreen({ route, navigation }) {
           ) : null}
           <View style={[styles.composer, { backgroundColor: t.chip }]}>
             <Pressable onPress={takePhoto} hitSlop={6} style={[styles.cam, { backgroundColor: t.accent }]}><Ionicons name="camera" size={19} color={t.onAccent} /></Pressable>
+            <Pressable onPress={plus} hitSlop={6} style={styles.iconBtn}><Ionicons name="add" size={26} color={t.text} /></Pressable>
             <TextInput
               value={text}
               onChangeText={setText}
@@ -227,7 +362,7 @@ export default function ChatScreen({ route, navigation }) {
             {text.trim() ? (
               <Pressable onPress={() => send()} disabled={busy} hitSlop={6} style={[styles.cam, { backgroundColor: mineBg }]}><Icon name="share" size={18} color={mineFg} /></Pressable>
             ) : (
-              <Pressable onPress={pickImage} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
+              <Pressable onPress={sendVideoOrPhoto} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
             )}
           </View>
         </View>
@@ -241,6 +376,7 @@ export default function ChatScreen({ route, navigation }) {
         onDeleteMe={() => hideMe(menuItem)}
         onDeleteAll={() => delAll(menuItem)}
       />
+      {viewer ? <MediaViewer items={viewer.items} index={viewer.index} onClose={() => setViewer(null)} /> : null}
       <ChatThemeSheet visible={themeOpen} onClose={() => setThemeOpen(false)} value={cth} onChange={applyTheme} onPickPhoto={pickWallPhoto} onReset={resetTheme} />
     </Animated.View>
   );
@@ -254,6 +390,10 @@ const styles = StyleSheet.create({
   composer: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, paddingHorizontal: 6, paddingVertical: 6 },
   cam: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  play: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
+  file: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, maxWidth: 260 },
+  postCard: { width: 230, borderRadius: 16, overflow: 'hidden' },
+  hit: { borderRadius: 14, padding: 12, marginBottom: 8 },
   photo: { width: 230, height: 230, borderRadius: 16 },
   quote: { borderLeftWidth: 3, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 3, maxWidth: 240 },
   chipRx: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },

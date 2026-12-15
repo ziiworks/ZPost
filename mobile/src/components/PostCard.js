@@ -10,6 +10,7 @@ import DeckMedia from './DeckMedia';
 import LikeButton from './LikeButton';
 import Icon from './Icon';
 import DetailSheet, { artSub } from './DetailSheet';
+import SendToSheet from './SendToSheet';
 import { stripHtml, timeAgo } from '../util';
 import { postUrl } from '../api';
 import * as Clipboard from 'expo-clipboard';
@@ -53,6 +54,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
     setSave(post.id, n).catch(() => setSaved(!n));
   };
   const [palOpen, setPalOpen] = useState(false);
+  const [sendTo, setSendTo] = useState(false);
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
   const d = post.detail || {};
@@ -123,6 +125,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         {post.privacy !== 'private' ? (
           <Pressable hitSlop={8} style={styles.act} onPress={() => dlg.actions({ title: 'Share', items: [
               ...(isArt && post.media.some((m) => m.type === 'image') ? [{ label: 'Add to your story', onPress: () => nav.navigate('StoryCompose', { post }) }] : []),
+              { label: 'Send in chat', onPress: () => setSendTo(true) },
               { label: 'Share as image', onPress: () => nav.navigate('ShareCard', { kind: 'post', post }) },
               { label: 'Share link', onPress: () => Share.share({ message: `${post.name} on ZPost\n${postUrl(post.id)}` }).catch(() => {}) },
               { label: 'Copy link', onPress: () => Clipboard.setStringAsync(postUrl(post.id)).catch(() => {}) },
@@ -144,6 +147,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         ) : null}
       </View>
       <DetailSheet post={post} visible={detail} onClose={() => setDetail(false)} />
+      <SendToSheet post={post} visible={sendTo} onClose={() => setSendTo(false)} />
     </Animated.View>
   );
 }
