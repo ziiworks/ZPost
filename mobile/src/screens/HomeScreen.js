@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import {View, Text, TextInput, FlatList, RefreshControl, ActivityIndicator, StyleSheet} from 'react-native';
+import {View, Text, TextInput, FlatList, ActivityIndicator, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import PostCard from '../components/PostCard';
-import RefreshLogo from '../components/RefreshLogo';
+import PullList from '../components/PullList';
 import { SkeletonFeed } from '../components/Skeleton';
 import Segmented from '../components/Segmented';
 import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
@@ -127,7 +127,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList
+      <PullList refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }}
         data={loading ? [] : data}
         extraData={activeId + String(focused)}
         viewabilityConfig={viewCfg}
@@ -143,7 +143,6 @@ export default function HomeScreen() {
         windowSize={5}
         onEndReachedThreshold={0.8}
         onEndReached={() => { if (!end && !busy.current && !q) load(false); }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} colors={['transparent']} tintColor="transparent" progressBackgroundColor="transparent" progressViewOffset={insets.top} />}
         ListEmptyComponent={
           loading ? (
             <SkeletonFeed />
@@ -158,7 +157,6 @@ export default function HomeScreen() {
         }
         ListFooterComponent={!end && data.length && !q ? <ActivityIndicator style={{ marginVertical: 18 }} color={t.sub} /> : null}
       />
-      <RefreshLogo refreshing={refreshing} top={insets.top} />
     </View>
   );
 }

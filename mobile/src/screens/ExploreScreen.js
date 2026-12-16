@@ -1,6 +1,6 @@
 import Thumb from '../components/Thumb';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {View, Text, TextInput, FlatList, ActivityIndicator, RefreshControl, useWindowDimensions, StyleSheet} from 'react-native';
+import {View, Text, TextInput, FlatList, ActivityIndicator, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,7 +10,7 @@ import { useTheme } from '../theme';
 import Avatar from '../components/Avatar';
 import { fetchExplore } from '../posts';
 import { searchProfiles } from '../dm';
-import RefreshLogo from '../components/RefreshLogo';
+import PullList from '../components/PullList';
 import { SkeletonGrid } from '../components/Skeleton';
 
 export default function ExploreScreen() {
@@ -75,8 +75,8 @@ export default function ExploreScreen() {
   );
 
   return (
-    <View style={{ flex: 1 }}>
-    <FlatList
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <PullList refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }}
       style={{ flex: 1, backgroundColor: t.bg }}
       data={loading ? [] : shown}
       keyExtractor={(p) => p.id}
@@ -87,7 +87,6 @@ export default function ExploreScreen() {
       contentContainerStyle={{ paddingBottom: 130 }}
       onEndReachedThreshold={0.8}
       onEndReached={() => { if (!end && !text) load(false); }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} colors={['transparent']} tintColor="transparent" progressBackgroundColor="transparent" progressViewOffset={insets.top} />}
       renderItem={({ item, index }) => {
         const m = item.media.find((x) => x.type === 'image');
         return (
@@ -99,7 +98,6 @@ export default function ExploreScreen() {
       }}
       ListEmptyComponent={loading ? <SkeletonGrid /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 50 }}>Nothing to show</Text>}
     />
-    <RefreshLogo refreshing={refreshing} top={insets.top} />
     </View>
   );
 }
