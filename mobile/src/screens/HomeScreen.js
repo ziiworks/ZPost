@@ -15,8 +15,6 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import StoriesRow from '../components/StoriesRow';
 import { fetchStoryGroups } from '../stories';
 import { useActivityDot } from '../unread';
-import RefreshLogo from '../components/RefreshLogo';
-import { SkeletonFeed } from '../components/Skeleton';
 
 export default function HomeScreen() {
   const t = useTheme();
