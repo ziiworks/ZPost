@@ -10,6 +10,8 @@ import { useTheme } from '../theme';
 import Avatar from '../components/Avatar';
 import { fetchExplore } from '../posts';
 import { searchProfiles } from '../dm';
+import RefreshLogo from '../components/RefreshLogo';
+import { SkeletonGrid } from '../components/Skeleton';
 
 export default function ExploreScreen() {
   const t = useTheme();
@@ -73,6 +75,7 @@ export default function ExploreScreen() {
   );
 
   return (
+    <View style={{ flex: 1 }}>
     <FlatList
       style={{ flex: 1, backgroundColor: t.bg }}
       data={loading ? [] : shown}
@@ -84,7 +87,7 @@ export default function ExploreScreen() {
       contentContainerStyle={{ paddingBottom: 130 }}
       onEndReachedThreshold={0.8}
       onEndReached={() => { if (!end && !text) load(false); }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={t.sub} progressViewOffset={insets.top} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} colors={['transparent']} tintColor="transparent" progressBackgroundColor="transparent" progressViewOffset={insets.top} />}
       renderItem={({ item, index }) => {
         const m = item.media.find((x) => x.type === 'image');
         return (
@@ -94,8 +97,10 @@ export default function ExploreScreen() {
           </Thumb>
         );
       }}
-      ListEmptyComponent={loading ? <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 50 }}>Nothing to show</Text>}
+      ListEmptyComponent={loading ? <SkeletonGrid /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 50 }}>Nothing to show</Text>}
     />
+    <RefreshLogo refreshing={refreshing} top={insets.top} />
+    </View>
   );
 }
 

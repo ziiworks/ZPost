@@ -9,6 +9,7 @@ import Avatar from '../components/Avatar';
 import { fetchConversations, searchProfiles, searchAll, setChatPref } from '../dm';
 import { useDialog } from '../components/Dialog';
 import { timeAgo } from '../util';
+import { SkeletonList } from '../components/Skeleton';
 
 const LABELS = { inquiry: 'Inquiry', collab: 'Collab', client: 'Client', spam: 'Spam' };
 
@@ -114,7 +115,7 @@ export default function MessagesScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 130 }}
         ListEmptyComponent={
-          list === null && !q ? <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} /> : (
+          list === null && !q ? <SkeletonList /> : (
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 30 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{q ? 'No results' : tab === 'requests' ? 'No requests' : tab === 'archived' ? 'No archived chats' : flt !== 'all' ? 'Nothing here' : 'No chats yet'}</Text>
               <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>{q ? 'Try another name or word.' : tab === 'requests' ? 'Messages from people you do not follow show up here.' : tab === 'archived' ? 'Hold a chat and choose Archive to tuck it away.' : 'Search an account above to start a chat.'}</Text>

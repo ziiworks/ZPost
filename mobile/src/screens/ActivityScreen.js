@@ -9,6 +9,7 @@ import { useTheme } from '../theme';
 import Avatar from '../components/Avatar';
 import { fetchActivity, answerRequest, setSeen } from '../activity';
 import { timeAgo } from '../util';
+import { SkeletonList } from '../components/Skeleton';
 
 const TEXT = { like: 'liked your post', repost: 'reposted your post', follow: 'started following you', request: 'requested to follow you' };
 
@@ -51,7 +52,7 @@ export default function ActivityScreen({ navigation }) {
         keyExtractor={(i) => i.key}
         renderItem={render}
         contentContainerStyle={{ paddingBottom: 60 }}
-        ListEmptyComponent={items === null ? <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 60 }}>No activity yet</Text>}
+        ListEmptyComponent={items === null ? <SkeletonList /> : <Text style={{ color: t.sub, textAlign: 'center', marginTop: 60 }}>No activity yet</Text>}
       />
     </View>
   );

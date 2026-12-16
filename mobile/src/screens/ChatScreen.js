@@ -19,7 +19,7 @@ import { getQuick, saveQuick } from '../quick';
 import * as DocumentPicker from 'expo-document-picker';
 import { Linking } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue, withTiming, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { fetchPresence, presenceLabel } from '../presence';
 import { medium } from '../haptics';
@@ -31,6 +31,13 @@ const MAX_VIDEO = 50 * 1024 * 1024;
 const MAX_FILE = 25 * 1024 * 1024;
 const fmtSize = (n) => (!n ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 
+/** Pesan yang baru dikirim muncul dengan sedikit membal (hanya saat baru dibuat, tidak saat digulir). */
+function Pop({ on, mine, style, children }) {
+  const k = useSharedValue(on ? 0 : 1);
+  useEffect(() => { if (on) k.set(withSpring(1, { duration: 420, dampingRatio: 0.6 })); }, []); // eslint-disable-line
+  const st = useAnimatedStyle(() => ({ opacity: Math.min(1, k.get() * 3), transform: [{ translateY: (1 - k.get()) * 16 }, { scale: 0.85 + 0.15 * k.get() }] }));
+  return <Animated.View style={[style, st, { transformOrigin: mine ? '100% 100%' : '0% 100%' }]}>{children}</Animated.View>;
+}
 const BUBBLE_MAX = Math.round(Dimensions.get('window').width * 0.8);
 function SwipeReply({ children, onReply, color }) {
   const x = useSharedValue(0);
@@ -213,12 +220,20 @@ export default function ChatScreen({ route, navigation }) {
       return;
     }
     setText('');
+    // pesan teks langsung muncul (optimistis), lalu diganti hasil server
+    const tmpId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const rid = replyTo && replyTo.id;
+    if (!imgUri) {
+      setReplyTo(null);
+      setMsgs((cur) => [{ id: tmpId, mine: true, text: body, img: null, at: Date.now(), read: false, replyTo: rid || null, reactions: [], pending: true }, ...cur]);
+    }
     setBusy(true);
     try {
-      const m = await sendMessage(uid, body, imgUri, null, replyTo && replyTo.id);
-      setReplyTo(null);
-      setMsgs((cur) => [m, ...cur]);
+      const m = await sendMessage(uid, body, imgUri, null, rid);
+      if (imgUri) { setReplyTo(null); setMsgs((cur) => [m, ...cur]); }
+      else setMsgs((cur) => cur.map((x) => (x.id === tmpId ? { ...m, key: tmpId } : x)));
     } catch (e) {
+      if (!imgUri) setMsgs((cur) => cur.filter((x) => x.id !== tmpId));
       if (body) setText(body);
       dlg.alert('Could not send', String(e.message || e));
     }
@@ -241,7 +256,7 @@ export default function ChatScreen({ route, navigation }) {
     } catch (e) { dlg.alert('Could not open camera', String(e.message || e)); }
   };
 
-  const onLong = (m) => { medium(); setMenuItem(m); };
+  const onLong = (m) => { if (m.pending) return; medium(); setMenuItem(m); };
   const hideMe = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await hideMessage(m.id); } catch { pull(); } };
   const delAll = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await deleteMessage(m.id); } catch { pull(); } };
   const react = async (m, emoji) => { try { await setReaction(m.id, emoji); } catch (e) { dlg.alert('Could not react', String(e.message || e)); } pull(); };
@@ -253,7 +268,7 @@ export default function ChatScreen({ route, navigation }) {
     const gap = !older || older.mine !== mine ? 10 : 3;
     const q = item.replyTo ? msgs.find((x) => x.id === item.replyTo) : null;
     return (
-      <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
+      <Pop on={mine && Date.now() - item.at < 2000} mine={mine} style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: gap, paddingHorizontal: 14 }}>
         <SwipeReply onReply={() => setReplyTo(item)} color={hasWall ? theirFg : t.sub}>
         <Pressable onLongPress={() => onLong(item)} delayLongPress={260} style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
           {item.replyTo ? (
@@ -312,7 +327,7 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         ) : null}
         <Text style={{ color: metaFg, fontSize: 10.5, marginTop: 2, marginHorizontal: 4 }}>{item.edited ? 'edited · ' : ''}{hhmm(item.at)}{mine && rcpt && item.read ? ' · Seen' : ''}</Text>
-      </View>
+      </Pop>
     );
   };
 
@@ -358,7 +373,7 @@ export default function ChatScreen({ route, navigation }) {
       <FlatList
         inverted
         data={msgs}
-        keyExtractor={(m) => m.id}
+        keyExtractor={(m) => m.key || m.id}
         renderItem={renderItem}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingVertical: 10 }}

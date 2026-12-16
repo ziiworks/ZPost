@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import PostCard from '../components/PostCard';
+import RefreshLogo from '../components/RefreshLogo';
+import { SkeletonFeed } from '../components/Skeleton';
 import Segmented from '../components/Segmented';
 import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
 import { onFeedChanged } from '../events';
@@ -13,6 +15,8 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import StoriesRow from '../components/StoriesRow';
 import { fetchStoryGroups } from '../stories';
 import { useActivityDot } from '../unread';
+import RefreshLogo from '../components/RefreshLogo';
+import { SkeletonFeed } from '../components/Skeleton';
 
 export default function HomeScreen() {
   const t = useTheme();
@@ -141,10 +145,10 @@ export default function HomeScreen() {
         windowSize={5}
         onEndReachedThreshold={0.8}
         onEndReached={() => { if (!end && !busy.current && !q) load(false); }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={t.sub} progressViewOffset={insets.top} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} colors={['transparent']} tintColor="transparent" progressBackgroundColor="transparent" progressViewOffset={insets.top} />}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator style={{ marginTop: 40 }} color={t.sub} />
+            <SkeletonFeed />
           ) : (
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 30 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{error ? 'Could not load' : 'Nothing here yet'}</Text>
@@ -156,6 +160,7 @@ export default function HomeScreen() {
         }
         ListFooterComponent={!end && data.length && !q ? <ActivityIndicator style={{ marginVertical: 18 }} color={t.sub} /> : null}
       />
+      <RefreshLogo refreshing={refreshing} top={insets.top} />
     </View>
   );
 }
