@@ -1,4 +1,5 @@
 import { rest, sb, getSession, uploadFile } from './api';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { uuid, escapeHtml, isUuid } from './util';
 import { markupToHtml } from './components/RichText';
 import { scheduleReminders } from './push';
@@ -22,8 +23,8 @@ async function decorate(rows) {
     rest(`post_collabs?select=post_id,user_id&status=eq.accepted&post_id=in.(${pids})`).catch(() => []),
   ]);
   const extraIds = [...new Set([...(tagRows || []), ...(collabRows || [])].map((x) => x.user_id))];
-  const extra = extraIds.length ? (await rest(`profiles?select=id,handle,name&id=in.(${extraIds.join(',')})`).catch(() => [])) || [] : [];
-  const em = new Map(extra.map((x) => [x.id, { id: x.id, handle: x.handle, name: x.name }]));
+  const extra = extraIds.length ? (await rest(`profiles?select=id,handle,name,avatar_url&id=in.(${extraIds.join(',')})`).catch(() => [])) || [] : [];
+  const em = new Map(extra.map((x) => [x.id, { id: x.id, handle: x.handle, name: x.name, avatar: x.avatar_url }]));
   const group = (rows) => { const g = {}; (rows || []).forEach((x) => { if (em.get(x.user_id)) (g[x.post_id] = g[x.post_id] || []).push(em.get(x.user_id)); }); return g; };
   const tagsBy = group(tagRows), collabsBy = group(collabRows);
   const saveSet = new Set((mySaves || []).map((x) => x.post_id));
@@ -111,11 +112,34 @@ export async function setLike(postId, liked) {
 }
 
 /** assets: [{uri, mimeType, fileName}] dari image picker */
-export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, privacy = 'public', hideCounts = false, tags = [], collabs = [], buy = null, ephemeral = false }) {
+/** Palet warna tiap foto: gambar kecil dikirim ke fungsi server yang menghitung warna dominan. Gagal = tanpa palet. */
+async function paletteFor(assets) {
+  try {
+    const idx = [], b64 = [];
+    for (let i = 0; i < assets.length; i++) {
+      if (assets[i].type === 'video') continue;
+      const r = await ImageManipulator.manipulateAsync(assets[i].uri, [{ resize: { width: 56 } }], { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      if (r.base64) { idx.push(i); b64.push(r.base64); }
+    }
+    if (!b64.length) return {};
+    const res = await Promise.race([
+      sb('/functions/v1/palette', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ images: b64 }) }).then((r) => r.json()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000)),
+    ]);
+    const out = {};
+    (res.palettes || []).forEach((p, k) => { if (Array.isArray(p) && p.length) out[idx[k]] = p.filter((h) => /^#[0-9a-f]{6}$/i.test(h)); });
+    return out;
+  } catch { return {}; }
+}
+
+export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, privacy = 'public', hideCounts = false, tags = [], collabs = [], buy = null, ephemeral = false, detail = null }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
+  const pals = await paletteFor(assets);
+  let ai = -1;
   for (const a of assets) {
+    ai++;
     const video = a.type === 'video';
     const mime = a.mimeType || (video ? 'video/mp4' : 'image/jpeg');
     const ext = (mime.split('/')[1] || (video ? 'mp4' : 'jpg')).replace(/[^a-z0-9]/gi, '') || 'jpg';
@@ -124,7 +148,7 @@ export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, p
       let poster = null;
       if (a.poster) { try { poster = await uploadFile(a.poster, 'poster.jpg', 'image/jpeg'); } catch {} }
       media.push({ src, type: 'video', poster, w: a.width, h: a.height, duration: a.duration || null });
-    } else media.push({ src, type: 'image', w: a.width, h: a.height });
+    } else media.push({ src, type: 'image', w: a.width, h: a.height, ...(pals[ai] && pals[ai].length ? { palette: pals[ai] } : {}) });
   }
   const row = {
     id: uuid(),
@@ -140,6 +164,7 @@ export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, p
     buy_link: buy && buy.url ? buy.url.trim() : null,
     buy_label: buy && buy.url && buy.label ? buy.label.trim().slice(0, 24) : null,
     price: buy && buy.url && buy.price ? buy.price.trim().slice(0, 30) : null,
+    detail: detail || null,
     expires_at: ephemeral ? new Date(Date.now() + 86400000).toISOString() : null,
     critique_on: true,
     created_at: new Date().toISOString(),

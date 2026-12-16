@@ -1,6 +1,8 @@
 import React, { memo, useMemo } from 'react';
-import { View, StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, Easing } from 'react-native-reanimated';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { useAnimatedReaction, FadeIn, FadeOut, useSharedValue, useAnimatedStyle, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,7 +56,30 @@ function Dot({ i, pos, color }) {
   return <Animated.View style={[styles.dot, { backgroundColor: color }, s]} />;
 }
 
-function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = false }) {
+/** Lencana tag ala Instagram: ikon kecil di kiri bawah foto; ditekan menampilkan nama yang ditandai. */
+function TagBadge({ tags, left, bottom }) {
+  const [open, setOpen] = React.useState(false);
+  const nav = useNavigation();
+  if (!tags || !tags.length) return null;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left, bottom, alignItems: 'flex-start' }}>
+      {open ? (
+        <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8, maxWidth: 260 }}>
+          {tags.map((u) => (
+            <Pressable key={u.id} onPress={() => nav.navigate('UserProfile', { uid: u.id })} style={styles.tagChip}>
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{u.handle}</Text>
+            </Pressable>
+          ))}
+        </Animated.View>
+      ) : null}
+      <Pressable onPress={() => setOpen((v) => !v)} hitSlop={8} style={styles.tagBtn}>
+        <Ionicons name="person" size={13} color="#fff" />
+      </Pressable>
+    </View>
+  );
+}
+
+function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = false, onIndex }) {
   const media = post.media;
   const n = media.length;
   const first = media[0] || {};
@@ -69,6 +94,7 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
   const pos = useSharedValue(0);
   const start = useSharedValue(0);
   const solo = n === 1 && first.type === 'video';
+  useAnimatedReaction(() => Math.round(pos.get()), (c, p) => { if (onIndex && c !== p) scheduleOnRN(onIndex, c); });
 
   const gesture = useMemo(() => {
     const W = width * 0.75;
@@ -113,6 +139,7 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
         <View style={{ borderRadius: radius, overflow: 'hidden' }}>
           <FeedVideo uri={first.src} poster={first.poster} width={radius ? width - 28 : width} height={Math.round((radius ? width - 28 : width) / ratio)} active={active} />
         </View>
+        <TagBadge tags={post.tags} left={(radius ? 14 : 0) + 10} bottom={16} />
       </View>
     );
   }
@@ -128,6 +155,7 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
           </View>
         </View>
       </GestureDetector>
+      <TagBadge tags={post.tags} left={gutter + 10} bottom={n > 1 ? 30 : 16} />
       {n > 1 ? (
         <View style={styles.dots}>
           {media.map((_, i) => (
@@ -144,6 +172,8 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
 const styles = StyleSheet.create({
   dots: { flexDirection: 'row', marginTop: 8, height: 6, alignItems: 'center' },
   dot: { height: 6, borderRadius: 3 },
+  tagBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  tagChip: { paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
 });
 
 export default memo(DeckMedia);

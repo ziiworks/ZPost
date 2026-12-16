@@ -1,6 +1,6 @@
 import Thumb from '../components/Thumb';
 import IconTabs from '../components/IconTabs';
-import ProfileTile, { ratioOf } from '../components/ProfileTile';
+import ProfileTile from '../components/ProfileTile';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {View, Text, FlatList, Share, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
@@ -209,27 +209,12 @@ export default function ProfileScreen() {
     </View>
   );
 
-  const colW = Math.floor((width - 32 - 8) / 2);
-  const cols = useMemo(() => {
-    const c = [[], []], h = [0, 0];
-    data.forEach((item, index) => {
-      const ar = ratioOf(item);
-      const stack = item.type === 'art' && item.media[0] && item.media[0].type !== 'video' && item.media.filter((x) => x.type !== 'video').length > 2;
-      const th = item.type !== 'art' ? colW * 1.1 : stack ? Math.round(colW * 0.74 / ar) + 26 : colW / ar;
-      const k = h[0] <= h[1] ? 0 : 1;
-      c[k].push({ item, index });
-      h[k] += th + 6;
-    });
-    return c;
-  }, [data, colW]);
+  const GAP = 3;
+  const colW = Math.floor((width - GAP * 4) / 3);
   const renderItem = () => (
-    <View style={{ flexDirection: 'row', paddingHorizontal: 16, gap: 8 }}>
-      {cols.map((col, ci) => (
-        <View key={ci} style={{ width: colW }}>
-          {col.map(({ item, index }) => (
-            <ProfileTile key={item.id} item={item} width={colW} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
-          ))}
-        </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: GAP, gap: GAP }}>
+      {data.map((item, index) => (
+        <ProfileTile key={item.id} item={item} width={colW} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
       ))}
     </View>
   );

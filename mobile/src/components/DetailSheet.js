@@ -10,13 +10,13 @@ import Icon from './Icon';
 
 export const artSub = (d) => [d && d.medium, d && d.size, d && d.year].filter(Boolean).join(' · ');
 
-export default function DetailSheet({ post, visible, onClose }) {
+export default function DetailSheet({ post, visible, onClose, index = 0 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   if (!post) return null;
   const d = post.detail || {};
-  const img = post.media.find((m) => m.type === 'image');
-  const pal = (img && img.palette && img.palette.length ? img.palette : post.palette) || [];
+  const img = (post.media[index] && post.media[index].type === 'image' ? post.media[index] : null) || post.media.find((m) => m.type === 'image');
+  const pal = (img && img.palette && img.palette.length ? img.palette : []) || [];
   const rows = [['Medium', d.medium], ['Size', d.size], ['Year', d.year], ['Tools', d.tools]].filter((r) => r[1]);
   const copy = async (h) => {
     await Clipboard.setStringAsync(h);

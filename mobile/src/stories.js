@@ -6,8 +6,8 @@ const HOURS = 24;
 const mapRow = (r, seen, liked, me) => {
   const m = r.meta || {};
   return {
-    id: r.id, authorId: r.author_id, media: Array.isArray(r.media) ? r.media : [], caption: r.caption || '',
-    bg: m.bg || null, layout: m.layout || 0, ratio: m.ratio || '4/5', sharedPostId: r.shared_post_id || null,
+    id: r.id, authorId: r.author_id, media: Array.isArray(r.media) ? r.media : [], caption: m.ov ? '' : (r.caption || ''),
+    bg: m.bg || null, layout: m.layout || 0, ov: m.ov || null, ratio: m.ratio || '4/5', sharedPostId: r.shared_post_id || null,
     createdAt: +new Date(r.created_at), expiresAt: +new Date(r.expires_at),
     seen: seen.has(r.id), liked: liked.has(r.id), mine: !!me && r.author_id === me.uid,
   };
@@ -66,7 +66,7 @@ export async function setStoryLike(id, on) {
 
 export const deleteStory = (id) => rest(`stories?id=eq.${id}`, { method: 'DELETE' });
 
-export async function createStory({ asset, caption, layout, bg, ratio, sharedPostId }) {
+export async function createStory({ asset, caption, layout, bg, ratio, sharedPostId, ov }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
@@ -79,15 +79,16 @@ export async function createStory({ asset, caption, layout, bg, ratio, sharedPos
     const src = await uploadFile(asset.uri, 'story.' + ext, mime);
     media.push({ src, type: video ? 'video' : 'image', w: asset.width, h: asset.height, ...(video && asset.duration ? { dur: asset.duration / 1000 } : {}) });
   }
-  if (!media.length && !(caption || '').trim()) throw new Error('Add a photo, video, or some text.');
+  const hasOv = !!ov && ((ov.t && ov.t.length) || (ov.d && ov.d.length));
+  if (!media.length && !(caption || '').trim() && !hasOv) throw new Error('Add a photo, video, or some text.');
   const now = Date.now();
   await rest('stories', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
     body: JSON.stringify({
-      id: uuid(), author_id: me.uid, media, caption: (caption || '').trim().slice(0, 300), comments_on: true, shared_post_id: sharedPostId || null,
+      id: uuid(), author_id: me.uid, media, caption: (caption || '').trim().slice(0, 140), comments_on: true, shared_post_id: sharedPostId || null,
       expires_at: new Date(now + HOURS * 3600 * 1000).toISOString(), audience: 'public',
-      meta: { bg: bg || null, t: { x: 0, y: 0, s: 1 }, layout: layout || 0, drawing: null, ratio: ratio || '4/5' },
+      meta: { bg: bg || null, t: { x: 0, y: 0, s: 1 }, layout: layout || 0, drawing: null, ratio: ratio || '4/5', ov: ov || null },
     }),
   });
 }

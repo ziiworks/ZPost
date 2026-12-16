@@ -35,10 +35,11 @@ function Diary({ post }) {
   );
 }
 
-function palOf(post) {
-  const img = post.media.find((m) => m.type === 'image');
-  const p = (img && img.palette && img.palette.length ? img.palette : post.palette) || [];
-  return post.detail && post.detail.noPalette ? [] : p;
+function palOf(post, idx = 0) {
+  if (post.detail && post.detail.noPalette) return [];
+  const m = post.media[idx] && post.media[idx].type === 'image' ? post.media[idx] : null;
+  if (m && m.palette && m.palette.length) return m.palette;
+  return idx === 0 && Array.isArray(post.palette) ? post.palette : [];
 }
 
 function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, active }) {
@@ -59,7 +60,8 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
   const isArt = post.type === 'art' && post.media.length > 0;
   const text = stripHtml(post.text);
   const d = post.detail || {};
-  const pal = palOf(post);
+  const [slide, setSlide] = useState(0);
+  const pal = palOf(post, slide);
   const sub = artSub(d);
   const typeLabel = post.label ? post.label : post.type === 'art' ? (post.media[0] && post.media[0].type === 'video' ? 'Video' : 'Photo') : 'Diary';
 
@@ -74,10 +76,15 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
     <Animated.View style={styles.card} entering={enter ? FadeInDown.delay(enter * 70).duration(300) : undefined}>
       <View style={styles.head}>
         <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => nav.navigate('UserProfile', { uid: post.authorId })}>
-          <Avatar uri={post.avatar} name={post.name} size={38} />
+          {post.collabs && post.collabs.length ? (
+            <View style={{ width: 54, height: 38 }}>
+              <View style={{ position: 'absolute', left: 0 }}><Avatar uri={post.avatar} name={post.name} size={38} /></View>
+              <View style={{ position: 'absolute', left: 18, borderWidth: 2, borderColor: t.bg, borderRadius: 21 }}><Avatar uri={post.collabs[0].avatar} name={post.collabs[0].name} size={34} /></View>
+            </View>
+          ) : <Avatar uri={post.avatar} name={post.name} size={38} />}
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{ color: t.text, fontWeight: '700', fontSize: 14, letterSpacing: -0.3, flexShrink: 1 }} numberOfLines={1}>{post.name}</Text>
+              <Text style={{ color: t.text, fontWeight: '700', fontSize: 14, letterSpacing: -0.3, flexShrink: 1 }} numberOfLines={1}>{post.collabs && post.collabs.length ? post.name + ' and ' + post.collabs.map((c) => c.name).join(', ') : post.name}</Text>
               {post.privacy === 'private' ? (
                 <View style={[styles.badge, { backgroundColor: t.chip }]}><Icon name="lock" size={10} color={t.sub} /><Text style={{ color: t.sub, fontSize: 10, fontWeight: '700', marginLeft: 3 }}>Private</Text></View>
               ) : null}
@@ -85,20 +92,19 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
             <Text style={{ color: t.text3, fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={1}>
               {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}{post.expiresAt ? ' · 24h' : ''}
             </Text>
-            {post.collabs && post.collabs.length ? <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }} numberOfLines={1}>with {post.collabs.map((c) => '@' + c.handle).join(', ')}</Text> : null}
           </View>
         </Pressable>
         <Pressable onPress={more} hitSlop={10} style={styles.more}><Icon name="more" size={21} color={t.text} /></Pressable>
       </View>
 
-      {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} active={!!active} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
+      {isArt ? <DeckMedia post={post} width={inner} chip={t.chip} dotColor={t.text} active={!!active} onIndex={setSlide} /> : <View style={{ paddingHorizontal: 12 }}><Diary post={post} /></View>}
 
-      {isArt ? (
+      {isArt && (d.title || sub || d.tools || pal.length) ? (
         <View style={styles.label}>
-          <Pressable style={{ flex: 1 }} onPress={() => setDetail(true)}>
+          <Pressable style={{ flex: 1 }} onPress={() => (d.title || sub || d.tools) && setDetail(true)}>
             {d.title ? <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{d.title}</Text> : null}
             {sub ? <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '600' }}>{sub}</Text> : null}
-            <View style={[styles.more2, { backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: '700' }}>View details ›</Text></View>
+            {d.title || sub || d.tools ? <View style={[styles.more2, { backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: '700' }}>View details ›</Text></View> : null}
           </Pressable>
           {pal.length ? (
             <Pressable onPress={() => setPalOpen((v) => !v)} style={[styles.alBtn, { backgroundColor: palOpen ? t.accent : t.chip }]}>
@@ -117,11 +123,6 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
       ) : null}
 
       {isArt && text ? <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, fontWeight: '500', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 }}>{text}</Text> : null}
-      {post.tags && post.tags.length ? (
-        <Text style={{ color: t.sub, fontSize: 12.5, paddingHorizontal: 16, paddingBottom: 2 }} numberOfLines={2}>
-          Tagged: {post.tags.map((u) => '@' + u.handle).join('  ')}
-        </Text>
-      ) : null}
 
       <View style={styles.actions}>
         <LikeButton liked={post.liked} count={post.likes} hideCount={post.hideCounts && !post.mine} onPress={() => onLike(post)} />
@@ -153,7 +154,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
           </Pressable>
         ) : null}
       </View>
-      <DetailSheet post={post} visible={detail} onClose={() => setDetail(false)} />
+      <DetailSheet post={post} index={slide} visible={detail} onClose={() => setDetail(false)} />
       <SendToSheet post={post} visible={sendTo} onClose={() => setSendTo(false)} />
     </Animated.View>
   );

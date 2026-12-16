@@ -8,6 +8,7 @@ import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import StoryCanvas from '../components/StoryCanvas';
+import { crumb, crumbClear } from '../crash';
 import { markViewed, setStoryLike, deleteStory, fetchViewers, fetchHighlights, createHighlight, addToHighlight } from '../stories';
 import { sendMessage } from '../dm';
 import { timeAgo } from '../util';
@@ -54,6 +55,8 @@ export default function StoryViewerScreen({ route, navigation }) {
     else if (gi > 0) { setGi(gi - 1); setSi(0); }
   }, [si, gi]);
 
+  useEffect(() => { crumb('viewer story ' + String(s.id).slice(0, 8) + ' ' + ((s.media[0] && s.media[0].type) || 'text') + ' ' + (s.media[0] ? String(s.media[0].src).slice(-24) : '')); }, [s.id]); // eslint-disable-line
+  useEffect(() => () => { crumbClear(); }, []);
   useEffect(() => { if (!s.mine && !g.hl) markViewed(s.id); setViewerN(null); if (s.mine && !g.hl) fetchViewers(s.id).then((v) => setViewerN(v)); }, [s.id]); // eslint-disable-line
   useEffect(() => {
     if (paused || focus) return undefined;

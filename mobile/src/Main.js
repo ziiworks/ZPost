@@ -9,6 +9,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { crumbRead, crumbClear } from './crash';
 import { AuthProvider, useAuth } from './auth';
 import { useTheme } from './theme';
 import TabBar from './components/TabBar';
@@ -75,6 +76,11 @@ function Root() {
     return () => { offTok(); offPres(); };
   }, [session && session.uid]); // eslint-disable-line
   useEffect(() => {
+    crumbRead().then((c) => {
+      if (!c || !c.length) return;
+      crumbClear();
+      Alert.alert('Closed unexpectedly (diagnostic)', 'Last steps:\n' + c.join('\n'));
+    });
     AsyncStorage.getItem('zpost_crash').then((v) => {
       if (!v) return;
       AsyncStorage.removeItem('zpost_crash').catch(() => {});

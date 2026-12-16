@@ -101,6 +101,13 @@ export default function ComposeScreen({ navigation, route }) {
   const [customLabel, setCustomLabel] = useState('');
   const [buyUrl, setBuyUrl] = useState('');
   const [buyPrice, setBuyPrice] = useState('');
+  const [detailOn, setDetailOn] = useState(false);
+  const [dTitle, setDTitle] = useState('');
+  const [dMedium, setDMedium] = useState('');
+  const [dSize, setDSize] = useState('');
+  const [dYear, setDYear] = useState('');
+  const [dTools, setDTools] = useState('');
+  const [showPal, setShowPal] = useState(true);
   const [busy, setBusy] = useState(false);
   // editor diary
   const [selr, setSelr] = useState({ start: 0, end: 0 });
@@ -148,6 +155,10 @@ export default function ComposeScreen({ navigation, route }) {
         assets, text, ratio, radius, privacy, hideCounts, ephemeral,
         tags: tags.map((u) => u.uid), collabs: collabs.map((u) => u.uid),
         buy: buyOn ? { url: buyUrl, label, price: buyPrice } : null,
+        detail: (detailOn || !showPal) ? {
+          ...(detailOn ? { title: dTitle.trim(), medium: dMedium.trim(), size: dSize.trim(), year: dYear.trim(), tools: dTools.trim() } : {}),
+          ...(!showPal ? { noPalette: true } : {}),
+        } : null,
       });
       feedChanged();
       navigation.goBack();
@@ -330,6 +341,36 @@ export default function ComposeScreen({ navigation, route }) {
         </Section>
 
         {privacyBlock}
+
+        <Section title="DETAILS (OPTIONAL)" t={t}>
+          <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
+            <Ionicons name="information-circle-outline" size={20} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Add details</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Title, medium, size, year and tools.</Text>
+            </View>
+            <Switch value={detailOn} onValueChange={setDetailOn} />
+          </View>
+          {detailOn ? (
+            <Animated.View entering={FadeInDown.duration(220)}>
+              <TextInput value={dTitle} onChangeText={setDTitle} maxLength={80} placeholder="Title" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+              <TextInput value={dMedium} onChangeText={setDMedium} maxLength={60} placeholder="Medium, e.g. Oil on canvas" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+              <TextInput value={dSize} onChangeText={setDSize} maxLength={40} placeholder="Size, e.g. 40 × 50 cm" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+              <TextInput value={dYear} onChangeText={setDYear} maxLength={4} keyboardType="number-pad" placeholder="Year" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+              <TextInput value={dTools} onChangeText={setDTools} maxLength={80} placeholder="Tools, e.g. Procreate" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+            </Animated.View>
+          ) : null}
+          {!video ? (
+            <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line, marginTop: 8 }]}>
+              <Ionicons name="color-palette-outline" size={20} color={t.text} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Show color palette</Text>
+                <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Colors are picked from each photo.</Text>
+              </View>
+              <Switch value={showPal} onValueChange={setShowPal} />
+            </View>
+          ) : null}
+        </Section>
 
         <Section title="BUTTON (OPTIONAL)" t={t}>
           <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>

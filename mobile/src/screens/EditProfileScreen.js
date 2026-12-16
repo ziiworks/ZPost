@@ -10,6 +10,7 @@ import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
 import { updateProfile } from '../posts';
 import { uploadFile } from '../api';
+import ImageEditor from '../components/ImageEditor';
 
 export default function EditProfileScreen({ navigation }) {
   const t = useTheme();
@@ -26,12 +27,13 @@ export default function EditProfileScreen({ navigation }) {
   const [avatar, setAvatar] = useState(null);
   const [banner, setBanner] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null); // { kind, asset }
 
   async function pick(kind) {
     try {
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: kind === 'avatar' ? [1, 1] : [4, 5], quality: 0.85 });
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
       if (r.canceled) return;
-      (kind === 'avatar' ? setAvatar : setBanner)(r.assets[0]);
+      setEditing({ kind, asset: r.assets[0] });
     } catch (e) { dlg.alert('Could not open photos', String(e.message || e)); }
   }
   async function save() {
@@ -84,6 +86,14 @@ export default function EditProfileScreen({ navigation }) {
         <TextInput value={bday} onChangeText={(v) => setBday(fmtDmy(v))} keyboardType="number-pad" maxLength={10} placeholder="DD/MM/YYYY" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
         <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Job, location and birthday are optional and visible on your profile.</Text>
       </ScrollView>
+      <ImageEditor
+        visible={!!editing}
+        asset={editing && editing.asset}
+        aspect={editing && editing.kind === 'avatar' ? 1 : 4 / 5}
+        title={editing && editing.kind === 'avatar' ? 'Profile photo' : 'Banner'}
+        onCancel={() => setEditing(null)}
+        onDone={(a) => { (editing.kind === 'avatar' ? setAvatar : setBanner)(a); setEditing(null); }}
+      />
     </View>
   );
 }
