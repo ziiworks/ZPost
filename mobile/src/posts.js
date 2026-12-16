@@ -1,5 +1,6 @@
 import { rest, sb, getSession, uploadFile } from './api';
 import { uuid, escapeHtml, isUuid } from './util';
+import { markupToHtml } from './components/RichText';
 import { scheduleReminders } from './push';
 
 const PAGE = 20;
@@ -10,14 +11,21 @@ async function decorate(rows) {
   const me = getSession();
   const aids = [...new Set(rows.map((r) => r.author_id))].join(',');
   const pids = rows.map((r) => r.id).join(',');
-  const [authors, likes, mine, myRep, cmts, mySaves] = await Promise.all([
+  const [authors, likes, mine, myRep, cmts, mySaves, tagRows, collabRows] = await Promise.all([
     rest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids})`).catch(() => []),
     rest(`likes?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`likes?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     me ? rest(`reposts?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     rest(`comments?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`saves?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
+    rest(`post_tags?select=post_id,user_id&post_id=in.(${pids})`).catch(() => []),
+    rest(`post_collabs?select=post_id,user_id&status=eq.accepted&post_id=in.(${pids})`).catch(() => []),
   ]);
+  const extraIds = [...new Set([...(tagRows || []), ...(collabRows || [])].map((x) => x.user_id))];
+  const extra = extraIds.length ? (await rest(`profiles?select=id,handle,name&id=in.(${extraIds.join(',')})`).catch(() => [])) || [] : [];
+  const em = new Map(extra.map((x) => [x.id, { id: x.id, handle: x.handle, name: x.name }]));
+  const group = (rows) => { const g = {}; (rows || []).forEach((x) => { if (em.get(x.user_id)) (g[x.post_id] = g[x.post_id] || []).push(em.get(x.user_id)); }); return g; };
+  const tagsBy = group(tagRows), collabsBy = group(collabRows);
   const saveSet = new Set((mySaves || []).map((x) => x.post_id));
   const ccnt = {};
   (cmts || []).forEach((x) => (ccnt[x.post_id] = (ccnt[x.post_id] || 0) + 1));
@@ -54,6 +62,10 @@ async function decorate(rows) {
       forSale: !!r.for_sale,
       price: r.price || '',
       buyLink: r.buy_link || '',
+      buyLabel: r.buy_label || '',
+      hideCounts: !!r.hide_counts,
+      tags: tagsBy[r.id] || [],
+      collabs: collabsBy[r.id] || [],
     };
   });
 }
@@ -62,13 +74,21 @@ export async function fetchFeed({ before } = {}) {
   let q = `posts?select=*&order=created_at.desc&limit=${PAGE}`;
   if (before) q += `&created_at=lt.${encodeURIComponent(new Date(before).toISOString())}`;
   const rows = await rest(q);
-  const list = await decorate(rows || []);
+  const list = (await decorate(rows || [])).filter((p) => !p.expiresAt || p.expiresAt > Date.now());
   return { items: list, end: (rows || []).length < PAGE };
 }
 
 export async function fetchUserPosts(uid) {
-  const rows = await rest(`posts?select=*&author_id=eq.${uid}&order=created_at.desc&limit=200`);
-  return decorate(rows || []);
+  const [rows, cl] = await Promise.all([
+    rest(`posts?select=*&author_id=eq.${uid}&order=created_at.desc&limit=200`),
+    rest(`post_collabs?select=post_id&user_id=eq.${uid}&status=eq.accepted`).catch(() => []),
+  ]);
+  let all = rows || [];
+  if (cl && cl.length) {
+    const more = (await rest(`posts?select=*&id=in.(${cl.map((x) => x.post_id).join(',')})`).catch(() => [])) || [];
+    all = [...all, ...more].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+  }
+  return (await decorate(all)).filter((p) => !p.expiresAt || p.expiresAt > Date.now());
 }
 
 export async function fetchProfile(uid) {
@@ -91,7 +111,7 @@ export async function setLike(postId, liked) {
 }
 
 /** assets: [{uri, mimeType, fileName}] dari image picker */
-export async function createArtPost({ assets, text, ratio = '4/5' }) {
+export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, privacy = 'public', hideCounts = false, tags = [], collabs = [], buy = null, ephemeral = false }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
@@ -113,28 +133,41 @@ export async function createArtPost({ assets, text, ratio = '4/5' }) {
     body: escapeHtml(text || '').replace(/\n/g, '<br>'),
     media,
     ratio,
-    radius: null,
-    privacy: 'public',
-    for_sale: false,
+    radius: radius > 0 ? Math.min(60, Math.round(radius)) : null,
+    privacy,
+    hide_counts: !!hideCounts,
+    for_sale: !!(buy && buy.url),
+    buy_link: buy && buy.url ? buy.url.trim() : null,
+    buy_label: buy && buy.url && buy.label ? buy.label.trim().slice(0, 24) : null,
+    price: buy && buy.url && buy.price ? buy.price.trim().slice(0, 30) : null,
+    expires_at: ephemeral ? new Date(Date.now() + 86400000).toISOString() : null,
     critique_on: true,
     created_at: new Date().toISOString(),
   };
   await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  await attachPeople(row.id, tags, collabs);
   scheduleReminders().catch(() => {});
   return row.id;
 }
 
-export async function createDiaryPost({ text }) {
+async function attachPeople(postId, tags, collabs) {
+  const h = { Prefer: 'return=minimal' };
+  if (tags && tags.length) await rest('post_tags', { method: 'POST', headers: h, body: JSON.stringify(tags.map((u) => ({ post_id: postId, user_id: u }))) }).catch(() => {});
+  if (collabs && collabs.length) await rest('post_collabs', { method: 'POST', headers: h, body: JSON.stringify(collabs.map((u) => ({ post_id: postId, user_id: u }))) }).catch(() => {});
+}
+
+export async function createDiaryPost({ text, privacy = 'public', hideCounts = false }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const row = {
     id: uuid(),
     author_id: me.uid,
     type: 'diary',
-    body: escapeHtml(text || '').replace(/\n/g, '<br>'),
+    body: markupToHtml(text),
     media: [],
     ratio: null,
-    privacy: 'public',
+    privacy,
+    hide_counts: !!hideCounts,
     for_sale: false,
     critique_on: false,
     created_at: new Date().toISOString(),

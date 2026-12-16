@@ -5,7 +5,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming, w
 import Icon from './Icon';
 import { useTheme } from '../theme';
 
-export default function LikeButton({ liked, count, onPress }) {
+export default function LikeButton({ liked, count, onPress, hideCount }) {
   const t = useTheme();
   const s = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
@@ -21,7 +21,7 @@ export default function LikeButton({ liked, count, onPress }) {
       style={{ flexDirection: 'row', alignItems: 'center', height: 38, paddingHorizontal: 10 }}
     >
       <Animated.View style={st}><Icon name="heart" size={21} color={c} fill={liked ? c : 'none'} /></Animated.View>
-      <Text style={{ color: c, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{count}</Text>
+      {hideCount ? null : <Text style={{ color: c, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{count}</Text>}
     </Pressable>
   );
 }

@@ -64,7 +64,7 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
   const gutter = n > 1 ? GUTTER : 14;
   const cw = width - gutter * 2;
   const ch = Math.round(cw / ratio);
-  const radius = 0;
+  const radius = Math.max(0, Math.min(60, +post.radius || 0));
 
   const pos = useSharedValue(0);
   const start = useSharedValue(0);
@@ -110,7 +110,9 @@ function DeckMedia({ post, width, chip = '#333', dotColor = '#888', active = fal
   if (solo) {
     return (
       <View style={{ width, alignItems: 'center', paddingVertical: 6 }}>
-        <FeedVideo uri={first.src} poster={first.poster} width={width} height={Math.round(width / ratio)} active={active} />
+        <View style={{ borderRadius: radius, overflow: 'hidden' }}>
+          <FeedVideo uri={first.src} poster={first.poster} width={radius ? width - 28 : width} height={Math.round((radius ? width - 28 : width) / ratio)} active={active} />
+        </View>
       </View>
     );
   }

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Switch, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, useAnimatedKeyboard } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
@@ -8,23 +10,105 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
+import Avatar from '../components/Avatar';
+import PeoplePicker from '../components/PeoplePicker';
+import RichText, { markupToHtml, HILITE } from '../components/RichText';
 import { createArtPost, createDiaryPost } from '../posts';
 import { feedChanged } from '../events';
+import { tick, light } from '../haptics';
 
-const RATIOS = ['4/5', '1/1', '3/4', '9/16', 'original'];
+const PHOTO_RATIOS = [['original', 'Original'], ['210/297', 'A4'], ['3/4', '3:4'], ['1/1', '1:1'], ['4/5', '4:5']];
+const VIDEO_RATIOS = [['original', 'Original'], ['210/297', 'A4'], ['4/5', '4:5'], ['1/1', '1:1'], ['16/9', '16:9'], ['9/16', '9:16']];
+const BUY_LABELS = ['Buy', 'Download', 'Get template', 'Custom'];
 const MAX_MB = 50;
+const MAX_R = 60;
+
+function Chip({ on, label, onPress, t }) {
+  return (
+    <Pressable onPress={() => { tick(); onPress(); }} style={[styles.chip, { backgroundColor: on ? t.accent : t.chip }]}>
+      <Text style={{ color: on ? t.onAccent : t.text, fontWeight: '700', fontSize: 12.5 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Section({ title, children, t }) {
+  return (
+    <View style={{ marginTop: 20 }}>
+      <Text style={{ color: t.sub, fontSize: 12.5, fontWeight: '700', marginBottom: 8, letterSpacing: 0.3 }}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+function RowBtn({ icon, title, value, onPress, t }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
+      <Ionicons name={icon} size={20} color={t.text} />
+      <Text style={{ color: t.text, fontWeight: '700', fontSize: 15, marginLeft: 12, flex: 1 }}>{title}</Text>
+      <Text style={{ color: t.sub, fontSize: 13.5, maxWidth: 150 }} numberOfLines={1}>{value}</Text>
+      <Ionicons name="chevron-forward" size={17} color={t.sub} style={{ marginLeft: 4 }} />
+    </Pressable>
+  );
+}
+
+/** Penggeser radius: gerak di UI thread, nilai akhir dikirim ke React saat lepas. */
+function RadiusSlider({ rv, onEnd, t, width }) {
+  const TW = width, TH = 28;
+  const start = useSharedValue(0);
+  const pan = Gesture.Pan()
+    .minDistance(0)
+    .onBegin((e) => { rv.set(Math.max(0, Math.min(MAX_R, Math.round((e.x - TH / 2) / (TW - TH) * MAX_R)))); })
+    .onUpdate((e) => { rv.set(Math.max(0, Math.min(MAX_R, Math.round((e.x - TH / 2) / (TW - TH) * MAX_R)))); })
+    .onFinalize(() => { scheduleOnRN(onEnd, rv.get()); });
+  const fill = useAnimatedStyle(() => ({ width: (rv.get() / MAX_R) * (TW - TH) + TH / 2 }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: (rv.get() / MAX_R) * (TW - TH) }] }));
+  return (
+    <GestureDetector gesture={pan}>
+      <View style={{ width: TW, height: 40, justifyContent: 'center' }}>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: t.chip }} />
+        <Animated.View style={[{ position: 'absolute', left: 0, height: 6, borderRadius: 3, backgroundColor: t.accent }, fill]} />
+        <Animated.View style={[{ position: 'absolute', left: 0, width: TH, height: TH, borderRadius: TH / 2, backgroundColor: t.accent, borderWidth: 3, borderColor: t.bg }, thumb]} />
+      </View>
+    </GestureDetector>
+  );
+}
 
 export default function ComposeScreen({ navigation, route }) {
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
+  const { width: SW, height: SH } = useWindowDimensions();
   const kind = (route.params && route.params.kind) || 'photo';
-  const [assets, setAssets] = useState([]);
-  const [text, setText] = useState('');
-  const [ratio, setRatio] = useState('4/5');
-  const [busy, setBusy] = useState(false);
+  const ephemeral = !!(route.params && route.params.ephemeral);
   const diary = kind === 'diary';
   const video = kind === 'video';
+  const RATIOS = video ? VIDEO_RATIOS : PHOTO_RATIOS;
+
+  const [step, setStep] = useState(1);
+  const [assets, setAssets] = useState([]);
+  const [sel, setSel] = useState(0);
+  const [text, setText] = useState('');
+  const [ratio, setRatio] = useState(video ? 'original' : '4/5');
+  const [radius, setRadius] = useState(0);
+  const rv = useSharedValue(0);
+  const [privacy, setPrivacy] = useState('public');
+  const [hideCounts, setHideCounts] = useState(false);
+  const [tags, setTags] = useState([]);
+  const [collabs, setCollabs] = useState([]);
+  const [picker, setPicker] = useState(null); // 'tags' | 'collabs'
+  const [buyOn, setBuyOn] = useState(false);
+  const [buyLabel, setBuyLabel] = useState('Buy');
+  const [customLabel, setCustomLabel] = useState('');
+  const [buyUrl, setBuyUrl] = useState('');
+  const [buyPrice, setBuyPrice] = useState('');
+  const [busy, setBusy] = useState(false);
+  // editor diary
+  const [selr, setSelr] = useState({ start: 0, end: 0 });
+  const [forced, setForced] = useState(null);
+  const [preview, setPreview] = useState(false);
+  const kb = useAnimatedKeyboard();
+  const kbStyle = useAnimatedStyle(() => ({ paddingBottom: kb.height.get() }));
+  const asked = useRef(false);
 
   async function pick() {
     try {
@@ -48,15 +132,23 @@ export default function ComposeScreen({ navigation, route }) {
       dlg.alert('Could not open library', String(e.message || e));
     }
   }
+  useEffect(() => { if (!diary && !asked.current) { asked.current = true; pick(); } }, []); // eslint-disable-line
 
   const ready = diary ? !!text.trim() : assets.length > 0;
+  const label = buyLabel === 'Custom' ? customLabel.trim() : buyLabel;
 
   async function post() {
     if (!ready) return dlg.alert(diary ? 'Write something first' : video ? 'Add a video first' : 'Add a photo first');
+    if (buyOn && !buyUrl.trim()) return dlg.alert('Add a link', 'Paste the link people should open when they tap your button.');
+    if (buyOn && buyLabel === 'Custom' && !label) return dlg.alert('Add button text', 'Type what the button should say.');
     setBusy(true);
     try {
-      if (diary) await createDiaryPost({ text });
-      else await createArtPost({ assets, text, ratio });
+      if (diary) await createDiaryPost({ text, privacy, hideCounts });
+      else await createArtPost({
+        assets, text, ratio, radius, privacy, hideCounts, ephemeral,
+        tags: tags.map((u) => u.uid), collabs: collabs.map((u) => u.uid),
+        buy: buyOn ? { url: buyUrl, label, price: buyPrice } : null,
+      });
       feedChanged();
       navigation.goBack();
     } catch (e) {
@@ -65,63 +157,215 @@ export default function ComposeScreen({ navigation, route }) {
     setBusy(false);
   }
 
-  const title = diary ? 'New diary' : video ? 'New video' : 'New post';
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-      <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}><Ionicons name="close" size={28} color={t.text} /></Pressable>
-        <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>{title}</Text>
-        <Pressable onPress={post} disabled={busy || !ready} style={[styles.postBtn, { backgroundColor: t.accent, opacity: busy || !ready ? 0.4 : 1 }]}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontWeight: '700' }}>Post</Text>}
-        </Pressable>
+  // ---------- Diary ----------
+  function wrap(open, close) {
+    const { start, end } = selr;
+    const a = Math.min(start, end), b = Math.max(start, end);
+    const nt = text.slice(0, a) + open + text.slice(a, b) + close + text.slice(b);
+    setText(nt);
+    const pos = a === b ? a + open.length : b + open.length + close.length;
+    setForced({ start: pos, end: pos });
+  }
+
+  const header = (title, right) => (
+    <View style={styles.top}>
+      <Pressable onPress={() => (step === 2 ? setStep(1) : navigation.goBack())} hitSlop={12}>
+        <Ionicons name={step === 2 ? 'chevron-back' : 'close'} size={28} color={t.text} />
+      </Pressable>
+      <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>{title}</Text>
+      {right}
+    </View>
+  );
+  const pill = (txt, onPress, disabled) => (
+    <Pressable onPress={onPress} disabled={disabled} style={[styles.postBtn, { backgroundColor: t.accent, opacity: disabled ? 0.4 : 1 }]}>
+      {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontWeight: '700' }}>{txt}</Text>}
+    </Pressable>
+  );
+
+  const privacyBlock = (
+    <>
+      <Section title="AUDIENCE" t={t}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Chip on={privacy === 'public'} label="Public" onPress={() => setPrivacy('public')} t={t} />
+          <Chip on={privacy === 'private'} label="Private" onPress={() => setPrivacy('private')} t={t} />
+        </View>
+      </Section>
+      <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line, marginTop: 12 }]}>
+        <Ionicons name="eye-off-outline" size={20} color={t.text} />
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Hide like counts</Text>
+          <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Others won't see likes and comment numbers. You still do.</Text>
+        </View>
+        <Switch value={hideCounts} onValueChange={setHideCounts} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        {!diary ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-            {assets.map((a, i) => (
-              <Animated.View entering={FadeIn.duration(200)} key={a.uri + i} style={{ marginRight: 10 }}>
-                {video && !a.poster ? <View style={[styles.thumb, { backgroundColor: '#111' }]} /> : <Image source={{ uri: video ? a.poster : a.uri }} style={styles.thumb} contentFit="cover" />}
-                {video ? <View style={styles.play}><Ionicons name="play" size={22} color="#fff" /></View> : null}
-                <Pressable onPress={() => setAssets((c) => c.filter((_, j) => j !== i))} style={styles.rm}><Ionicons name="close" size={14} color="#fff" /></Pressable>
-              </Animated.View>
-            ))}
-            {(video ? assets.length < 1 : assets.length < 10) ? (
-              <Pressable onPress={pick} style={[styles.thumb, { backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }]}>
-                <Ionicons name={video ? 'videocam-outline' : 'images-outline'} size={30} color={t.sub} />
-                <Text style={{ color: t.sub, marginTop: 6, fontSize: 12 }}>{video ? 'Add video' : 'Add photos'}</Text>
-              </Pressable>
-            ) : null}
-          </ScrollView>
-        ) : null}
-        {!diary ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-            {RATIOS.map((r) => (
-              <Pressable key={r} onPress={() => setRatio(r)} style={[styles.chip, { backgroundColor: ratio === r ? t.accent : t.chip }]}>
-                <Text style={{ color: ratio === r ? t.onAccent : t.text, fontWeight: '700', fontSize: 12.5 }}>{r === 'original' ? 'Original' : r.replace('/', ':')}</Text>
+    </>
+  );
+
+  if (diary) {
+    return (
+      <Animated.View style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
+        {header('New diary', pill('Post', post, busy || !ready))}
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+            <Chip on={!preview} label="Write" onPress={() => setPreview(false)} t={t} />
+            <Chip on={preview} label="Preview" onPress={() => setPreview(true)} t={t} />
+          </View>
+          {preview ? (
+            <View style={{ minHeight: 260, backgroundColor: t.card, borderRadius: 16, padding: 14 }}>
+              {text.trim() ? <RichText html={markupToHtml(text)} style={{ color: t.text, fontSize: 16, lineHeight: 24 }} /> : <Text style={{ color: t.sub }}>Nothing to preview yet.</Text>}
+            </View>
+          ) : (
+            <TextInput
+              style={{ color: t.text, fontSize: 16, minHeight: 260, textAlignVertical: 'top', backgroundColor: t.card, borderRadius: 16, padding: 14 }}
+              placeholder="Write about your day..."
+              placeholderTextColor={t.sub}
+              multiline
+              autoFocus
+              value={text}
+              onChangeText={setText}
+              selection={forced || undefined}
+              onSelectionChange={(e) => { setSelr(e.nativeEvent.selection); if (forced) setForced(null); }}
+            />
+          )}
+          <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Select text, then tap B, I or a highlighter. Tags like [b]…[/b] show in the editor; see Preview for the result.</Text>
+          {privacyBlock}
+        </ScrollView>
+        {!preview ? (
+          <View style={[styles.toolbar, { backgroundColor: t.card, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 8) }]}>
+            <Pressable onPress={() => { light(); wrap('[b]', '[/b]'); }} style={styles.tbtn}><Text style={{ color: t.text, fontWeight: '900', fontSize: 18 }}>B</Text></Pressable>
+            <Pressable onPress={() => { light(); wrap('[i]', '[/i]'); }} style={styles.tbtn}><Text style={{ color: t.text, fontStyle: 'italic', fontWeight: '700', fontSize: 18 }}>I</Text></Pressable>
+            <View style={{ width: 1, height: 22, backgroundColor: t.line, marginHorizontal: 6 }} />
+            <Ionicons name="color-fill-outline" size={18} color={t.sub} style={{ marginRight: 4 }} />
+            {Object.keys(HILITE).map((k) => (
+              <Pressable key={k} onPress={() => { light(); wrap('[h=' + k + ']', '[/h]'); }} style={styles.tbtn}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: HILITE[k] }} />
               </Pressable>
             ))}
           </View>
         ) : null}
-        <TextInput
-          style={{ color: t.text, fontSize: 16, minHeight: diary ? 260 : 100, textAlignVertical: 'top', backgroundColor: t.card, borderRadius: 16, padding: 14 }}
-          placeholder={diary ? 'Write about your day...' : 'Write a caption...'}
-          placeholderTextColor={t.sub}
-          multiline
-          autoFocus={diary}
-          value={text}
-          onChangeText={setText}
-        />
-        {video ? <Text style={{ color: t.text3, fontSize: 12, marginTop: 10 }}>Max 60 seconds and {MAX_MB} MB. Hold the video in the feed to play at 2×.</Text> : null}
+      </Animated.View>
+    );
+  }
+
+  // ---------- Foto / Video ----------
+  const first = assets[sel] || assets[0];
+  let rt = ratio === 'original' ? (first && first.width && first.height ? first.width / first.height : 0.8) : (() => { const [a, b] = ratio.split('/'); return +a / +b; })();
+  rt = Math.min(Math.max(rt, 0.5), 1.9);
+  const maxW = SW - 32, maxH = SH * 0.5;
+  let fw = maxW, fh = fw / rt;
+  if (fh > maxH) { fh = maxH; fw = fh * rt; }
+  const prevStyle = useAnimatedStyle(() => ({ borderRadius: Math.round(rv.get() * (fw / maxW)) }));
+  const title = ephemeral ? 'New 24h post' : video ? 'New video' : 'New photo';
+
+  if (step === 1) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+        {header(title, pill('Next', () => { if (!ready) return dlg.alert(video ? 'Add a video first' : 'Add a photo first'); setStep(2); }, !ready))}
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}>
+          <View style={{ alignItems: 'center' }}>
+            {first ? (
+              <Animated.View entering={FadeIn.duration(220)} style={[{ width: fw, height: fh, overflow: 'hidden', backgroundColor: t.chip }, prevStyle]}>
+                <Image source={{ uri: video ? first.poster : first.uri }} style={{ width: fw, height: fh }} contentFit="cover" />
+                {video ? <View style={styles.play}><Ionicons name="play" size={34} color="#fff" /></View> : null}
+              </Animated.View>
+            ) : (
+              <Pressable onPress={pick} style={{ width: maxW, height: maxW * 0.8, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={video ? 'videocam-outline' : 'images-outline'} size={36} color={t.sub} />
+                <Text style={{ color: t.sub, marginTop: 8 }}>{video ? 'Choose a video' : 'Choose photos'}</Text>
+              </Pressable>
+            )}
+          </View>
+
+          {assets.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }}>
+              {assets.map((a, i) => (
+                <Pressable key={a.uri + i} onPress={() => setSel(i)} style={{ marginRight: 8, opacity: i === sel || assets.length === 1 ? 1 : 0.55 }}>
+                  <Image source={{ uri: video ? a.poster : a.uri }} style={{ width: 64, height: 64, borderRadius: 8 }} contentFit="cover" />
+                  <Pressable onPress={() => { setAssets((c) => c.filter((_, j) => j !== i)); setSel(0); }} style={styles.rm}><Ionicons name="close" size={12} color="#fff" /></Pressable>
+                </Pressable>
+              ))}
+              {(video ? assets.length < 1 : assets.length < 10) ? (
+                <Pressable onPress={pick} style={{ width: 64, height: 64, borderRadius: 8, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="add" size={26} color={t.sub} />
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          ) : null}
+
+          <Section title="SIZE" t={t}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {RATIOS.map(([r, l]) => <Chip key={r} on={ratio === r} label={l} onPress={() => setRatio(r)} t={t} />)}
+            </View>
+          </Section>
+          <Section title={'CORNER RADIUS · ' + radius + ' px'} t={t}>
+            <RadiusSlider rv={rv} t={t} width={SW - 32} onEnd={(v) => setRadius(v)} />
+          </Section>
+          {video ? <Text style={{ color: t.text3, fontSize: 12, marginTop: 14 }}>Max 60 seconds and {MAX_MB} MB. Hold the video in the feed to play at 2×.</Text> : null}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <Animated.View entering={FadeIn.duration(200)} style={[{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }, kbStyle]}>
+      {header('Details', pill('Post', post, busy || !ready))}
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row' }}>
+          {first ? <Image source={{ uri: video ? first.poster : first.uri }} style={{ width: 84, height: 84, borderRadius: Math.min(radius, 42) }} contentFit="cover" /> : null}
+          <TextInput
+            style={{ flex: 1, marginLeft: 12, color: t.text, fontSize: 16, minHeight: 84, textAlignVertical: 'top', backgroundColor: t.card, borderRadius: 14, padding: 12 }}
+            placeholder="Write a caption..."
+            placeholderTextColor={t.sub}
+            multiline
+            value={text}
+            onChangeText={setText}
+          />
+        </View>
+
+        <Section title="PEOPLE" t={t}>
+          <RowBtn icon="pricetag-outline" title="Tag people" value={tags.length ? tags.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('tags')} t={t} />
+          <View style={{ height: 8 }} />
+          <RowBtn icon="people-outline" title="Invite collaborators" value={collabs.length ? collabs.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('collabs')} t={t} />
+          {collabs.length ? <Text style={{ color: t.text3, fontSize: 12, marginTop: 6 }}>Collaborators get an invite. The post shows their name after they accept.</Text> : null}
+        </Section>
+
+        {privacyBlock}
+
+        <Section title="BUTTON (OPTIONAL)" t={t}>
+          <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
+            <Ionicons name="cart-outline" size={20} color={t.text} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Add a link button</Text>
+              <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Sell it, or share a template or download.</Text>
+            </View>
+            <Switch value={buyOn} onValueChange={setBuyOn} />
+          </View>
+          {buyOn ? (
+            <Animated.View entering={FadeInDown.duration(220)} style={{ marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {BUY_LABELS.map((l) => <Chip key={l} on={buyLabel === l} label={l} onPress={() => setBuyLabel(l)} t={t} />)}
+              </View>
+              {buyLabel === 'Custom' ? <TextInput value={customLabel} onChangeText={setCustomLabel} maxLength={24} placeholder="Button text" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} /> : null}
+              <TextInput value={buyUrl} onChangeText={setBuyUrl} autoCapitalize="none" keyboardType="url" placeholder="Link, e.g. shop.com/my-template" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+              <TextInput value={buyPrice} onChangeText={setBuyPrice} maxLength={30} placeholder="Price (optional), e.g. $12" placeholderTextColor={t.sub} style={[styles.input, { backgroundColor: t.card, color: t.text }]} />
+            </Animated.View>
+          ) : null}
+        </Section>
       </ScrollView>
-    </View>
+      <PeoplePicker visible={picker === 'tags'} title="Tag people" value={tags} onChange={setTags} onClose={() => setPicker(null)} />
+      <PeoplePicker visible={picker === 'collabs'} title="Collaborators" value={collabs} onChange={setCollabs} onClose={() => setPicker(null)} max={5} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 56 },
   postBtn: { height: 36, minWidth: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  thumb: { width: 120, height: 150, borderRadius: 0 },
-  rm: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  play: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  chip: { height: 32, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  rm: { position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
+  play: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  chip: { height: 34, paddingHorizontal: 15, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  rowBtn: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 13 },
+  input: { height: 46, borderRadius: 12, paddingHorizontal: 14, fontSize: 15, marginTop: 10 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  tbtn: { width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
 });

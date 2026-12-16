@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import Icon from './Icon';
 import { useUnread } from '../unread';
-import { useDialog } from './Dialog';
+import CreateSheet from './CreateSheet';
 
 const ICONS = { Home: 'home', Explore: 'explore', Messages: 'chat', Profile: 'profile' };
 const SPRING = { stiffness: 260, damping: 30, mass: 0.9 };
@@ -58,19 +58,15 @@ export default function TabBar({ state, navigation }) {
     }
   }, [state.index, ready, lensOn]); // eslint-disable-line
 
-  const dlg = useDialog();
+  const [createOpen, setCreateOpen] = useState(false);
+  const onCreatePick = (k) => {
+    if (k === 'story') navigation.navigate('StoryCompose');
+    else if (k === 'day') navigation.navigate('Compose', { kind: 'photo', ephemeral: true });
+    else navigation.navigate('Compose', { kind: k });
+  };
   const go = (route) => {
     if (route.name === 'Add') {
-      return dlg.actions({
-        title: 'Create',
-        items: [
-          { label: 'Photo post', onPress: () => navigation.navigate('Compose', { kind: 'photo' }) },
-          { label: 'Video post', onPress: () => navigation.navigate('Compose', { kind: 'video' }) },
-          { label: 'Story', onPress: () => navigation.navigate('StoryCompose') },
-          { label: 'Diary', onPress: () => navigation.navigate('Compose', { kind: 'diary' }) },
-          { label: 'Camera · coming soon', onPress: () => dlg.alert('Camera', 'Coming soon.') },
-        ],
-      });
+      return setCreateOpen(true);
     }
     const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (!e.defaultPrevented) navigation.navigate(route.name);
@@ -140,6 +136,7 @@ export default function TabBar({ state, navigation }) {
           })}
         </Animated.View>
       </GestureDetector>
+      <CreateSheet visible={createOpen} onClose={() => setCreateOpen(false)} onPick={onCreatePick} />
     </View>
   );
 }

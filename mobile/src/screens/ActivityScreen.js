@@ -7,11 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import Avatar from '../components/Avatar';
-import { fetchActivity, answerRequest, setSeen } from '../activity';
+import { fetchActivity, answerRequest, answerCollab, setSeen } from '../activity';
 import { timeAgo } from '../util';
 import { SkeletonList } from '../components/Skeleton';
 
-const TEXT = { like: 'liked your post', repost: 'reposted your post', follow: 'started following you', request: 'requested to follow you' };
+const TEXT = { like: 'liked your post', repost: 'reposted your post', follow: 'started following you', request: 'requested to follow you', collab: 'invited you to collaborate on a post', collab_ok: 'added you as a collaborator', tag: 'tagged you in a post' };
 
 export default function ActivityScreen({ navigation }) {
   const t = useTheme();
@@ -22,16 +22,16 @@ export default function ActivityScreen({ navigation }) {
   }, []));
   const answer = async (it, ok) => {
     setItems((c) => c.filter((x) => x.key !== it.key));
-    try { await answerRequest(it.uid, ok); } catch {}
+    try { if (it.kind === 'collab') await answerCollab(it.postId, ok); else await answerRequest(it.uid, ok); } catch {}
   };
   const render = ({ item }) => (
-    <Pressable onPress={() => navigation.navigate('UserProfile', { uid: item.uid })} style={styles.row}>
+    <Pressable onPress={() => (item.postId ? navigation.navigate('PostView', { id: item.postId }) : navigation.navigate('UserProfile', { uid: item.uid }))} style={styles.row}>
       <Avatar uri={item.avatar} name={item.name} size={46} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={{ color: t.text, fontSize: 14.5, lineHeight: 20 }}>
           <Text style={{ fontWeight: '700' }}>{item.name}</Text> {TEXT[item.kind]} <Text style={{ color: t.text3 }}>{timeAgo(item.at)}</Text>
         </Text>
-        {item.kind === 'request' ? (
+        {item.kind === 'request' || item.kind === 'collab' ? (
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Pressable onPress={() => answer(item, true)} style={[styles.btn, { backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 13 }}>Accept</Text></Pressable>
             <Pressable onPress={() => answer(item, false)} style={[styles.btn, { backgroundColor: t.chip }]}><Text style={{ color: t.text, fontWeight: '700', fontSize: 13 }}>Decline</Text></Pressable>

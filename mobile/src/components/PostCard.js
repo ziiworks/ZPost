@@ -12,6 +12,7 @@ import Icon from './Icon';
 import DetailSheet, { artSub } from './DetailSheet';
 import SendToSheet from './SendToSheet';
 import { stripHtml, timeAgo } from '../util';
+import RichText from './RichText';
 import { postUrl } from '../api';
 import * as Clipboard from 'expo-clipboard';
 import { useDialog } from './Dialog';
@@ -29,7 +30,7 @@ function Diary({ post }) {
           {MONTHS[d.getMonth()]} {d.getFullYear()}
         </Text>
       </View>
-      {post.text ? <Text style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{stripHtml(post.text)}</Text> : null}
+      {post.text ? <RichText html={post.text} style={{ color: t.text, fontSize: 16, lineHeight: 24 }} /> : null}
     </View>
   );
 }
@@ -82,8 +83,9 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
               ) : null}
             </View>
             <Text style={{ color: t.text3, fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={1}>
-              {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}
+              {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}{post.expiresAt ? ' · 24h' : ''}
             </Text>
+            {post.collabs && post.collabs.length ? <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }} numberOfLines={1}>with {post.collabs.map((c) => '@' + c.handle).join(', ')}</Text> : null}
           </View>
         </Pressable>
         <Pressable onPress={more} hitSlop={10} style={styles.more}><Icon name="more" size={21} color={t.text} /></Pressable>
@@ -115,12 +117,17 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
       ) : null}
 
       {isArt && text ? <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, fontWeight: '500', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 }}>{text}</Text> : null}
+      {post.tags && post.tags.length ? (
+        <Text style={{ color: t.sub, fontSize: 12.5, paddingHorizontal: 16, paddingBottom: 2 }} numberOfLines={2}>
+          Tagged: {post.tags.map((u) => '@' + u.handle).join('  ')}
+        </Text>
+      ) : null}
 
       <View style={styles.actions}>
-        <LikeButton liked={post.liked} count={post.likes} onPress={() => onLike(post)} />
+        <LikeButton liked={post.liked} count={post.likes} hideCount={post.hideCounts && !post.mine} onPress={() => onLike(post)} />
         <Pressable hitSlop={8} style={[styles.act, { flexDirection: 'row' }]} onPress={() => nav.navigate('Comments', { postId: post.id })}>
           <Icon name="comment" size={21} color={t.sub} />
-          {post.comments ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{post.comments}</Text> : null}
+          {post.comments && !(post.hideCounts && !post.mine) ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{post.comments}</Text> : null}
         </Pressable>
         {post.privacy !== 'private' ? (
           <Pressable hitSlop={8} style={styles.act} onPress={() => dlg.actions({ title: 'Share', items: [
@@ -142,7 +149,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         {post.forSale ? (
           <Pressable style={[styles.buy, { backgroundColor: t.chip }]} onPress={() => post.buyLink && Linking.openURL(/^https?:/i.test(post.buyLink) ? post.buyLink : 'https://' + post.buyLink).catch(() => {})}>
             <Icon name="cart" size={15} color={t.text} />
-            <Text style={{ color: t.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6, maxWidth: 84 }} numberOfLines={1}>{post.price || 'Buy'}</Text>
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6, maxWidth: 140 }} numberOfLines={1}>{(post.buyLabel || 'Buy') + (post.price ? ' · ' + post.price : '')}</Text>
           </Pressable>
         ) : null}
       </View>
