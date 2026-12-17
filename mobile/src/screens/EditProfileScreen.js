@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Switch } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,7 @@ export default function EditProfileScreen({ navigation }) {
   const [place, setPlace] = useState((profile && profile.location) || '');
   const isoToDmy = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
   const [bday, setBday] = useState(isoToDmy(profile && profile.birthday));
+  const [bdayPub, setBdayPub] = useState(!(profile && profile.birthday_public === false));
   const fmtDmy = (v) => { const d = v.replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
   const [avatar, setAvatar] = useState(null);
   const [banner, setBanner] = useState(null);
@@ -41,6 +42,7 @@ export default function EditProfileScreen({ navigation }) {
     setBusy(true);
     try {
       const f = { name: name.trim(), bio: bio.trim(), job: job.trim() || null, location: place.trim() || null };
+      f.birthday_public = bdayPub;
       if (!bday) f.birthday = null;
       else {
         const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(bday);
@@ -84,7 +86,11 @@ export default function EditProfileScreen({ navigation }) {
         <TextInput value={place} onChangeText={setPlace} maxLength={60} placeholder="e.g. Jakarta, Indonesia" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
         <Text style={[styles.l, { color: t.sub }]}>Birthday</Text>
         <TextInput value={bday} onChangeText={(v) => setBday(fmtDmy(v))} keyboardType="number-pad" maxLength={10} placeholder="DD/MM/YYYY" style={[styles.in, { backgroundColor: t.card, borderColor: t.line, color: t.text }]} placeholderTextColor={t.sub} />
-        <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Job, location and birthday are optional and visible on your profile.</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+          <Text style={{ color: t.text, fontSize: 14.5, fontWeight: '700' }}>Show birthday on profile</Text>
+          <Switch value={bdayPub} onValueChange={setBdayPub} />
+        </View>
+        <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>The day and month only, never the year. Job, location and birthday are optional and visible on your profile.</Text>
       </ScrollView>
       <ImageEditor
         visible={!!editing}

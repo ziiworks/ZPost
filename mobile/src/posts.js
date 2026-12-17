@@ -190,7 +190,7 @@ export async function createDiaryPost({ text, privacy = 'public', hideCounts = f
     type: 'diary',
     body: markupToHtml(text),
     media: [],
-    ratio: null,
+    ratio: '4/5',
     privacy,
     hide_counts: !!hideCounts,
     for_sale: false,

@@ -28,6 +28,7 @@ export default function Icon({ name, size = 22, color = '#000', sw }) {
     case 'back': body = <Path {...st} strokeWidth={3.2} d="M15 4.5l-7.5 7.5 7.5 7.5" />; break;
     case 'close': body = <Path {...st} strokeWidth={3.2} d="M18 6L6 18M6 6l12 12" />; break;
     case 'settings': body = <Path {...eo} d="M10.3 2.5h3.4l.5 2.3c.5.2 1 .5 1.4.8l2.2-.8 1.7 2.9-1.7 1.6c.1.5.1 1 0 1.5l1.7 1.6-1.7 2.9-2.2-.8c-.4.3-.9.6-1.4.8l-.5 2.3h-3.4l-.5-2.3c-.5-.200-1-.5-1.4-.8l-2.2.8-1.7-2.9 1.7-1.6a4.7 4.7 0 0 1 0-1.5L4.5 7.2l1.7-2.9 2.2.8c.4-.3.9-.6 1.4-.8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />; break;
+    case 'cake': body = <><Path {...f} d="M12 1.8c.9 1 1.5 1.9 1.5 2.7a1.5 1.5 0 0 1-3 0c0-.8.6-1.7 1.5-2.7z" /><Path {...f} d="M11.2 6h1.6v3h-1.6z" /><Path {...f} d="M6.5 9.8h11A2 2 0 0 1 19.5 11.8v2h-15v-2a2 2 0 0 1 2-2z" /><Path {...f} d="M4.5 15.6h15V19.5a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z" /></>; break;
     default: body = null;
   }
   return <Svg width={size} height={size} viewBox="0 0 24 24">{body}</Svg>;

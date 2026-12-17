@@ -5,17 +5,18 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '../theme';
-import { REACTIONS, Rx, rk } from '../reactions';
+
 import { light } from '../haptics';
 
 
 /** Menu tekan-lama ala Telegram: latar diburamkan, bar reaksi di atas, aksi di bawah pesan. */
+export const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
 export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, onEdit, canEdit, onDeleteMe, onDeleteAll }) {
   const t = useTheme();
   if (!item) return null;
   const mine = item.mine;
   const myEmoji = (item.reactions || []).find((r) => r.mine);
-  const myKey = myEmoji ? rk(myEmoji.emoji) : null;
   const act = (fn) => () => { light(); onClose(); setTimeout(fn, 60); };
   const rows = [
     { icon: 'arrow-undo', label: 'Reply', fn: onReply },
@@ -34,9 +35,9 @@ export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, o
       <View pointerEvents="box-none" style={[styles.wrap, { alignItems: mine ? 'flex-end' : 'flex-start' }]}>
         <Animated.View entering={ZoomIn.duration(170)} style={{ alignItems: mine ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
           <View style={[styles.rx, { backgroundColor: t.card }]}>
-            {REACTIONS.map(({ k: e }) => (
-              <Pressable key={e} onPress={act(() => onReact(myKey === e ? null : e))} style={[styles.em, myKey === e ? { backgroundColor: t.chip } : null]}>
-                <Rx k={e} size={26} />
+            {EMOJIS.map((e) => (
+              <Pressable key={e} onPress={act(() => onReact(myEmoji && myEmoji.emoji === e ? null : e))} style={[styles.em, myEmoji && myEmoji.emoji === e ? { backgroundColor: t.chip } : null]}>
+                <Text style={{ fontSize: 26 }}>{e}</Text>
               </Pressable>
             ))}
           </View>

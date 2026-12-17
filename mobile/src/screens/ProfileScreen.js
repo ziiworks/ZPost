@@ -36,14 +36,14 @@ function Stat({ n, label, t }) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function fmtBirthday(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
-  return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
+  return m ? m[3] + ' ' + MONTHS[Number(m[2]) - 1] : '';
 }
 
-function Meta({ ion, text, t }) {
+function Meta({ ion, icon, text, t }) {
   if (!text) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 16, marginTop: 8 }}>
-      <Ionicons name={ion} size={15} color={t.text} />
+      {icon ? <Icon name={icon} size={15} color={t.text} /> : <Ionicons name={ion} size={15} color={t.text} />}
       <Text style={{ color: t.text, fontSize: 13.5, fontWeight: '700', marginLeft: 6 }}>{text}</Text>
     </View>
   );
@@ -146,7 +146,7 @@ export default function ProfileScreen() {
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Meta ion="briefcase" text={profile && profile.job} t={t} />
-          <Meta ion="calendar" text={fmtBirthday(profile && profile.birthday)} t={t} />
+          <Meta icon="cake" text={!other || (profile && profile.birthday_public !== false) ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
         {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600', marginTop: 9 }}>{profile.bio}</Text> : null}

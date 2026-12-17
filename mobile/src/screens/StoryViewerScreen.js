@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, useWindowDimensions, StatusBar } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle as useAS } from 'react-native-reanimated';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle as useAS, useSharedValue, useAnimatedReaction, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
 import Avatar from '../components/Avatar';
@@ -29,7 +30,11 @@ export default function StoryViewerScreen({ route, navigation }) {
     const i = g.stories.findIndex((s) => !s.seen);
     return g.mine || i < 0 ? 0 : i;
   });
-  const [prog, setProg] = useState(0);
+  const progV = useSharedValue(0);
+  const nextRef = useRef(() => {});
+  const callNext = useCallback(() => nextRef.current(), []);
+  useAnimatedReaction(() => progV.get() >= 1, (done, was) => { if (done && !was) scheduleOnRN(callNext); });
+  const barStyle = useAS(() => ({ width: progV.get() * 100 + '%' }));
   const [paused, setPaused] = useState(false);
   const [text, setText] = useState('');
   const [likes, setLikes] = useState({});
@@ -44,13 +49,13 @@ export default function StoryViewerScreen({ route, navigation }) {
   const liked = likes[s.id] !== undefined ? likes[s.id] : s.liked;
 
   const next = useCallback(() => {
-    setProg(0);
+    progV.set(0);
     if (si < g.stories.length - 1) setSi(si + 1);
     else if (gi < groups.length - 1) { setGi(gi + 1); setSi(0); }
     else navigation.goBack();
   }, [si, gi, g, groups, navigation]);
   const prev = useCallback(() => {
-    setProg(0);
+    progV.set(0);
     if (si > 0) setSi(si - 1);
     else if (gi > 0) { setGi(gi - 1); setSi(0); }
   }, [si, gi]);
@@ -58,14 +63,12 @@ export default function StoryViewerScreen({ route, navigation }) {
   useEffect(() => { crumb('viewer story ' + String(s.id).slice(0, 8) + ' ' + ((s.media[0] && s.media[0].type) || 'text') + ' ' + (s.media[0] ? String(s.media[0].src).slice(-24) : '')); }, [s.id]); // eslint-disable-line
   useEffect(() => () => { crumbClear(); }, []);
   useEffect(() => { if (!s.mine && !g.hl) markViewed(s.id); setViewerN(null); if (s.mine && !g.hl) fetchViewers(s.id).then((v) => setViewerN(v)); }, [s.id]); // eslint-disable-line
+  nextRef.current = next;
   useEffect(() => {
-    if (paused || focus) return undefined;
-    const t0 = Date.now() - prog * dur;
-    const id = setInterval(() => {
-      const p = (Date.now() - t0) / dur;
-      if (p >= 1) { clearInterval(id); next(); } else setProg(p);
-    }, 60);
-    return () => clearInterval(id);
+    if (paused || focus) { cancelAnimation(progV); return undefined; }
+    const left = Math.max(0, 1 - progV.get());
+    progV.set(withTiming(1, { duration: dur * left, easing: Easing.linear }));
+    return () => cancelAnimation(progV);
   }, [paused, focus, s.id, dur]); // eslint-disable-line
 
   const swipe = Gesture.Pan().runOnJS(true).activeOffsetY([-1000, 10]).failOffsetX([-30, 30]).onEnd((e) => { if (e.translationY > 110) navigation.goBack(); });
@@ -112,7 +115,7 @@ export default function StoryViewerScreen({ route, navigation }) {
       <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <View style={styles.bars}>
           {g.stories.map((x, i) => (
-            <View key={x.id} style={styles.bar}><View style={{ height: 2, borderRadius: 1, backgroundColor: '#fff', width: (i < si ? 1 : i === si ? prog : 0) * 100 + '%' }} /></View>
+            <View key={x.id} style={styles.bar}>{i === si ? <Animated.View style={[{ height: 2, borderRadius: 1, backgroundColor: '#fff' }, barStyle]} /> : <View style={{ height: 2, borderRadius: 1, backgroundColor: '#fff', width: (i < si ? 100 : 0) + '%' }} />}</View>
           ))}
         </View>
         <View style={styles.head}>

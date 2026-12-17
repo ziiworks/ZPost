@@ -90,7 +90,7 @@ function Base({ story, width: W, height: H, active = true, onVideoEnd, muted }) 
     <View style={{ width: w, height: h, borderRadius: radius, overflow: 'hidden', backgroundColor: 'rgba(128,128,128,0.15)' }}>
       {media && media.type === 'video'
         ? <VideoLayer uri={media.src} active={active} onEnd={onVideoEnd} muted={muted} style={StyleSheet.absoluteFill} />
-        : media ? <Image source={{ uri: media.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        : media ? <Image source={{ uri: media.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" onLoadStart={() => crumb('image loading')} onLoad={(e) => crumb('image loaded ' + (e && e.source ? e.source.width + 'x' + e.source.height : ''))} onError={() => crumb('image error')} /> : null}
     </View>
   );
 

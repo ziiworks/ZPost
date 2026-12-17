@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { Rx, rk } from '../reactions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from '../theme';
@@ -321,8 +320,8 @@ export default function ChatScreen({ route, navigation }) {
         {item.reactions && item.reactions.length ? (
           <View style={{ flexDirection: 'row', marginTop: 3, gap: 4 }}>
             {item.reactions.map((r) => (
-              <Pressable key={r.emoji} onPress={() => react(item, r.mine ? null : rk(r.emoji))} style={[styles.chipRx, { backgroundColor: theirBg }, r.mine ? { borderColor: mineBg, borderWidth: 1.5 } : null]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Rx k={r.emoji} size={14} />{r.count > 1 ? <Text style={{ fontSize: 12, fontWeight: '800', color: t.text }}>{r.count}</Text> : null}</View>
+              <Pressable key={r.emoji} onPress={() => react(item, r.mine ? null : r.emoji)} style={[styles.chipRx, { backgroundColor: theirBg }, r.mine ? { borderColor: mineBg, borderWidth: 1.5 } : null]}>
+                <Text style={{ fontSize: 13 }}>{r.emoji}{r.count > 1 ? ' ' + r.count : ''}</Text>
               </Pressable>
             ))}
           </View>
