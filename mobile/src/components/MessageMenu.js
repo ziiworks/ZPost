@@ -5,9 +5,9 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '../theme';
+import { REACTIONS, Rx, rk } from '../reactions';
 import { light } from '../haptics';
 
-export const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 /** Menu tekan-lama ala Telegram: latar diburamkan, bar reaksi di atas, aksi di bawah pesan. */
 export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, onEdit, canEdit, onDeleteMe, onDeleteAll }) {
@@ -15,13 +15,14 @@ export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, o
   if (!item) return null;
   const mine = item.mine;
   const myEmoji = (item.reactions || []).find((r) => r.mine);
+  const myKey = myEmoji ? rk(myEmoji.emoji) : null;
   const act = (fn) => () => { light(); onClose(); setTimeout(fn, 60); };
   const rows = [
-    { icon: 'arrow-undo-outline', label: 'Reply', fn: onReply },
-    item.text ? { icon: 'copy-outline', label: 'Copy', fn: onCopy } : null,
-    canEdit ? { icon: 'create-outline', label: 'Edit', fn: onEdit } : null,
-    { icon: 'eye-off-outline', label: 'Delete for me', fn: onDeleteMe },
-    mine ? { icon: 'trash-outline', label: 'Delete for everyone', fn: onDeleteAll, danger: true } : null,
+    { icon: 'arrow-undo', label: 'Reply', fn: onReply },
+    item.text ? { icon: 'copy', label: 'Copy', fn: onCopy } : null,
+    canEdit ? { icon: 'create', label: 'Edit', fn: onEdit } : null,
+    { icon: 'eye-off', label: 'Delete for me', fn: onDeleteMe },
+    mine ? { icon: 'trash', label: 'Delete for everyone', fn: onDeleteAll, danger: true } : null,
   ].filter(Boolean);
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -33,9 +34,9 @@ export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, o
       <View pointerEvents="box-none" style={[styles.wrap, { alignItems: mine ? 'flex-end' : 'flex-start' }]}>
         <Animated.View entering={ZoomIn.duration(170)} style={{ alignItems: mine ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
           <View style={[styles.rx, { backgroundColor: t.card }]}>
-            {EMOJIS.map((e) => (
-              <Pressable key={e} onPress={act(() => onReact(myEmoji && myEmoji.emoji === e ? null : e))} style={[styles.em, myEmoji && myEmoji.emoji === e ? { backgroundColor: t.chip } : null]}>
-                <Text style={{ fontSize: 26 }}>{e}</Text>
+            {REACTIONS.map(({ k: e }) => (
+              <Pressable key={e} onPress={act(() => onReact(myKey === e ? null : e))} style={[styles.em, myKey === e ? { backgroundColor: t.chip } : null]}>
+                <Rx k={e} size={26} />
               </Pressable>
             ))}
           </View>
@@ -50,7 +51,7 @@ export default function MessageMenu({ item, onClose, onReact, onReply, onCopy, o
           <View style={[styles.card, { backgroundColor: t.card }]}>
             {rows.map((r, i) => (
               <Pressable key={r.label} onPress={act(r.fn)} style={[styles.row, i ? { borderTopColor: t.line, borderTopWidth: StyleSheet.hairlineWidth } : null]}>
-                <Text style={{ color: r.danger ? t.danger : t.text, fontSize: 15.5, fontWeight: '600', flex: 1 }}>{r.label}</Text>
+                <Text style={{ color: r.danger ? t.danger : t.text, fontSize: 15.5, fontWeight: '700', flex: 1 }}>{r.label}</Text>
                 <Ionicons name={r.icon} size={20} color={r.danger ? t.danger : t.text} />
               </Pressable>
             ))}

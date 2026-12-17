@@ -28,7 +28,7 @@ function Stat({ n, label, t }) {
   return (
     <View style={styles.stat}>
       <Text style={{ color: t.text, fontWeight: '700', fontSize: 18, letterSpacing: -0.5 }}>{n}</Text>
-      <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '500', marginTop: 2 }}>{label}</Text>
+      <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '600', marginTop: 2 }}>{label}</Text>
     </View>
   );
 }
@@ -44,7 +44,7 @@ function Meta({ ion, text, t }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 16, marginTop: 8 }}>
       <Ionicons name={ion} size={15} color={t.text} />
-      <Text style={{ color: t.text, fontSize: 13.5, fontWeight: '600', marginLeft: 6 }}>{text}</Text>
+      <Text style={{ color: t.text, fontSize: 13.5, fontWeight: '700', marginLeft: 6 }}>{text}</Text>
     </View>
   );
 }
@@ -143,13 +143,13 @@ export default function ProfileScreen() {
           <Text style={{ color: t.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.5, textShadowColor: t.bg + '80', textShadowRadius: 8 }} numberOfLines={1}>{name}</Text>
           <Ionicons name="checkmark-circle" size={16} color="#7a5cff" style={{ marginLeft: 6 }} />
         </View>
-        <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '500', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
+        <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Meta ion="briefcase" text={profile && profile.job} t={t} />
           <Meta ion="calendar" text={fmtBirthday(profile && profile.birthday)} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
-        {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '500', marginTop: 9 }}>{profile.bio}</Text> : null}
+        {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600', marginTop: 9 }}>{profile.bio}</Text> : null}
         <View style={[styles.streak, { backgroundColor: t.chip }]}>
           <Ionicons name={streak > 0 ? 'flame' : 'pencil'} size={14} color={streak > 0 ? '#ff7a1a' : t.sub} />
           <Text style={{ color: streak > 0 ? t.text : t.sub, fontSize: 12, fontWeight: '700', marginLeft: 6 }}>
@@ -194,7 +194,7 @@ export default function ProfileScreen() {
                     {m && m.type === 'image' ? <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
                   </View>
                 </View>
-                <Text style={{ color: t.text, fontSize: 11.5, fontWeight: '600', marginTop: 5, maxWidth: 70 }} numberOfLines={1}>{h.title}</Text>
+                <Text style={{ color: t.text, fontSize: 11.5, fontWeight: '700', marginTop: 5, maxWidth: 70 }} numberOfLines={1}>{h.title}</Text>
               </Pressable>
             );
           }}

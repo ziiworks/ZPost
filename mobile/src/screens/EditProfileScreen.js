@@ -61,7 +61,7 @@ export default function EditProfileScreen({ navigation }) {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <View style={styles.bar}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Cancel</Text></Pressable>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10}><Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>Cancel</Text></Pressable>
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Edit Profile</Text>
         <Pressable onPress={save} disabled={busy} hitSlop={10}>{busy ? <ActivityIndicator color={t.text} /> : <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Save</Text>}</Pressable>
       </View>

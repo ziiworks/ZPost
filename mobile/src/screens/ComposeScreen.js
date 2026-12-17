@@ -202,7 +202,7 @@ export default function ComposeScreen({ navigation, route }) {
         </View>
       </Section>
       <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line, marginTop: 12 }]}>
-        <Ionicons name="eye-off-outline" size={20} color={t.text} />
+        <Ionicons name="eye-off" size={20} color={t.text} />
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Hide like counts</Text>
           <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Others won't see likes and comment numbers. You still do.</Text>
@@ -246,7 +246,7 @@ export default function ComposeScreen({ navigation, route }) {
             <Pressable onPress={() => { light(); wrap('[b]', '[/b]'); }} style={styles.tbtn}><Text style={{ color: t.text, fontWeight: '900', fontSize: 18 }}>B</Text></Pressable>
             <Pressable onPress={() => { light(); wrap('[i]', '[/i]'); }} style={styles.tbtn}><Text style={{ color: t.text, fontStyle: 'italic', fontWeight: '700', fontSize: 18 }}>I</Text></Pressable>
             <View style={{ width: 1, height: 22, backgroundColor: t.line, marginHorizontal: 6 }} />
-            <Ionicons name="color-fill-outline" size={18} color={t.sub} style={{ marginRight: 4 }} />
+            <Ionicons name="color-fill" size={18} color={t.sub} style={{ marginRight: 4 }} />
             {Object.keys(HILITE).map((k) => (
               <Pressable key={k} onPress={() => { light(); wrap('[h=' + k + ']', '[/h]'); }} style={styles.tbtn}>
                 <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: HILITE[k] }} />
@@ -281,7 +281,7 @@ export default function ComposeScreen({ navigation, route }) {
               </Animated.View>
             ) : (
               <Pressable onPress={pick} style={{ width: maxW, height: maxW * 0.8, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={video ? 'videocam-outline' : 'images-outline'} size={36} color={t.sub} />
+                <Ionicons name={video ? 'videocam' : 'images'} size={36} color={t.sub} />
                 <Text style={{ color: t.sub, marginTop: 8 }}>{video ? 'Choose a video' : 'Choose photos'}</Text>
               </Pressable>
             )}
@@ -334,9 +334,9 @@ export default function ComposeScreen({ navigation, route }) {
         </View>
 
         <Section title="PEOPLE" t={t}>
-          <RowBtn icon="pricetag-outline" title="Tag people" value={tags.length ? tags.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('tags')} t={t} />
+          <RowBtn icon="pricetag" title="Tag people" value={tags.length ? tags.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('tags')} t={t} />
           <View style={{ height: 8 }} />
-          <RowBtn icon="people-outline" title="Invite collaborators" value={collabs.length ? collabs.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('collabs')} t={t} />
+          <RowBtn icon="people" title="Invite collaborators" value={collabs.length ? collabs.map((u) => '@' + u.handle).join(' ') : ''} onPress={() => setPicker('collabs')} t={t} />
           {collabs.length ? <Text style={{ color: t.text3, fontSize: 12, marginTop: 6 }}>Collaborators get an invite. The post shows their name after they accept.</Text> : null}
         </Section>
 
@@ -344,7 +344,7 @@ export default function ComposeScreen({ navigation, route }) {
 
         <Section title="DETAILS (OPTIONAL)" t={t}>
           <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
-            <Ionicons name="information-circle-outline" size={20} color={t.text} />
+            <Ionicons name="information-circle" size={20} color={t.text} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Add details</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Title, medium, size, year and tools.</Text>
@@ -362,7 +362,7 @@ export default function ComposeScreen({ navigation, route }) {
           ) : null}
           {!video ? (
             <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line, marginTop: 8 }]}>
-              <Ionicons name="color-palette-outline" size={20} color={t.text} />
+              <Ionicons name="color-palette" size={20} color={t.text} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Show color palette</Text>
                 <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Colors are picked from each photo.</Text>
@@ -374,7 +374,7 @@ export default function ComposeScreen({ navigation, route }) {
 
         <Section title="BUTTON (OPTIONAL)" t={t}>
           <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
-            <Ionicons name="cart-outline" size={20} color={t.text} />
+            <Ionicons name="cart" size={20} color={t.text} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Add a link button</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Sell it, or share a template or download.</Text>

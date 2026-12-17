@@ -46,13 +46,13 @@ export default function ChatThemeSheet({ visible, onClose, value, onChange, onPi
                 const on = (value.wall || 'none') === w.id;
                 return (
                   <Pressable key={w.id} onPress={() => set({ wall: w.id })} style={[styles.wall, { borderColor: on ? t.text : t.line, borderWidth: on ? 2.5 : 1, backgroundColor: t.chip }]}>
-                    {w.colors ? <LinearGradient colors={w.colors} style={StyleSheet.absoluteFill} /> : <Ionicons name="ban-outline" size={20} color={t.sub} />}
+                    {w.colors ? <LinearGradient colors={w.colors} style={StyleSheet.absoluteFill} /> : <Ionicons name="ban" size={20} color={t.sub} />}
                   </Pressable>
                 );
               })}
               <Pressable onPress={onPickPhoto} style={[styles.wall, { borderColor: value.wall === 'photo' ? t.text : t.line, borderWidth: value.wall === 'photo' ? 2.5 : 1, backgroundColor: t.chip }]}>
                 {value.photo ? <Image source={{ uri: value.photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                <Ionicons name="image-outline" size={20} color={value.photo ? '#fff' : t.sub} />
+                <Ionicons name="image" size={20} color={value.photo ? '#fff' : t.sub} />
               </Pressable>
             </View>
             <Pressable onPress={onReset} style={[styles.reset, { backgroundColor: t.chip }]}><Text style={{ color: t.text, fontWeight: '700' }}>Reset to default</Text></Pressable>

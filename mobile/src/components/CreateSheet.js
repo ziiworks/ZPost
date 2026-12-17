@@ -11,11 +11,11 @@ import { light } from '../haptics';
 
 const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1); // kurva sheet iOS
 const ROWS = [
-  { k: 'story', icon: 'add-circle-outline', title: 'Story', sub: 'Photo or video, visible for 24 hours' },
-  { k: 'day', icon: 'time-outline', title: '24-Hour Post', sub: 'Disappears after a day' },
-  { k: 'photo', icon: 'image-outline', title: 'Photo', sub: 'Paintings, photos, designs' },
-  { k: 'video', icon: 'videocam-outline', title: 'Video', sub: 'One video, original size' },
-  { k: 'diary', icon: 'document-text-outline', title: 'Diary', sub: 'Your daily notes' },
+  { k: 'story', icon: 'add-circle', title: 'Story', sub: 'Photo or video, visible for 24 hours' },
+  { k: 'day', icon: 'time', title: '24-Hour Post', sub: 'Disappears after a day' },
+  { k: 'photo', icon: 'image', title: 'Photo', sub: 'Paintings, photos, designs' },
+  { k: 'video', icon: 'videocam', title: 'Video', sub: 'One video, original size' },
+  { k: 'diary', icon: 'document-text', title: 'Diary', sub: 'Your daily notes' },
 ];
 const project = (v) => { 'worklet'; return (v / 1000) * 0.99 / 0.01; };
 

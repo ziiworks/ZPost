@@ -85,7 +85,7 @@ export default function ImageEditor({ visible, asset, aspect = 1, title = 'Edit 
     <Modal visible={!!visible} animationType="fade" onRequestClose={onCancel} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View style={styles.top}>
-          <Pressable onPress={onCancel} hitSlop={12}><Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>Cancel</Text></Pressable>
+          <Pressable onPress={onCancel} hitSlop={12}><Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>Cancel</Text></Pressable>
           <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{title}</Text>
           <Pressable onPress={done} disabled={busy || !cur} hitSlop={12}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>Done</Text>}</Pressable>
         </View>
@@ -117,7 +117,7 @@ function Tool({ icon, label, onPress }) {
   return (
     <Pressable onPress={onPress} style={{ alignItems: 'center', width: 76, paddingVertical: 8 }}>
       <Ionicons name={icon} size={24} color="#fff" />
-      <Text style={{ color: '#fff', fontSize: 11.5, marginTop: 4, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: '#fff', fontSize: 11.5, marginTop: 4, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
 }

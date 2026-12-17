@@ -109,8 +109,8 @@ function Root() {
     dark: t.name !== 'light',
     colors: { primary: t.accent, background: t.bg, card: t.card, text: t.text, border: t.line, notification: t.danger },
     fonts: {
-      regular: { fontFamily: 'sans-serif', fontWeight: '400' },
-      medium: { fontFamily: 'sans-serif-medium', fontWeight: '500' },
+      regular: { fontFamily: 'sans-serif', fontWeight: '500' },
+      medium: { fontFamily: 'sans-serif-medium', fontWeight: '600' },
       bold: { fontFamily: 'sans-serif', fontWeight: '700' },
       heavy: { fontFamily: 'sans-serif', fontWeight: '800' },
     },

@@ -116,7 +116,7 @@ export default function HomeScreen() {
           {q ? <Ionicons name="close-circle" size={20} color={t.sub} onPress={() => setQ('')} /> : null}
         </View>
         <Pressable onPress={() => nav.navigate('Activity')} hitSlop={8} style={[styles.bell, { backgroundColor: t.chip }]}>
-          <Ionicons name="notifications-outline" size={22} color={t.text} />
+          <Ionicons name="notifications" size={22} color={t.text} />
           {dot ? <View style={styles.dot} /> : null}
         </Pressable>
       </View>

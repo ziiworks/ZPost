@@ -48,7 +48,7 @@ export default function MessagesScreen() {
     { label: c.pinned ? 'Unpin' : 'Pin to top', onPress: () => pick({ pinned: !c.pinned })(c) },
     { label: c.archived ? 'Unarchive' : 'Archive', onPress: () => pick({ archived: !c.archived })(c) },
     { label: 'Label…', onPress: () => dlg.actions({ title: 'Label', items: [
-      ...Object.entries(LABELS).map(([k, l]) => ({ label: l + (c.label === k ? ' ✓' : ''), onPress: () => pick({ label: c.label === k ? null : k })(c) })),
+      ...Object.entries(LABELS).map(([k, l]) => ({ label: l + (c.label === k ? '  •' : ''), onPress: () => pick({ label: c.label === k ? null : k })(c) })),
       ...(c.label ? [{ label: 'Remove label', danger: true, onPress: () => pick({ label: null })(c) }] : []),
     ] }) },
   ] });

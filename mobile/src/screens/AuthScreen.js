@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, height: 44, fontSize: 15, paddingHorizontal: 0 },
-  show: { fontSize: 13, fontWeight: '600' },
+  show: { fontSize: 13, fontWeight: '700' },
   hair: { height: 1.5, overflow: 'hidden' },
   cta: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginTop: 30 },
 });

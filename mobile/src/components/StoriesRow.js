@@ -52,5 +52,5 @@ const styles = StyleSheet.create({
   item: { width: 76, alignItems: 'center', marginRight: 2 },
   ring: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   plus: { position: 'absolute', right: 0, bottom: 0, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 11.5, fontWeight: '600', marginTop: 5, maxWidth: 72 },
+  name: { fontSize: 11.5, fontWeight: '700', marginTop: 5, maxWidth: 72 },
 });

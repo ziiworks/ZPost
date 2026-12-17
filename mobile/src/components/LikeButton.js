@@ -21,7 +21,7 @@ export default function LikeButton({ liked, count, onPress, hideCount }) {
       style={{ flexDirection: 'row', alignItems: 'center', height: 38, paddingHorizontal: 10 }}
     >
       <Animated.View style={st}><Icon name="heart" size={21} color={c} fill={liked ? c : 'none'} /></Animated.View>
-      {hideCount ? null : <Text style={{ color: c, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{count}</Text>}
+      {hideCount ? null : <Text style={{ color: c, marginLeft: 6, fontWeight: '700', fontSize: 13 }}>{count}</Text>}
     </Pressable>
   );
 }

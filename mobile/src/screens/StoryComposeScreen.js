@@ -142,7 +142,7 @@ export default function StoryComposeScreen({ navigation, route }) {
         <StoryCanvas story={preview} width={W} height={H} active={false} muted />
         {!asset && !texts.length && !strokes.length ? (
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="box-none">
-            <Text style={{ color: 'rgba(0,0,0,0.35)', fontSize: 15, fontWeight: '600' }}>Pick a photo or tap Aa</Text>
+            <Text style={{ color: 'rgba(0,0,0,0.35)', fontSize: 15, fontWeight: '700' }}>Pick a photo or tap Aa</Text>
           </View>
         ) : null}
         {/* hasil yang sudah jadi */}

@@ -89,7 +89,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
                 <View style={[styles.badge, { backgroundColor: t.chip }]}><Icon name="lock" size={10} color={t.sub} /><Text style={{ color: t.sub, fontSize: 10, fontWeight: '700', marginLeft: 3 }}>Private</Text></View>
               ) : null}
             </View>
-            <Text style={{ color: t.text3, fontSize: 12, fontWeight: '500', marginTop: 1 }} numberOfLines={1}>
+            <Text style={{ color: t.text3, fontSize: 12, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
               {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}{post.expiresAt ? ' · 24h' : ''}
             </Text>
           </View>
@@ -103,7 +103,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         <View style={styles.label}>
           <Pressable style={{ flex: 1 }} onPress={() => (d.title || sub || d.tools) && setDetail(true)}>
             {d.title ? <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{d.title}</Text> : null}
-            {sub ? <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '600' }}>{sub}</Text> : null}
+            {sub ? <Text style={{ color: t.sub, fontSize: 11.5, fontWeight: '700' }}>{sub}</Text> : null}
             {d.title || sub || d.tools ? <View style={[styles.more2, { backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: '700' }}>View details ›</Text></View> : null}
           </Pressable>
           {pal.length ? (
@@ -122,13 +122,13 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
         </View>
       ) : null}
 
-      {isArt && text ? <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, fontWeight: '500', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 }}>{text}</Text> : null}
+      {isArt && text ? <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, fontWeight: '600', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 }}>{text}</Text> : null}
 
       <View style={styles.actions}>
         <LikeButton liked={post.liked} count={post.likes} hideCount={post.hideCounts && !post.mine} onPress={() => onLike(post)} />
         <Pressable hitSlop={8} style={[styles.act, { flexDirection: 'row' }]} onPress={() => nav.navigate('Comments', { postId: post.id })}>
           <Icon name="comment" size={21} color={t.sub} />
-          {post.comments && !(post.hideCounts && !post.mine) ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '600', fontSize: 13 }}>{post.comments}</Text> : null}
+          {post.comments && !(post.hideCounts && !post.mine) ? <Text style={{ color: t.sub, marginLeft: 6, fontWeight: '700', fontSize: 13 }}>{post.comments}</Text> : null}
         </Pressable>
         {post.privacy !== 'private' ? (
           <Pressable hitSlop={8} style={styles.act} onPress={() => dlg.actions({ title: 'Share', items: [

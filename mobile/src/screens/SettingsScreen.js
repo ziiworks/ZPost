@@ -36,7 +36,7 @@ export default function SettingsScreen({ navigation }) {
   const Row = ({ icon, label, onPress, color }) => (
     <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: t.line }]}>
       <Ionicons name={icon} size={21} color={color || t.text} />
-      <Text style={{ color: color || t.text, fontSize: 15.5, fontWeight: '600', marginLeft: 14, flex: 1 }}>{label}</Text>
+      <Text style={{ color: color || t.text, fontSize: 15.5, fontWeight: '700', marginLeft: 14, flex: 1 }}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={t.text3} />
     </Pressable>
   );
@@ -45,7 +45,7 @@ export default function SettingsScreen({ navigation }) {
       <View style={styles.bar}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Ionicons name="chevron-back" size={22} color={t.text} />
-          <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>Back</Text>
+          <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>Back</Text>
         </Pressable>
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', position: 'absolute', left: 0, right: 0, textAlign: 'center', zIndex: -1 }}>Settings</Text>
       </View>
@@ -55,17 +55,17 @@ export default function SettingsScreen({ navigation }) {
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>NOTIFICATIONS</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="notifications-outline" size={21} color={t.text} />
+            <Ionicons name="notifications" size={21} color={t.text} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Push notifications</Text>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Push notifications</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Likes, reposts, followers, and messages</Text>
             </View>
             <Switch value={push} onValueChange={togglePush} />
           </View>
           <View style={[styles.row, { borderBottomWidth: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
-            <Ionicons name="flame-outline" size={21} color={t.text} />
+            <Ionicons name="flame" size={21} color={t.text} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Daily streak reminders</Text>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Daily streak reminders</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>At 12:00 and 18:00 if you haven't posted yet</Text>
             </View>
             <Switch value={remind} onValueChange={(v) => { setRemind(v); setRemindersEnabled(v).catch(() => {}); }} />
@@ -74,17 +74,17 @@ export default function SettingsScreen({ navigation }) {
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>PRIVACY</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="radio-button-on-outline" size={21} color={t.text} />
+            <Ionicons name="radio-button-on" size={21} color={t.text} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Show online status</Text>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Show online status</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Let others see when you are online or last seen</Text>
             </View>
             <Switch value={showAct} onValueChange={toggleAct} />
           </View>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="checkmark-done-outline" size={21} color={t.text} />
+            <Ionicons name="checkmark-done" size={21} color={t.text} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600' }}>Read receipts</Text>
+              <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Read receipts</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Show "Seen" in chats. If off, you also won't see others' "Seen"</Text>
             </View>
             <Switch value={rcpt} onValueChange={toggleRcpt} />
@@ -94,9 +94,9 @@ export default function SettingsScreen({ navigation }) {
         <Segmented items={[['everyone', 'Everyone'], ['followers', 'Followers'], ['nobody', 'No one']]} value={who} onChange={changeWho} />
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>ACCOUNT</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
-          <Row icon="person-outline" label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
+          <Row icon="person" label="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
           <Row
-            icon="log-out-outline"
+            icon="log-out"
             label={'Sign out' + (profile && profile.handle ? ' (@' + profile.handle + ')' : '')}
             color={t.danger}
             onPress={() => dlg.confirm({ title: 'Sign out?', message: 'You can sign back in anytime.', confirmText: 'Sign out', danger: true, onConfirm: signOut })}

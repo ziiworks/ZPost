@@ -41,10 +41,10 @@ export default function DetailSheet({ post, visible, onClose, index = 0 }) {
           <View style={{ marginTop: 10 }}>
             {rows.length ? rows.map(([k, v]) => (
               <View key={k} style={{ flexDirection: 'row', paddingVertical: 3 }}>
-                <Text style={{ color: t.sub, width: 70, fontSize: 13, fontWeight: '600' }}>{k}</Text>
-                <Text style={{ color: t.text, flex: 1, fontSize: 13, fontWeight: '600' }}>{v}</Text>
+                <Text style={{ color: t.sub, width: 70, fontSize: 13, fontWeight: '700' }}>{k}</Text>
+                <Text style={{ color: t.text, flex: 1, fontSize: 13, fontWeight: '700' }}>{v}</Text>
               </View>
-            )) : <Text style={{ color: t.sub, fontSize: 13, fontWeight: '600' }}>No details yet</Text>}
+            )) : <Text style={{ color: t.sub, fontSize: 13, fontWeight: '700' }}>No details yet</Text>}
           </View>
           {pal.length && !d.noPalette ? (
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>

@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { Rx, rk } from '../reactions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from '../theme';
@@ -260,7 +261,7 @@ export default function ChatScreen({ route, navigation }) {
   const hideMe = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await hideMessage(m.id); } catch { pull(); } };
   const delAll = async (m) => { setMsgs((cur) => cur.filter((x) => x.id !== m.id)); try { await deleteMessage(m.id); } catch { pull(); } };
   const react = async (m, emoji) => { try { await setReaction(m.id, emoji); } catch (e) { dlg.alert('Could not react', String(e.message || e)); } pull(); };
-  const quoteOf = (m) => (m ? (m.text ? m.text : m.postId ? '🖼 Shared post' : m.kind === 'video' ? '🎬 Video' : m.kind === 'file' ? '📎 ' + (m.fileName || 'File') : m.img ? '📷 Photo' : '') : 'Original message');
+  const quoteOf = (m) => (m ? (m.text ? m.text : m.postId ? 'Shared post' : m.kind === 'video' ? 'Video' : m.kind === 'file' ? (m.fileName || 'File') : m.img ? 'Photo' : '') : 'Original message');
 
   const renderItem = ({ item, index }) => {
     const mine = item.mine;
@@ -290,7 +291,7 @@ export default function ChatScreen({ route, navigation }) {
           ) : null}
           {item.kind === 'file' ? (
             <Pressable onPress={() => item.fileUrl && Linking.openURL(item.fileUrl).catch(() => {})} onLongPress={() => onLong(item)} delayLongPress={260} style={[styles.file, { backgroundColor: mine ? mineBg : theirBg }]}>
-              <Ionicons name="document-text-outline" size={26} color={mine ? mineFg : theirFg} />
+              <Ionicons name="document-text" size={26} color={mine ? mineFg : theirFg} />
               <View style={{ marginLeft: 10, flexShrink: 1 }}>
                 <Text style={{ color: mine ? mineFg : theirFg, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>{item.fileName || 'File'}</Text>
                 <Text style={{ color: mine ? mineFg : theirFg, opacity: 0.7, fontSize: 12 }}>{fmtSize(item.fileSize)}{item.fileSize ? ' · ' : ''}Tap to open</Text>
@@ -300,7 +301,7 @@ export default function ChatScreen({ route, navigation }) {
           {item.postId ? (
             item.card && !item.card.missing ? (
               <Pressable onPress={() => navigation.navigate('PostView', { id: item.postId })} onLongPress={() => onLong(item)} delayLongPress={260} style={[styles.postCard, { backgroundColor: theirBg }]}>
-                {item.card.thumb ? <Image source={{ uri: item.card.thumb }} style={{ width: 230, height: 230 }} contentFit="cover" /> : <View style={{ width: 230, height: 120, backgroundColor: t.s3, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="book-outline" size={30} color={t.sub} /></View>}
+                {item.card.thumb ? <Image source={{ uri: item.card.thumb }} style={{ width: 230, height: 230 }} contentFit="cover" /> : <View style={{ width: 230, height: 120, backgroundColor: t.s3, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="book" size={30} color={t.sub} /></View>}
                 <View style={{ padding: 10 }}>
                   <Text style={{ color: theirFg, fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>{item.card.by}</Text>
                   {item.card.title ? <Text style={{ color: theirFg, opacity: 0.8, fontSize: 13, marginTop: 2 }} numberOfLines={2}>{item.card.title}</Text> : null}
@@ -320,8 +321,8 @@ export default function ChatScreen({ route, navigation }) {
         {item.reactions && item.reactions.length ? (
           <View style={{ flexDirection: 'row', marginTop: 3, gap: 4 }}>
             {item.reactions.map((r) => (
-              <Pressable key={r.emoji} onPress={() => react(item, r.mine ? null : r.emoji)} style={[styles.chipRx, { backgroundColor: theirBg }, r.mine ? { borderColor: mineBg, borderWidth: 1.5 } : null]}>
-                <Text style={{ fontSize: 13 }}>{r.emoji}{r.count > 1 ? ' ' + r.count : ''}</Text>
+              <Pressable key={r.emoji} onPress={() => react(item, r.mine ? null : rk(r.emoji))} style={[styles.chipRx, { backgroundColor: theirBg }, r.mine ? { borderColor: mineBg, borderWidth: 1.5 } : null]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Rx k={r.emoji} size={14} />{r.count > 1 ? <Text style={{ fontSize: 12, fontWeight: '800', color: t.text }}>{r.count}</Text> : null}</View>
               </Pressable>
             ))}
           </View>
@@ -346,12 +347,12 @@ export default function ChatScreen({ route, navigation }) {
         <Pressable onPress={() => navigation.navigate('UserProfile', { uid })} style={[styles.pill, { backgroundColor: t.chip }]}>
           <Avatar uri={avatar} name={name} size={36} />
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '800' }} numberOfLines={1}>{name}{muted ? '  🔕' : ''}</Text>
-            {typing ? <Text style={{ color: '#30D158', fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>typing…</Text> : pres ? <Text style={{ color: pres.online ? '#30D158' : t.sub, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>{pres.text}</Text> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 15.5, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{name}</Text>{muted ? <Ionicons name="notifications-off" size={13} color={t.sub} style={{ marginLeft: 6 }} /> : null}</View>
+            {typing ? <Text style={{ color: '#30D158', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>typing…</Text> : pres ? <Text style={{ color: pres.online ? '#30D158' : t.sub, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>{pres.text}</Text> : null}
           </View>
           {pres && pres.online ? <View style={styles.onDot} /> : null}
         </Pressable>
-        <Pressable onPress={() => setThemeOpen(true)} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="color-palette-outline" size={21} color={t.text} /></Pressable>
+        <Pressable onPress={() => setThemeOpen(true)} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="color-palette" size={21} color={t.text} /></Pressable>
         <Pressable onPress={menu} hitSlop={6} style={[styles.circle, { backgroundColor: t.chip }]}><Ionicons name="menu" size={24} color={t.text} /></Pressable>
       </View>
       )}
@@ -377,7 +378,7 @@ export default function ChatScreen({ route, navigation }) {
         renderItem={renderItem}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingVertical: 10 }}
-        ListEmptyComponent={<Text style={{ color: t.sub, textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] }}>Say hi 👋</Text>}
+        ListEmptyComponent={<Text style={{ color: t.sub, textAlign: 'center', marginTop: 40, transform: [{ scaleY: -1 }] }}>Say hi</Text>}
       />
       )}
       {searching ? null : null}
@@ -420,7 +421,7 @@ export default function ChatScreen({ route, navigation }) {
             {text.trim() ? (
               <Pressable onPress={() => send()} disabled={busy} hitSlop={6} style={[styles.cam, { backgroundColor: mineBg }]}><Icon name="share" size={18} color={mineFg} /></Pressable>
             ) : (
-              <Pressable onPress={sendVideoOrPhoto} hitSlop={8} style={styles.iconBtn}><Ionicons name="image-outline" size={24} color={t.text} /></Pressable>
+              <Pressable onPress={sendVideoOrPhoto} hitSlop={8} style={styles.iconBtn}><Ionicons name="image" size={24} color={t.text} /></Pressable>
             )}
           </View>
         </View>

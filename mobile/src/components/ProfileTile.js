@@ -23,7 +23,7 @@ export default function ProfileTile({ item, width, onOpen }) {
     return (
       <Thumb onOpen={onOpen} style={[styles.tile, { width, height: h, backgroundColor: t.chip }]}>
         <View style={{ flex: 1, padding: 10, justifyContent: 'center' }}>
-          <Text style={{ color: t.sub, fontSize: 11.5, lineHeight: 16, fontWeight: '600', textAlign: 'center' }} numberOfLines={7}>{strip(item.text) || '—'}</Text>
+          <Text style={{ color: t.sub, fontSize: 11.5, lineHeight: 16, fontWeight: '700', textAlign: 'center' }} numberOfLines={7}>{strip(item.text) || '—'}</Text>
         </View>
         <View style={[styles.date, { backgroundColor: t.card }]}><Text style={{ color: t.text, fontSize: 12, fontWeight: '700' }}>{d.getDate()}</Text></View>
         {lock}

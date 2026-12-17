@@ -7,7 +7,7 @@ const prof = async (ids) => {
   const r = await rest(`profiles?select=id,handle,name,avatar_url&id=in.(${ids.join(',')})`).catch(() => []);
   return new Map((r || []).map((p) => [p.id, p]));
 };
-export const previewOf = (m) => (m.body ? m.body : m.post_id ? '🖼 Shared post' : m.media_kind === 'video' ? '🎬 Video' : m.media_kind === 'file' ? '📎 ' + (m.file_name || 'File') : m.image_url ? '📷 Photo' : '');
+export const previewOf = (m) => (m.body ? m.body : m.post_id ? 'Shared post' : m.media_kind === 'video' ? 'Video' : m.media_kind === 'file' ? (m.file_name || 'File') : m.image_url ? 'Photo' : '');
 const safeName = (n, fb) => String(n || fb).replace(/[^A-Za-z0-9._-]/g, '_').slice(-80) || fb;
 
 export async function relations() {
