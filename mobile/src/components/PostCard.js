@@ -42,6 +42,13 @@ function palOf(post, idx = 0) {
   return idx === 0 && Array.isArray(post.palette) ? post.palette : [];
 }
 
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const stamp = (ts) => {
+  const d = new Date(ts);
+  const y = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '';
+  return d.getDate() + ' ' + MON[d.getMonth()] + y + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
+
 function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, active }) {
   const t = useTheme();
   const dlg = useDialog();
@@ -86,11 +93,11 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 14, letterSpacing: -0.3, flexShrink: 1 }} numberOfLines={1}>{post.collabs && post.collabs.length ? post.name + ' and ' + post.collabs.map((c) => c.name).join(', ') : post.name}</Text>
               {post.privacy === 'private' ? (
-                <View style={[styles.badge, { backgroundColor: t.chip }]}><Icon name="lock" size={10} color={t.sub} /><Text style={{ color: t.sub, fontSize: 10, fontWeight: '700', marginLeft: 3 }}>Private</Text></View>
+                <View style={{ marginLeft: 6 }}><Icon name="lock" size={11} color={t.sub} /></View>
               ) : null}
             </View>
             <Text style={{ color: t.text3, fontSize: 12, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
-              {typeLabel} · {timeAgo(post.createdAt)} · {post.privacy === 'private' ? 'locked' : 'public'}{post.expiresAt ? ' · 24h' : ''}
+              {[post.location, stamp(post.createdAt)].filter(Boolean).join(' · ')}{post.expiresAt ? ' · 24h' : ''}
             </Text>
           </View>
         </Pressable>

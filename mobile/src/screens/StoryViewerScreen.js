@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, TextInput, StyleSheet, useWindowDimensions, StatusBar } from 'react-native';
+import { View, Text, Pressable, TextInput, StyleSheet, useWindowDimensions, Keyboard } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle as useAS, useSharedValue, useAnimatedReaction, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle as useAS, useSharedValue, useAnimatedReaction, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../theme';
 import { useDialog } from '../components/Dialog';
@@ -21,8 +21,12 @@ export default function StoryViewerScreen({ route, navigation }) {
   const t = useTheme();
   const dlg = useDialog();
   const insets = useSafeAreaInsets();
-  const keyboard = useAnimatedKeyboard();
-  const footKb = useAS(() => ({ transform: [{ translateY: -keyboard.height.value }] }));
+  const [kbH, setKbH] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', (e) => setKbH(e.endCoordinates ? e.endCoordinates.height : 0));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKbH(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
   const { width: W, height: H } = useWindowDimensions();
   const [gi, setGi] = useState(gi0);
   const [si, setSi] = useState(() => {
@@ -97,7 +101,6 @@ export default function StoryViewerScreen({ route, navigation }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <StatusBar hidden={false} barStyle="light-content" />
       <GestureDetector gesture={swipe}>
         <View style={{ flex: 1 }}>
           <StoryCanvas key={s.id} story={s} width={W} height={H} active={!paused && !focus} onVideoEnd={next} />
@@ -131,7 +134,7 @@ export default function StoryViewerScreen({ route, navigation }) {
       {s.sharedPostId ? (
         <Pressable onPress={() => navigation.navigate('PostView', { id: s.sharedPostId })} style={[styles.viewPost, { bottom: insets.bottom + 70 }]}><Text style={styles.pillT}>View post ›</Text></Pressable>
       ) : null}
-      <Animated.View style={[styles.foot, { paddingBottom: insets.bottom + 12 }, footKb]} pointerEvents="box-none">
+      <Animated.View style={[styles.foot, { paddingBottom: insets.bottom + 12, transform: [{ translateY: -kbH }] }]} pointerEvents="box-none">
         {g.hl ? null : s.mine ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
             <Pressable onPress={showViewers} style={styles.pill}><Text style={styles.pillT}>{viewerN === null ? '…' : viewerN.length} viewers</Text></Pressable>

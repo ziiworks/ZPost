@@ -7,7 +7,6 @@ import { useTheme } from '../theme';
 import PostCard from '../components/PostCard';
 import PullList from '../components/PullList';
 import { SkeletonFeed } from '../components/Skeleton';
-import Segmented from '../components/Segmented';
 import { fetchFeed, setLike, setRepost, deletePost } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
@@ -30,7 +29,6 @@ export default function HomeScreen() {
   const [groups, setGroups] = useState([]);
   useEffect(() => { if (focused) fetchStoryGroups().then(setGroups).catch(() => {}); }, [focused]);
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,11 +89,10 @@ export default function HomeScreen() {
     const s = q.trim().toLowerCase();
     return items.filter((p) => {
       if (p.expiresAt && p.expiresAt <= now) return false;
-      if (tab === 'art' ? p.type !== 'art' : p.type === 'art') return false;
       if (!s) return true;
       return (p.name + ' ' + p.handle + ' ' + stripHtml(p.text)).toLowerCase().includes(s);
     });
-  }, [items, tab, q]);
+  }, [items, q]);
 
   const renderItem = useCallback(({ item, index }) => <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={index < 3 ? index + 1 : 0} active={focused && item.id === activeId} />, [onLike, onRepost, onDelete, focused, activeId]);
 
@@ -121,7 +118,6 @@ export default function HomeScreen() {
         </Pressable>
       </View>
       {!q ? <View style={{ marginHorizontal: -16, marginTop: 12 }}><StoriesRow groups={groups} /></View> : null}
-      <Segmented items={[['art', 'Photo'], ['diary', 'Diary']]} value={tab} onChange={setTab} style={{ marginTop: 12 }} />
     </View>
   );
 
@@ -150,7 +146,7 @@ export default function HomeScreen() {
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 30 }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 17 }}>{error ? 'Could not load' : 'Nothing here yet'}</Text>
               <Text style={{ color: t.sub, marginTop: 6, textAlign: 'center' }}>
-                {error || (q ? 'No results.' : tab === 'art' ? 'Post a photo with the + button.' : 'No diary entries yet.')}
+                {error || (q ? 'No results.' : 'Post something with the + button.')}
               </Text>
             </View>
           )

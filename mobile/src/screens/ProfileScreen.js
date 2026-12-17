@@ -16,7 +16,8 @@ import { useTheme } from '../theme';
 import { useAuth } from '../auth';
 import Avatar from '../components/Avatar';
 import Segmented from '../components/Segmented';
-import { fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
+import PostCard from '../components/PostCard';
+import { setLike, setRepost, deletePost, fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
 import { WEB_URL } from '../api';
@@ -103,6 +104,21 @@ export default function ProfileScreen() {
   }, [uid, other]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onFeedChanged(load), [load]);
+
+  const onLike = useCallback(async (post) => {
+    const nx = !post.liked;
+    setPosts((c) => c.map((p) => (p.id === post.id ? { ...p, liked: nx, likes: p.likes + (nx ? 1 : -1) } : p)));
+    try { await setLike(post.id, nx); } catch { setPosts((c) => c.map((p) => (p.id === post.id ? { ...p, liked: !nx, likes: p.likes + (nx ? -1 : 1) } : p))); }
+  }, []);
+  const onRepost = useCallback(async (post) => {
+    const nx = !post.reposted;
+    setPosts((c) => c.map((p) => (p.id === post.id ? { ...p, reposted: nx } : p)));
+    try { await setRepost(post.id, nx); } catch { setPosts((c) => c.map((p) => (p.id === post.id ? { ...p, reposted: !nx } : p))); }
+  }, []);
+  const onDelete = useCallback(async (post) => {
+    setPosts((c) => c.filter((p) => p.id !== post.id));
+    try { await deletePost(post.id); } catch { load(); }
+  }, [load]);
 
   const live = useMemo(() => (locked ? [] : posts.filter((p) => (!p.expiresAt || p.expiresAt > Date.now()) && (!other || p.privacy !== 'private'))), [posts, locked, other]);
   const totalLikes = useMemo(() => live.reduce((a, p) => a + p.likes, 0), [live]);
@@ -211,7 +227,8 @@ export default function ProfileScreen() {
 
   const GAP = 3;
   const colW = Math.floor((width - GAP * 4) / 3);
-  const renderItem = () => (
+  const diaryMode = filter === 'diary';
+  const renderItem = ({ item }) => diaryMode ? <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={0} active={false} /> : (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: GAP, gap: GAP }}>
       {data.map((item, index) => (
         <ProfileTile key={item.id} item={item} width={colW} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
@@ -224,8 +241,8 @@ export default function ProfileScreen() {
       <Animated.FlatList
         onScroll={onScroll}
         scrollEventThrottle={16}
-        data={[1]}
-        keyExtractor={() => 'grid'}
+        data={diaryMode ? data : [1]}
+        keyExtractor={(x) => (diaryMode ? x.id : 'grid')}
         ListHeaderComponent={header}
         renderItem={renderItem}
         contentContainerStyle={{ paddingBottom: 130 }}

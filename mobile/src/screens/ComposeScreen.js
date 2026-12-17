@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Switch, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, useAnimatedKeyboard } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -92,6 +93,10 @@ export default function ComposeScreen({ navigation, route }) {
   const [radius, setRadius] = useState(0);
   const rv = useSharedValue(0);
   const [privacy, setPrivacy] = useState('public');
+  const [loc, setLoc] = useState('');
+  const [recents, setRecents] = useState([]);
+  useEffect(() => { AsyncStorage.getItem('zpost_recent_places').then((v) => { try { setRecents(v ? JSON.parse(v) : []); } catch {} }).catch(() => {}); }, []);
+  const saveRecent = (v) => { const x = (v || '').trim(); if (!x) return; AsyncStorage.setItem('zpost_recent_places', JSON.stringify([x, ...recents.filter((r) => r !== x)].slice(0, 8))).catch(() => {}); };
   const [hideCounts, setHideCounts] = useState(false);
   const [tags, setTags] = useState([]);
   const [collabs, setCollabs] = useState([]);
@@ -150,9 +155,9 @@ export default function ComposeScreen({ navigation, route }) {
     if (buyOn && buyLabel === 'Custom' && !label) return dlg.alert('Add button text', 'Type what the button should say.');
     setBusy(true);
     try {
-      if (diary) await createDiaryPost({ text, privacy, hideCounts });
+      if (diary) await createDiaryPost({ text, privacy, hideCounts, location: loc });
       else await createArtPost({
-        assets, text, ratio, radius, privacy, hideCounts, ephemeral,
+        assets, text, ratio, radius, privacy, hideCounts, ephemeral, location: loc,
         tags: tags.map((u) => u.uid), collabs: collabs.map((u) => u.uid),
         buy: buyOn ? { url: buyUrl, label, price: buyPrice } : null,
         detail: (detailOn || !showPal) ? {
@@ -160,6 +165,7 @@ export default function ComposeScreen({ navigation, route }) {
           ...(!showPal ? { noPalette: true } : {}),
         } : null,
       });
+      saveRecent(loc);
       feedChanged();
       navigation.goBack();
     } catch (e) {
@@ -193,8 +199,24 @@ export default function ComposeScreen({ navigation, route }) {
     </Pressable>
   );
 
+  const locBlock = (
+    <Section title="LOCATION" t={t}>
+      <View style={[styles.rowBtn, { backgroundColor: t.card, borderColor: t.line }]}>
+        <Ionicons name="location" size={20} color={t.text} />
+        <TextInput value={loc} onChangeText={setLoc} maxLength={80} placeholder="Add location" placeholderTextColor={t.sub} style={{ flex: 1, marginLeft: 12, color: t.text, fontSize: 15, fontWeight: '700', paddingVertical: 0 }} />
+        {loc ? <Ionicons name="close-circle" size={18} color={t.sub} onPress={() => setLoc('')} /> : null}
+      </View>
+      {recents.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          {recents.filter((r) => r !== loc).slice(0, 5).map((r) => <Chip key={r} on={false} label={r} onPress={() => setLoc(r)} t={t} />)}
+        </View>
+      ) : null}
+    </Section>
+  );
+
   const privacyBlock = (
     <>
+      {locBlock}
       <Section title="AUDIENCE" t={t}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Chip on={privacy === 'public'} label="Public" onPress={() => setPrivacy('public')} t={t} />

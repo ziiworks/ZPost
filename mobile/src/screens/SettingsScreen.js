@@ -35,8 +35,8 @@ export default function SettingsScreen({ navigation }) {
   const { signOut, profile } = useAuth();
   const Row = ({ icon, label, onPress, color }) => (
     <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: t.line }]}>
-      <Ionicons name={icon} size={21} color={color || t.text} />
-      <Text style={{ color: color || t.text, fontSize: 15.5, fontWeight: '700', marginLeft: 14, flex: 1 }}>{label}</Text>
+      <View style={{ width: 30, alignItems: 'center' }}><Ionicons name={icon} size={22} color={color || t.text} /></View>
+      <Text style={{ color: color || t.text, fontSize: 15.5, fontWeight: '700', marginLeft: 10, flex: 1 }}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={t.text3} />
     </Pressable>
   );
@@ -55,16 +55,16 @@ export default function SettingsScreen({ navigation }) {
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>NOTIFICATIONS</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="notifications" size={21} color={t.text} />
-            <View style={{ flex: 1, marginLeft: 14 }}>
+            <View style={{ width: 30, alignItems: 'center' }}><Ionicons name="notifications" size={22} color={t.text} /></View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Push notifications</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Likes, reposts, followers, and messages</Text>
             </View>
             <Switch value={push} onValueChange={togglePush} />
           </View>
           <View style={[styles.row, { borderBottomWidth: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
-            <Ionicons name="flame" size={21} color={t.text} />
-            <View style={{ flex: 1, marginLeft: 14 }}>
+            <View style={{ width: 30, alignItems: 'center' }}><Ionicons name="flame" size={22} color={t.text} /></View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Daily streak reminders</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>At 12:00 and 18:00 if you haven't posted yet</Text>
             </View>
@@ -74,16 +74,16 @@ export default function SettingsScreen({ navigation }) {
         <Text style={[styles.h, { color: t.sub, marginTop: 24 }]}>PRIVACY</Text>
         <View style={[styles.group, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="radio-button-on" size={21} color={t.text} />
-            <View style={{ flex: 1, marginLeft: 14 }}>
+            <View style={{ width: 30, alignItems: 'center' }}><Ionicons name="radio-button-on" size={22} color={t.text} /></View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Show online status</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Let others see when you are online or last seen</Text>
             </View>
             <Switch value={showAct} onValueChange={toggleAct} />
           </View>
           <View style={[styles.row, { borderBottomWidth: 0 }]}>
-            <Ionicons name="checkmark-done" size={21} color={t.text} />
-            <View style={{ flex: 1, marginLeft: 14 }}>
+            <View style={{ width: 30, alignItems: 'center' }}><Ionicons name="checkmark-done" size={22} color={t.text} /></View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '700' }}>Read receipts</Text>
               <Text style={{ color: t.sub, fontSize: 12, marginTop: 1 }}>Show "Seen" in chats. If off, you also won't see others' "Seen"</Text>
             </View>

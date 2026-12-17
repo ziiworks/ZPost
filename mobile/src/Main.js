@@ -125,7 +125,7 @@ function Root() {
         <Stack.Screen name="ShareCard" component={ShareCardScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="PostView" component={PostViewScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Comments" component={CommentsScreen} options={{ animation: 'ios_from_right' }} />
-        <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="StoryCompose" component={StoryComposeScreen} options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ animation: 'ios_from_right' }} />
         <Stack.Screen name="Activity" component={ActivityScreen} options={{ animation: 'ios_from_right' }} />

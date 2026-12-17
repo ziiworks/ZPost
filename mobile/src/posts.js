@@ -49,6 +49,7 @@ async function decorate(rows) {
       ratio: r.ratio,
       radius: r.radius,
       privacy: r.privacy,
+      location: r.location || '',
       label: (r.detail && r.detail.label) || '',
       createdAt: +new Date(r.created_at),
       expiresAt: r.expires_at ? +new Date(r.expires_at) : null,
@@ -132,7 +133,7 @@ async function paletteFor(assets) {
   } catch { return {}; }
 }
 
-export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, privacy = 'public', hideCounts = false, tags = [], collabs = [], buy = null, ephemeral = false, detail = null }) {
+export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, privacy = 'public', hideCounts = false, tags = [], collabs = [], buy = null, ephemeral = false, detail = null, location = '' }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const media = [];
@@ -154,6 +155,7 @@ export async function createArtPost({ assets, text, ratio = '4/5', radius = 0, p
     id: uuid(),
     author_id: me.uid,
     type: 'art',
+    location: (location || '').trim().slice(0, 80) || null,
     body: escapeHtml(text || '').replace(/\n/g, '<br>'),
     media,
     ratio,
@@ -181,13 +183,14 @@ async function attachPeople(postId, tags, collabs) {
   if (collabs && collabs.length) await rest('post_collabs', { method: 'POST', headers: h, body: JSON.stringify(collabs.map((u) => ({ post_id: postId, user_id: u }))) }).catch(() => {});
 }
 
-export async function createDiaryPost({ text, privacy = 'public', hideCounts = false }) {
+export async function createDiaryPost({ text, privacy = 'public', hideCounts = false, location = '' }) {
   const me = getSession();
   if (!me) throw new Error('Sign in first');
   const row = {
     id: uuid(),
     author_id: me.uid,
     type: 'diary',
+    location: (location || '').trim().slice(0, 80) || null,
     body: markupToHtml(text),
     media: [],
     ratio: '4/5',
@@ -276,8 +279,8 @@ export async function fetchPost(id) {
   return l[0] || null;
 }
 
-export async function fetchExplore({ before } = {}) {
-  let q = `posts?select=*&type=eq.art&privacy=neq.private&order=created_at.desc&limit=30`;
+export async function fetchExplore({ before, type = 'art' } = {}) {
+  let q = `posts?select=*&type=eq.${type}&privacy=neq.private&order=created_at.desc&limit=30`;
   if (before) q += `&created_at=lt.${encodeURIComponent(new Date(before).toISOString())}`;
   const rows = await rest(q);
   const list = await decorate(rows || []);

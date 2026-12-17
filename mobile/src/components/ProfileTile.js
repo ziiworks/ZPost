@@ -8,7 +8,7 @@ import { useTheme } from '../theme';
 
 const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Kotak profil: 3 kolom, rasio 4:5. Foto tunggal dipotong rapi (cover); banyak foto tampil utuh (contain). */
+/** Kotak profil: 3 kolom, rasio 4:5. Foto tunggal dipotong rapi (cover); banyak foto tampil seperti tumpukan kartu seperti di beranda. */
 export default function ProfileTile({ item, width, onOpen }) {
   const t = useTheme();
   const m = item.media[0];
@@ -30,6 +30,23 @@ export default function ProfileTile({ item, width, onOpen }) {
       </Thumb>
     );
   }
+  if (multi) {
+    const card = (im, pos, dim) => (
+      <View style={[styles.card, pos, { backgroundColor: t.chip }]}>
+        <Image source={{ uri: im.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={im.src} />
+        {dim ? <View style={[StyleSheet.absoluteFill, { backgroundColor: dim }]} /> : null}
+      </View>
+    );
+    return (
+      <Thumb onOpen={onOpen} style={{ width, height: h }}>
+        {imgs[2] ? card(imgs[2], { left: 10, top: 0, right: 0, bottom: 10 }, 'rgba(0,0,0,0.45)') : null}
+        {card(imgs[1], { left: 5, top: 5, right: 5, bottom: 5 }, 'rgba(0,0,0,0.25)')}
+        {card(imgs[0], { left: 0, top: 10, right: 10, bottom: 0 }, null)}
+        <View style={styles.multi}><Ionicons name="copy" size={11} color="#fff" /><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700', marginLeft: 3 }}>{imgs.length}</Text></View>
+        {lock}
+      </Thumb>
+    );
+  }
   return (
     <Thumb onOpen={onOpen} style={[styles.tile, { width, height: h, backgroundColor: t.chip }]}>
       {isVideo ? (
@@ -38,9 +55,8 @@ export default function ProfileTile({ item, width, onOpen }) {
           <View style={styles.play}><Icon name="play" size={18} color="#fff" /></View>
         </View>
       ) : (
-        <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit={multi ? 'contain' : 'cover'} cachePolicy="memory-disk" recyclingKey={m.src} />
+        <Image source={{ uri: m.src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={m.src} />
       )}
-      {multi ? <View style={styles.multi}><Ionicons name="copy" size={11} color="#fff" /><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700', marginLeft: 3 }}>{imgs.length}</Text></View> : null}
       {lock}
     </Thumb>
   );
@@ -48,8 +64,9 @@ export default function ProfileTile({ item, width, onOpen }) {
 
 const styles = StyleSheet.create({
   tile: { borderRadius: 0, overflow: 'hidden' },
+  card: { position: 'absolute', borderRadius: 10, overflow: 'hidden' },
   date: { position: 'absolute', top: 6, left: 6, minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   lock: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
-  multi: { position: 'absolute', top: 6, right: 6, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)' },
+  multi: { position: 'absolute', top: 16, right: 16, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)' },
   play: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', paddingLeft: 2 },
 });

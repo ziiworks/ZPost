@@ -1,3 +1,4 @@
+import * as ImageManipulator from 'expo-image-manipulator';
 import { rest, sb, getSession, uploadFile } from './api';
 import { uuid } from './util';
 
@@ -76,8 +77,18 @@ export async function createStory({ asset, caption, layout, bg, ratio, sharedPos
     const video = asset.type === 'video' || /^video\//.test(asset.mimeType || '');
     const mime = asset.mimeType || (video ? 'video/mp4' : 'image/jpeg');
     const ext = (mime.split('/')[1] || (video ? 'mp4' : 'jpg')).replace(/[^a-z0-9]/gi, '');
-    const src = await uploadFile(asset.uri, 'story.' + ext, mime);
-    media.push({ src, type: video ? 'video' : 'image', w: asset.width, h: asset.height, ...(video && asset.duration ? { dur: asset.duration / 1000 } : {}) });
+    let up = asset.uri, upW = asset.width, upH = asset.height, upMime = mime, upExt = ext;
+    if (!video) {
+      // Kompres ringan: sisi terpanjang maks 1440 px, JPEG kualitas 0.8.
+      try {
+        const big = Math.max(asset.width || 0, asset.height || 0);
+        const acts = big > 1440 ? [{ resize: (asset.width || 0) >= (asset.height || 0) ? { width: 1440 } : { height: 1440 } }] : [];
+        const r = await ImageManipulator.manipulateAsync(asset.uri, acts, { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG });
+        up = r.uri; upW = r.width; upH = r.height; upMime = 'image/jpeg'; upExt = 'jpg';
+      } catch {}
+    }
+    const src = await uploadFile(up, 'story.' + upExt, upMime);
+    media.push({ src, type: video ? 'video' : 'image', w: upW, h: upH, ...(video && asset.duration ? { dur: asset.duration / 1000 } : {}) });
   }
   const hasOv = !!ov && ((ov.t && ov.t.length) || (ov.d && ov.d.length));
   if (!media.length && !(caption || '').trim() && !hasOv) throw new Error('Add a photo, video, or some text.');

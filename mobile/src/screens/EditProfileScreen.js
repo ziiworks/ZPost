@@ -11,6 +11,21 @@ import Avatar from '../components/Avatar';
 import { updateProfile } from '../posts';
 import { uploadFile } from '../api';
 import ImageEditor from '../components/ImageEditor';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
+
+const MAX_BANNER = 1024 * 1024;
+const sizeOf = async (uri) => { try { const i = await FileSystem.getInfoAsync(uri); return i && i.size ? i.size : 0; } catch { return 0; } };
+// Kecilkan sampai muat di bawah 1 MB; mengembalikan null jika tetap terlalu besar.
+async function fitBanner(a) {
+  let cur = a;
+  for (const [w, q] of [[null, 0.9], [1200, 0.8], [1000, 0.7], [800, 0.6]]) {
+    if ((await sizeOf(cur.uri)) <= MAX_BANNER) return cur;
+    const r = await ImageManipulator.manipulateAsync(a.uri, w ? [{ resize: { width: w } }] : [], { compress: q, format: ImageManipulator.SaveFormat.JPEG });
+    cur = { uri: r.uri, width: r.width, height: r.height, mimeType: 'image/jpeg' };
+  }
+  return (await sizeOf(cur.uri)) <= MAX_BANNER ? cur : null;
+}
 
 export default function EditProfileScreen({ navigation }) {
   const t = useTheme();
@@ -34,7 +49,16 @@ export default function EditProfileScreen({ navigation }) {
     try {
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
       if (r.canceled) return;
-      setEditing({ kind, asset: r.assets[0] });
+      const a = r.assets[0];
+      const gif = /gif/i.test(a.mimeType || '') || /\.gif($|\?)/i.test(a.uri || '');
+      if (kind === 'banner' && gif) {
+        const sz = a.fileSize || (await sizeOf(a.uri));
+        if (sz > MAX_BANNER) return dlg.alert('GIF is too large', 'Banner must be 1 MB or smaller. This GIF is ' + (sz / 1048576).toFixed(1) + ' MB.');
+        setBanner({ uri: a.uri, width: a.width, height: a.height, mimeType: 'image/gif' });
+        return;
+      }
+      if (kind === 'avatar' && gif) { dlg.alert('GIF not supported here', 'Profile photos must be a still image.'); return; }
+      setEditing({ kind, asset: a });
     } catch (e) { dlg.alert('Could not open photos', String(e.message || e)); }
   }
   async function save() {
@@ -51,7 +75,7 @@ export default function EditProfileScreen({ navigation }) {
         f.birthday = m[3] + '-' + m[2] + '-' + m[1];
       }
       if (avatar) f.avatar_url = await uploadFile(avatar.uri, 'avatar.jpg', avatar.mimeType || 'image/jpeg');
-      if (banner) f.banner_url = await uploadFile(banner.uri, 'banner.jpg', banner.mimeType || 'image/jpeg');
+      if (banner) { const gifB = /gif/i.test(banner.mimeType || ''); f.banner_url = await uploadFile(banner.uri, gifB ? 'banner.gif' : 'banner.jpg', gifB ? 'image/gif' : (banner.mimeType || 'image/jpeg')); }
       await updateProfile(uid, f);
       await refreshProfile();
       navigation.goBack();
@@ -98,7 +122,14 @@ export default function EditProfileScreen({ navigation }) {
         aspect={editing && editing.kind === 'avatar' ? 1 : 4 / 5}
         title={editing && editing.kind === 'avatar' ? 'Profile photo' : 'Banner'}
         onCancel={() => setEditing(null)}
-        onDone={(a) => { (editing.kind === 'avatar' ? setAvatar : setBanner)(a); setEditing(null); }}
+        onDone={async (a) => {
+          const kind = editing.kind;
+          setEditing(null);
+          if (kind === 'avatar') return setAvatar(a);
+          const fit = await fitBanner(a);
+          if (!fit) return dlg.alert('Banner is too large', 'Banner must be 1 MB or smaller. Try a simpler image.');
+          setBanner(fit);
+        }}
       />
     </View>
   );
