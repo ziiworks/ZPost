@@ -15,6 +15,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth';
 import Avatar from '../components/Avatar';
+import AvatarZoom from '../components/AvatarZoom';
+import BadgeIcon from '../components/BadgeIcon';
 import Segmented from '../components/Segmented';
 import PostCard from '../components/PostCard';
 import { setLike, setRepost, deletePost, fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
@@ -123,6 +125,12 @@ export default function ProfileScreen() {
   }, [load]);
 
   const live = useMemo(() => (locked ? [] : posts.filter((p) => (!p.expiresAt || p.expiresAt > Date.now()) && (!other || p.privacy !== 'private'))), [posts, locked, other]);
+  const shownBadges = useMemo(() => {
+    const own = badges.filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort);
+    const pins = (profile && profile.pinned_badges) || [];
+    const chosen = pins.map((k) => own.find((b) => b.badge_key === k)).filter(Boolean);
+    return (chosen.length ? chosen : own).slice(0, 4);
+  }, [badges, profile]);
   const totalLikes = useMemo(() => live.reduce((a, p) => a + p.likes, 0), [live]);
   const streak = useMemo(() => calcStreak(live), [live]);
   const data = useMemo(() => {
@@ -147,7 +155,7 @@ export default function ProfileScreen() {
 
       <View style={[styles.top, { marginTop: 104 }]}>
         <View style={styles.avatarWrap}>
-          <Avatar uri={profile && profile.avatar_url} name={name} size={86} />
+          <AvatarZoom uri={profile && profile.avatar_url} name={name} size={92} />
         </View>
         <View style={styles.stats}>
           <Stat n={live.length} label="Posts" t={t} />
@@ -164,14 +172,14 @@ export default function ProfileScreen() {
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Meta ion="briefcase" text={profile && profile.job} t={t} />
-          <Meta icon="cake" text={!other || (profile && profile.birthday_public !== false) ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
+          <Meta icon="cake" text={profile && profile.birthday_public !== false ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
-        {badges.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-            {badges.filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort).map((b) => (
-              <Pressable key={b.badge_key} onPress={() => dlg.alert(b.badges.name, b.badges.description)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: b.badges.color + '2E' }}>
-                <Ionicons name={b.badges.icon} size={17} color={b.badges.color} />
+        {shownBadges.length ? (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            {shownBadges.map((b) => (
+              <Pressable key={b.badge_key} onPress={() => dlg.alert(b.badges.name, b.badges.description)} hitSlop={4}>
+                <BadgeIcon k={b.badge_key} size={40} />
               </Pressable>
             ))}
           </View>
@@ -284,7 +292,7 @@ const styles = StyleSheet.create({
   title: { color: '#fff', fontSize: 20, fontWeight: '700', letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 },
   roundBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 16, paddingRight: 6 },
-  avatarWrap: { width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: '#fff', overflow: 'hidden', elevation: 6 },
+  avatarWrap: { width: 92, height: 92, borderRadius: 46, overflow: 'hidden' },
   stats: { flex: 1, flexDirection: 'row', marginBottom: 4 },
   stat: { flex: 1, alignItems: 'center' },
   streak: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, marginTop: 10 },

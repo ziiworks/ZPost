@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Switch } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +11,8 @@ import Avatar from '../components/Avatar';
 import { updateProfile } from '../posts';
 import { uploadFile } from '../api';
 import ImageEditor from '../components/ImageEditor';
+import BadgeIcon from '../components/BadgeIcon';
+import { rest } from '../api';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -44,6 +46,10 @@ export default function EditProfileScreen({ navigation }) {
   const [banner, setBanner] = useState(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null); // { kind, asset }
+  const [owned, setOwned] = useState([]);
+  const [pins, setPins] = useState((profile && profile.pinned_badges) || []);
+  useEffect(() => { rest(`user_badges?select=badge_key,badges(name,sort)&user_id=eq.${uid}`).then((r) => setOwned((r || []).filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort))).catch(() => {}); }, [uid]);
+  const togglePin = (k) => setPins((p) => (p.includes(k) ? p.filter((x) => x !== k) : p.length >= 4 ? p : [...p, k]));
 
   async function pick(kind) {
     try {
@@ -67,6 +73,7 @@ export default function EditProfileScreen({ navigation }) {
     try {
       const f = { name: name.trim(), bio: bio.trim(), job: job.trim() || null, location: place.trim() || null };
       f.birthday_public = bdayPub;
+      f.pinned_badges = pins.filter((k) => owned.some((b) => b.badge_key === k)).slice(0, 4);
       if (!bday) f.birthday = null;
       else {
         const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(bday);
@@ -114,6 +121,23 @@ export default function EditProfileScreen({ navigation }) {
           <Text style={{ color: t.text, fontSize: 14.5, fontWeight: '700' }}>Show birthday on profile</Text>
           <Switch value={bdayPub} onValueChange={setBdayPub} />
         </View>
+        {owned.length ? (
+          <>
+            <Text style={[styles.l, { color: t.sub, marginTop: 24 }]}>Badges on profile ({pins.length}/4)</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {owned.map((b) => {
+                const on = pins.includes(b.badge_key);
+                return (
+                  <Pressable key={b.badge_key} onPress={() => togglePin(b.badge_key)} style={{ alignItems: 'center', width: 68, opacity: on || pins.length < 4 ? 1 : 0.4 }}>
+                    <View style={{ padding: 3, borderRadius: 30, backgroundColor: on ? t.text : 'transparent' }}><BadgeIcon k={b.badge_key} size={52} /></View>
+                    <Text style={{ color: t.text, fontSize: 10.5, fontWeight: '700', marginTop: 4, textAlign: 'center' }} numberOfLines={2}>{b.badges.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Pick up to 4. If you pick none, the first four are shown.</Text>
+          </>
+        ) : null}
         <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>The day and month only, never the year. Job, location and birthday are optional and visible on your profile.</Text>
       </ScrollView>
       <ImageEditor

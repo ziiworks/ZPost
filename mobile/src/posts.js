@@ -96,7 +96,10 @@ export async function fetchUserPosts(uid) {
 
 export async function fetchProfile(uid) {
   const r = await rest(`profiles?select=*&id=eq.${uid}`);
-  return r && r[0] ? r[0] : null;
+  const p = r && r[0] ? r[0] : null;
+  const me = getSession();
+  if (p && p.birthday_public === false && !(me && me.uid === uid)) p.birthday = null;
+  return p;
 }
 
 export async function setLike(postId, liked) {
