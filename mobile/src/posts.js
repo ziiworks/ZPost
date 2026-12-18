@@ -13,7 +13,7 @@ async function decorate(rows) {
   const aids = [...new Set(rows.map((r) => r.author_id))].join(',');
   const pids = rows.map((r) => r.id).join(',');
   const [authors, likes, mine, myRep, cmts, mySaves, tagRows, collabRows] = await Promise.all([
-    rest(`profiles?select=id,handle,name,avatar_url&id=in.(${aids})`).catch(() => []),
+    rest(`profiles?select=id,handle,name,avatar_url,verified&id=in.(${aids})`).catch(() => []),
     rest(`likes?select=post_id&post_id=in.(${pids})&limit=5000`).catch(() => []),
     me ? rest(`likes?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
     me ? rest(`reposts?select=post_id&user_id=eq.${me.uid}&post_id=in.(${pids})`).catch(() => []) : Promise.resolve([]),
@@ -43,6 +43,7 @@ async function decorate(rows) {
       name: a.name || '—',
       handle: a.handle ? '@' + a.handle : '',
       avatar: a.avatar_url || null,
+      verified: !!a.verified,
       type: r.type,
       text: r.body || '',
       media: Array.isArray(r.media) ? r.media : [],

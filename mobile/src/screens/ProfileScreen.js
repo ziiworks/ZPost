@@ -20,7 +20,7 @@ import PostCard from '../components/PostCard';
 import { setLike, setRepost, deletePost, fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
 import { onFeedChanged } from '../events';
 import { stripHtml } from '../util';
-import { WEB_URL } from '../api';
+import { WEB_URL, rest } from '../api';
 import { fetchHighlights, deleteHighlight } from '../stories';
 
 const BANNER_H = 300;
@@ -69,6 +69,7 @@ export default function ProfileScreen() {
   const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
   const bannerAnim = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scrollY.value) * 0.45 }, { scale: 1 + Math.max(0, -scrollY.value) / 300 }] }));
   const [hls, setHls] = useState([]);
+  const [badges, setBadges] = useState([]);
   const { uid: myUid, profile: myProfile } = useAuth();
   const pu = route.params && route.params.uid;
   const other = !!pu && pu !== myUid;
@@ -101,6 +102,7 @@ export default function ProfileScreen() {
     if (!other) { try { setReposts(await fetchReposts(uid)); } catch {} }
     setFollowers(await fetchFollowerCount(uid));
     try { setHls(await fetchHighlights(uid)); } catch {}
+    try { setBadges((await rest(`user_badges?select=badge_key,badges(name,description,icon,color,sort)&user_id=eq.${uid}`)) || []); } catch { setBadges([]); }
   }, [uid, other]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => onFeedChanged(load), [load]);
@@ -157,7 +159,7 @@ export default function ProfileScreen() {
       <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ color: t.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.5, textShadowColor: t.bg + '80', textShadowRadius: 8 }} numberOfLines={1}>{name}</Text>
-          <Ionicons name="checkmark-circle" size={16} color="#7a5cff" style={{ marginLeft: 6 }} />
+          {profile && profile.verified ? <Ionicons name="checkmark-circle" size={17} color="#1D9BF0" style={{ marginLeft: 6 }} /> : null}
         </View>
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -165,6 +167,15 @@ export default function ProfileScreen() {
           <Meta icon="cake" text={!other || (profile && profile.birthday_public !== false) ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
+        {badges.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {badges.filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort).map((b) => (
+              <Pressable key={b.badge_key} onPress={() => dlg.alert(b.badges.name, b.badges.description)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: b.badges.color + '2E' }}>
+                <Ionicons name={b.badges.icon} size={17} color={b.badges.color} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600', marginTop: 9 }}>{profile.bio}</Text> : null}
         <View style={[styles.streak, { backgroundColor: t.chip }]}>
           <Ionicons name={streak > 0 ? 'flame' : 'pencil'} size={14} color={streak > 0 ? '#ff7a1a' : t.sub} />

@@ -1,4 +1,5 @@
 import React, { memo, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {View, Text, Share, Linking, StyleSheet, useWindowDimensions} from 'react-native';
 import Pressable from './Press';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -92,6 +93,7 @@ function PostCard({ post, onLike, onRepost, onDelete, onOpenProfile, enter, acti
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 14, letterSpacing: -0.3, flexShrink: 1 }} numberOfLines={1}>{post.collabs && post.collabs.length ? post.name + ' and ' + post.collabs.map((c) => c.name).join(', ') : post.name}</Text>
+              {post.verified ? <Ionicons name="checkmark-circle" size={15} color="#1D9BF0" style={{ marginLeft: 4 }} /> : null}
               {post.privacy === 'private' ? (
                 <View style={{ marginLeft: 6 }}><Icon name="lock" size={11} color={t.sub} /></View>
               ) : null}
