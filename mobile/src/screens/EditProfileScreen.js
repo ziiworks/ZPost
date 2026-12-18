@@ -18,9 +18,9 @@ import { rest } from '../api';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 
-const MAX_BANNER = 1024 * 1024;
+const MAX_BANNER = 2 * 1024 * 1024;
 const sizeOf = async (uri) => { try { const i = await FileSystem.getInfoAsync(uri); return i && i.size ? i.size : 0; } catch { return 0; } };
-// Kecilkan sampai muat di bawah 1 MB; mengembalikan null jika tetap terlalu besar.
+// Kecilkan sampai muat di bawah 2 MB; mengembalikan null jika tetap terlalu besar.
 async function fitBanner(a) {
   let cur = a;
   for (const [w, q] of [[null, 0.9], [1200, 0.8], [1000, 0.7], [800, 0.6]]) {
@@ -66,7 +66,7 @@ export default function EditProfileScreen({ navigation }) {
     setLinks((a) => [...a, { url: parsed.url, kind: parsed.kind }]);
     setLinkIn(''); setLinkPlat(null);
   };
-  const togglePin = (k) => setPins((p) => (p.includes(k) ? p.filter((x) => x !== k) : p.length >= 4 ? p : [...p, k]));
+  const togglePin = (k) => setPins((p) => (p.includes(k) ? [] : [k]));
 
   async function pick(kind) {
     try {
@@ -76,7 +76,7 @@ export default function EditProfileScreen({ navigation }) {
       const gif = /gif/i.test(a.mimeType || '') || /\.gif($|\?)/i.test(a.uri || '');
       if (kind === 'banner' && gif) {
         const sz = a.fileSize || (await sizeOf(a.uri));
-        if (sz > MAX_BANNER) return dlg.alert('GIF is too large', 'Banner must be 1 MB or smaller. This GIF is ' + (sz / 1048576).toFixed(1) + ' MB.');
+        if (sz > MAX_BANNER) return dlg.alert('GIF is too large', 'Banner must be 2 MB or smaller. This GIF is ' + (sz / 1048576).toFixed(1) + ' MB.');
         setBanner({ uri: a.uri, width: a.width, height: a.height, mimeType: 'image/gif' });
         return;
       }
@@ -91,7 +91,7 @@ export default function EditProfileScreen({ navigation }) {
       const f = { name: name.trim(), bio: bio.trim(), job: job.trim() || null, location: place.trim() || null };
       f.birthday_public = bdayPub;
       f.links = links.slice(0, 6);
-      f.pinned_badges = pins.filter((k) => owned.some((b) => b.badge_key === k)).slice(0, 4);
+      f.pinned_badges = pins.filter((k) => owned.some((b) => b.badge_key === k)).slice(0, 1);
       if (!bday) f.birthday = null;
       else {
         const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(bday);
@@ -165,19 +165,19 @@ export default function EditProfileScreen({ navigation }) {
         <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>The icon appears from the link. For a username only, pick the platform.</Text>
         {owned.length ? (
           <>
-            <Text style={[styles.l, { color: t.sub, marginTop: 24 }]}>Badges on profile ({pins.length}/4)</Text>
+            <Text style={[styles.l, { color: t.sub, marginTop: 24 }]}>Badge on profile ({pins.length}/1)</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {owned.map((b) => {
                 const on = pins.includes(b.badge_key);
                 return (
-                  <Pressable key={b.badge_key} onPress={() => togglePin(b.badge_key)} style={{ alignItems: 'center', width: 68, opacity: on || pins.length < 4 ? 1 : 0.4 }}>
+                  <Pressable key={b.badge_key} onPress={() => togglePin(b.badge_key)} style={{ alignItems: 'center', width: 68, opacity: on || !pins.length ? 1 : 0.45 }}>
                     <View style={{ padding: 3, borderRadius: 30, backgroundColor: on ? t.text : 'transparent' }}><BadgeIcon k={b.badge_key} size={52} /></View>
                     <Text style={{ color: t.text, fontSize: 10.5, fontWeight: '700', marginTop: 4, textAlign: 'center' }} numberOfLines={2}>{b.badges.name}</Text>
                   </Pressable>
                 );
               })}
             </View>
-            <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Pick up to 4. If you pick none, the first four are shown.</Text>
+            <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>Pick one. If you pick none, your first badge is shown.</Text>
           </>
         ) : null}
         <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>The day and month only, never the year. Job, location and birthday are optional and visible on your profile.</Text>
@@ -193,7 +193,7 @@ export default function EditProfileScreen({ navigation }) {
           setEditing(null);
           if (kind === 'avatar') return setAvatar(a);
           const fit = await fitBanner(a);
-          if (!fit) return dlg.alert('Banner is too large', 'Banner must be 1 MB or smaller. Try a simpler image.');
+          if (!fit) return dlg.alert('Banner is too large', 'Banner must be 2 MB or smaller. Try a simpler image.');
           setBanner(fit);
         }}
       />

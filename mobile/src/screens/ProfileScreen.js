@@ -16,7 +16,7 @@ import { useTheme } from '../theme';
 import { useAuth } from '../auth';
 import Avatar from '../components/Avatar';
 import AvatarZoom from '../components/AvatarZoom';
-import BadgeIcon from '../components/BadgeIcon';
+import ShineBadge from '../components/ShineBadge';
 import SocialIcon from '../components/SocialIcon';
 import Segmented from '../components/Segmented';
 import PostCard from '../components/PostCard';
@@ -130,7 +130,7 @@ export default function ProfileScreen() {
     const own = badges.filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort);
     const pins = (profile && profile.pinned_badges) || [];
     const chosen = pins.map((k) => own.find((b) => b.badge_key === k)).filter(Boolean);
-    return (chosen.length ? chosen : own).slice(0, 4);
+    return (chosen.length ? chosen : own).slice(0, 1);
   }, [badges, profile]);
   const totalLikes = useMemo(() => live.reduce((a, p) => a + p.likes, 0), [live]);
   const streak = useMemo(() => calcStreak(live), [live]);
@@ -151,7 +151,7 @@ export default function ProfileScreen() {
           <LinearGradient colors={['#8d8d93', '#5b5b61', t.bg]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
         )}
         <LinearGradient colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)']} locations={[0, 0.26]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        <LinearGradient colors={[hexA(0), hexA(0.62), hexA(1)]} locations={[0.3, 0.58, 0.97]} style={[StyleSheet.absoluteFill, { bottom: -1 }]} pointerEvents="none" />
+        <LinearGradient colors={[hexA(0), hexA(0.62), hexA(1)]} locations={[0.2, 0.46, 0.86]} style={[StyleSheet.absoluteFill, { bottom: -1 }]} pointerEvents="none" />
       </Animated.View>
 
       <View style={[styles.top, { marginTop: 104 }]}>
@@ -169,6 +169,7 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ color: t.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.5, textShadowColor: t.bg + '80', textShadowRadius: 8 }} numberOfLines={1}>{name}</Text>
           {profile && profile.verified ? <Ionicons name="checkmark-circle" size={17} color="#1D9BF0" style={{ marginLeft: 6 }} /> : null}
+          {shownBadges[0] ? <Pressable onPress={() => dlg.alert(shownBadges[0].badges.name, shownBadges[0].badges.description)} hitSlop={8} style={{ marginLeft: 6 }}><ShineBadge k={shownBadges[0].badge_key} size={22} /></Pressable> : null}
         </View>
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -176,30 +177,19 @@ export default function ProfileScreen() {
           <Meta icon="cake" text={profile && profile.birthday_public !== false ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
-        {profile && Array.isArray(profile.links) && profile.links.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
-            {profile.links.slice(0, 6).map((l, i) => (
-              <Pressable key={i} onPress={() => Linking.openURL(l.url).catch(() => dlg.alert('Could not open link'))} onLongPress={() => dlg.alert('Link', l.url)} hitSlop={4} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
-                <SocialIcon kind={l.kind} size={18} color={t.text} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        {shownBadges.length ? (
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            {shownBadges.map((b) => (
-              <Pressable key={b.badge_key} onPress={() => dlg.alert(b.badges.name, b.badges.description)} hitSlop={4}>
-                <BadgeIcon k={b.badge_key} size={40} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
         {profile && profile.bio ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600', marginTop: 9 }}>{profile.bio}</Text> : null}
-        <View style={[styles.streak, { backgroundColor: t.chip }]}>
-          <Ionicons name={streak > 0 ? 'flame' : 'pencil'} size={14} color={streak > 0 ? '#ff7a1a' : t.sub} />
-          <Text style={{ color: streak > 0 ? t.text : t.sub, fontSize: 12, fontWeight: '700', marginLeft: 6 }}>
-            {streak > 0 ? `${streak}-day streak` : 'Start your streak today'}
-          </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 }}>
+          <View style={[styles.streak, { backgroundColor: t.chip, marginTop: 0 }]}>
+            <Ionicons name={streak > 0 ? 'flame' : 'pencil'} size={14} color={streak > 0 ? '#ff7a1a' : t.sub} />
+            <Text style={{ color: streak > 0 ? t.text : t.sub, fontSize: 12, fontWeight: '700', marginLeft: 6 }}>
+              {streak > 0 ? `${streak}-day streak` : 'Start your streak today'}
+            </Text>
+          </View>
+          {profile && Array.isArray(profile.links) ? profile.links.slice(0, 6).map((l, i) => (
+            <Pressable key={i} onPress={() => Linking.openURL(l.url).catch(() => dlg.alert('Could not open link'))} onLongPress={() => dlg.alert('Link', l.url)} hitSlop={4} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
+              <SocialIcon kind={l.kind} size={15} color={t.text} />
+            </Pressable>
+          )) : null}
         </View>
       </View>
 
@@ -290,7 +280,7 @@ export default function ProfileScreen() {
           <RoundBtn icon="share" onPress={() => nav.navigate('ShareCard', { kind: 'profile', profile, stats: { posts: live.length, followers, likes: totalLikes } })} />
           {other ? null : <RoundBtn ion="pencil" onPress={() => nav.navigate('EditProfile')} />}
           {other ? null : <RoundBtn icon="bookmark" onPress={() => nav.navigate('Saved')} />}
-          {other ? null : <RoundBtn icon="settings" onPress={() => nav.navigate('Settings')} />}
+          {other ? null : <RoundBtn ion="settings" onPress={() => nav.navigate('Settings')} />}
         </View>
       </View>
     </View>
