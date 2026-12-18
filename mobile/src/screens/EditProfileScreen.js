@@ -12,6 +12,8 @@ import { updateProfile } from '../posts';
 import { uploadFile } from '../api';
 import ImageEditor from '../components/ImageEditor';
 import BadgeIcon from '../components/BadgeIcon';
+import SocialIcon from '../components/SocialIcon';
+import { PLATFORMS, detect, hostOf, parseInput } from '../socials';
 import { rest } from '../api';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -49,6 +51,21 @@ export default function EditProfileScreen({ navigation }) {
   const [owned, setOwned] = useState([]);
   const [pins, setPins] = useState((profile && profile.pinned_badges) || []);
   useEffect(() => { rest(`user_badges?select=badge_key,badges(name,sort)&user_id=eq.${uid}`).then((r) => setOwned((r || []).filter((b) => b.badges).sort((a, b) => a.badges.sort - b.badges.sort))).catch(() => {}); }, [uid]);
+  const [links, setLinks] = useState((profile && Array.isArray(profile.links) ? profile.links : []));
+  const [linkIn, setLinkIn] = useState('');
+  const [linkPlat, setLinkPlat] = useState(null);
+  const parsed = parseInput(linkIn, linkPlat);
+  const needPlat = !!parsed && parsed.need === 'platform';
+  const liveKind = parsed && parsed.url ? parsed.kind : (!needPlat && linkIn.trim() ? (detect(/^https?:\/\//i.test(linkIn.trim()) ? linkIn.trim() : 'https://' + linkIn.trim()) || { key: 'link' }).key : null);
+  const addLink = () => {
+    if (!parsed) return;
+    if (parsed.error) return dlg.alert('Cannot add link', parsed.error);
+    if (parsed.need) return dlg.alert('Pick a platform', 'Choose where this username is from.');
+    if (links.length >= 6) return dlg.alert('Limit reached', 'You can add up to 6 links.');
+    if (links.some((l) => l.url === parsed.url)) return dlg.alert('Already added');
+    setLinks((a) => [...a, { url: parsed.url, kind: parsed.kind }]);
+    setLinkIn(''); setLinkPlat(null);
+  };
   const togglePin = (k) => setPins((p) => (p.includes(k) ? p.filter((x) => x !== k) : p.length >= 4 ? p : [...p, k]));
 
   async function pick(kind) {
@@ -73,6 +90,7 @@ export default function EditProfileScreen({ navigation }) {
     try {
       const f = { name: name.trim(), bio: bio.trim(), job: job.trim() || null, location: place.trim() || null };
       f.birthday_public = bdayPub;
+      f.links = links.slice(0, 6);
       f.pinned_badges = pins.filter((k) => owned.some((b) => b.badge_key === k)).slice(0, 4);
       if (!bday) f.birthday = null;
       else {
@@ -121,6 +139,30 @@ export default function EditProfileScreen({ navigation }) {
           <Text style={{ color: t.text, fontSize: 14.5, fontWeight: '700' }}>Show birthday on profile</Text>
           <Switch value={bdayPub} onValueChange={setBdayPub} />
         </View>
+        <Text style={[styles.l, { color: t.sub, marginTop: 24 }]}>Social links ({links.length}/6)</Text>
+        {links.map((l, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', height: 46 }}>
+            <View style={{ width: 32, alignItems: 'center' }}><SocialIcon kind={l.kind} size={19} color={t.text} /></View>
+            <Text style={{ color: t.text, fontSize: 14.5, fontWeight: '700', flex: 1, marginLeft: 8 }} numberOfLines={1}>{(PLATFORMS.find((p) => p.key === l.kind) || {}).name || hostOf(l.url)} <Text style={{ color: t.sub, fontWeight: '600' }}>{hostOf(l.url)}</Text></Text>
+            <Pressable onPress={() => setLinks((a) => a.filter((_, j) => j !== i))} hitSlop={10}><Ionicons name="close" size={20} color={t.sub} /></Pressable>
+          </View>
+        ))}
+        <View style={[styles.in, { backgroundColor: t.card, borderColor: t.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }]}>
+          <View style={{ width: 28, alignItems: 'center' }}>{liveKind ? <SocialIcon kind={liveKind} size={19} color={t.text} /> : <Ionicons name="link" size={19} color={t.sub} />}</View>
+          <TextInput value={linkIn} onChangeText={(v) => { setLinkIn(v); setLinkPlat(null); }} autoCapitalize="none" autoCorrect={false} placeholder="Paste a link or @username" placeholderTextColor={t.sub} style={{ flex: 1, marginLeft: 8, color: t.text, fontSize: 15, paddingVertical: 0 }} onSubmitEditing={addLink} />
+          <Pressable onPress={addLink} hitSlop={8}><Text style={{ color: parsed && !parsed.error ? t.text : t.text3, fontWeight: '800', fontSize: 14 }}>Add</Text></Pressable>
+        </View>
+        {needPlat ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {PLATFORMS.filter((p) => p.user).map((p) => (
+              <Pressable key={p.key} onPress={() => setLinkPlat(p.key)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', backgroundColor: linkPlat === p.key ? t.accent : t.chip }}>
+                <SocialIcon kind={p.key} size={15} color={linkPlat === p.key ? t.onAccent : t.text} />
+                <Text style={{ color: linkPlat === p.key ? t.onAccent : t.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6 }}>{p.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Text style={{ color: t.text3, fontSize: 12, marginTop: 8 }}>The icon appears from the link. For a username only, pick the platform.</Text>
         {owned.length ? (
           <>
             <Text style={[styles.l, { color: t.sub, marginTop: 24 }]}>Badges on profile ({pins.length}/4)</Text>

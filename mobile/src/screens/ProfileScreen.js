@@ -2,7 +2,7 @@ import Thumb from '../components/Thumb';
 import IconTabs from '../components/IconTabs';
 import ProfileTile from '../components/ProfileTile';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import {View, Text, FlatList, Share, useWindowDimensions, StyleSheet} from 'react-native';
+import {View, Text, FlatList, Linking, Share, useWindowDimensions, StyleSheet} from 'react-native';
 import Pressable from '../components/Press';
 import { Image } from 'expo-image';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
@@ -17,6 +17,7 @@ import { useAuth } from '../auth';
 import Avatar from '../components/Avatar';
 import AvatarZoom from '../components/AvatarZoom';
 import BadgeIcon from '../components/BadgeIcon';
+import SocialIcon from '../components/SocialIcon';
 import Segmented from '../components/Segmented';
 import PostCard from '../components/PostCard';
 import { setLike, setRepost, deletePost, fetchUserPosts, fetchReposts, fetchFollowerCount, calcStreak, fetchProfile, followState, followUser, unfollowUser } from '../posts';
@@ -175,6 +176,15 @@ export default function ProfileScreen() {
           <Meta icon="cake" text={profile && profile.birthday_public !== false ? fmtBirthday(profile && profile.birthday) : ''} t={t} />
           <Meta ion="location" text={profile && profile.location} t={t} />
         </View>
+        {profile && Array.isArray(profile.links) && profile.links.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+            {profile.links.slice(0, 6).map((l, i) => (
+              <Pressable key={i} onPress={() => Linking.openURL(l.url).catch(() => dlg.alert('Could not open link'))} onLongPress={() => dlg.alert('Link', l.url)} hitSlop={4} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.chip, alignItems: 'center', justifyContent: 'center' }}>
+                <SocialIcon kind={l.kind} size={18} color={t.text} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {shownBadges.length ? (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             {shownBadges.map((b) => (
