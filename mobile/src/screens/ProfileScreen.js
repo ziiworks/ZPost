@@ -169,7 +169,7 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ color: t.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.5, textShadowColor: t.bg + '80', textShadowRadius: 8 }} numberOfLines={1}>{name}</Text>
           {profile && profile.verified ? <Ionicons name="checkmark-circle" size={17} color="#1D9BF0" style={{ marginLeft: 6 }} /> : null}
-          {shownBadges[0] ? <Pressable onPress={() => dlg.alert(shownBadges[0].badges.name, shownBadges[0].badges.description)} hitSlop={8} style={{ marginLeft: 6 }}><ShineBadge k={shownBadges[0].badge_key} size={22} /></Pressable> : null}
+          {shownBadges[0] ? <Pressable onPress={() => dlg.alert(shownBadges[0].badges.name, shownBadges[0].badges.description)} hitSlop={8} style={{ marginLeft: 6 }}><ShineBadge k={shownBadges[0].badge_key} size={17} /></Pressable> : null}
         </View>
         <Text style={{ color: t.sub, fontSize: 13.5, fontWeight: '600', marginTop: 2 }}>{profile && profile.handle ? '@' + profile.handle : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
