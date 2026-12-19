@@ -9,13 +9,13 @@ import { useTheme } from '../theme';
 const strip = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Kotak profil: 3 kolom, rasio 4:5. Foto tunggal dipotong rapi (cover); banyak foto tampil seperti tumpukan kartu seperti di beranda. */
-export default function ProfileTile({ item, width, onOpen }) {
+export default function ProfileTile({ item, width, onOpen, ratio = 1.25 }) {
   const t = useTheme();
   const m = item.media[0];
   const isVideo = m && m.type === 'video';
   const imgs = item.media.filter((x) => x.type !== 'video');
   const multi = item.type === 'art' && !isVideo && imgs.length > 1;
-  const h = Math.round(width * 1.25);
+  const h = Math.round(width * ratio);
   const lock = item.privacy === 'private' ? <View style={styles.lock}><Icon name="lock" size={10} color="#fff" /></View> : null;
 
   if (item.type !== 'art') {
@@ -66,7 +66,7 @@ export default function ProfileTile({ item, width, onOpen }) {
 
 const styles = StyleSheet.create({
   tile: { borderRadius: 0, overflow: 'hidden' },
-  card: { position: 'absolute', borderRadius: 10, overflow: 'hidden' },
+  card: { position: 'absolute', borderRadius: 0, overflow: 'hidden' },
   date: { position: 'absolute', top: 6, left: 6, minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   lock: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   multi: { position: 'absolute', top: 11, right: 11, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)' },

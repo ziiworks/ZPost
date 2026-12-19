@@ -155,7 +155,7 @@ export default function ProfileScreen() {
       </Animated.View>
 
       <View style={[styles.top, { marginTop: 104 }]}>
-        <View style={styles.avatarWrap}>
+        <View style={[styles.avatarWrap, { borderWidth: 2, borderColor: t.text }]}>
           <AvatarZoom uri={profile && profile.avatar_url} name={name} size={92} />
         </View>
         <View style={styles.stats}>
@@ -250,7 +250,7 @@ export default function ProfileScreen() {
   const renderItem = ({ item }) => diaryMode ? <PostCard post={item} onLike={onLike} onRepost={onRepost} onDelete={onDelete} enter={0} active={false} /> : (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: GAP, gap: GAP }}>
       {data.map((item, index) => (
-        <ProfileTile key={item.id} item={item} width={colW} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
+        <ProfileTile key={item.id} item={item} width={colW} ratio={1.4} onOpen={(origin) => nav.navigate('PostView', { posts: data, index, origin })} />
       ))}
     </View>
   );
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   title: { color: '#fff', fontSize: 20, fontWeight: '700', letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 },
   roundBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 16, paddingRight: 6 },
-  avatarWrap: { width: 92, height: 92, borderRadius: 46, overflow: 'hidden' },
+  avatarWrap: { width: 96, height: 96, borderRadius: 48, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   stats: { flex: 1, flexDirection: 'row', marginBottom: 4 },
   stat: { flex: 1, alignItems: 'center' },
   streak: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, marginTop: 10 },
